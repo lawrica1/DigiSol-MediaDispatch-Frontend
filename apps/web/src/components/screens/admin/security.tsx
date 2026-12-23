@@ -1,0 +1,717 @@
+'use client';
+/**
+ * Security & Audit (3.6): sign-in activity, bot and threat events, organisation API keys, and data export and
+ * deletion requests under Cameroon Law 2024/017 (export within 30 days; organisation deletion after a 7-day
+ * cooling-off; a certificate with a SHA-256 fingerprint for every deletion).
+ */
+import { can } from '@md/core';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import type { Me, Workspace } from '@/lib/types';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardTitle, Kpi } from '@/components/ui/card';
+import { Input, Select } from '@/components/ui/input';
+import { Field } from '@/components/ui/label';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Empty, Failed, Loading, useDate } from '../states';
+import { useResource } from '../use-resource';
+import { ActionResult, useAction } from '../engage/shared';
+import { AdmBadge, CheckGroup, SecretOnce, statusTone } from './shared';
+
+const effectiveRoles = (me: Me) => (me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles);
+
+// ── Login Activity ─────────────────────────────────────────────────────────────────────────────────────────
+
+interface Login {
+  id: string;
+  action: string;
+  ok: boolean;
+  person: string | null;
+  email: string | null;
+  method: string | null;
+  ip: string | null;
+  device: string | null;
+  createdAt: string;
+}
+
+export function LoginActivity() {
+  const t = useTranslations('adm');
+  const fmt = useDate();
+  const [result, setResult] = useState<'all' | 'ok' | 'failed'>('all');
+  const { data, error, loading } = useResource<Login[]>(`/security/logins?limit=100&result=${result}`);
+  const failed = (data ?? []).filter((x) => !x.ok).length;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-ink-soft">{t('loginsIntro')}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label={t('show')} htmlFor="login-result">
+          <Select
+            id="login-result"
+            value={result}
+            onChange={(e) => setResult(e.target.value as typeof result)}
+          >
+            <option value="all">{t('allSignIns')}</option>
+            <option value="ok">{t('successfulOnly')}</option>
+            <option value="failed">{t('failedOnly')}</option>
+          </Select>
+        </Field>
+        {data && result === 'all' ? (
+          <p className="pb-2 text-sm text-ink-soft">{t('failedCount', { n: failed, total: data.length })}</p>
+        ) : null}
+      </div>
+      {loading && !data ? (
+        <Loading />
+      ) : error ? (
+        <Failed error={error} />
+      ) : !data?.length ? (
+        <Empty>{t('noLogins')}</Empty>
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>{t('when')}</Th>
+              <Th>{t('result')}</Th>
+              <Th>{t('person')}</Th>
+              <Th>{t('method')}</Th>
+              <Th>{t('ipAddress')}</Th>
+              <Th>{t('device')}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((r) => (
+              <Tr key={r.id}>
+                <Td className="whitespace-nowrap">{fmt(r.createdAt)}</Td>
+                <Td>
+                  <Badge tone={r.ok ? 'ok' : 'bad'}>
+                    {t.has(`ev.${r.action}` as never) ? t(`ev.${r.action}` as never) : r.action}
+                  </Badge>
+                </Td>
+                <Td>
+                  {r.person ?? '·'}
+                  {r.email ? <span className="block text-xs text-ink-soft">{r.email}</span> : null}
+                </Td>
+                <Td className="text-xs">
+                  {r.method
+                    ? t.has(`mfa.${r.method}` as never)
+                      ? t(`mfa.${r.method}` as never)
+                      : r.method
+                    : '·'}
+                </Td>
+                <Td className="font-mono text-xs">{r.ip ?? '·'}</Td>
+                <Td className="max-w-[18rem] truncate text-xs" title={r.device ?? ''}>
+                  {r.device ?? t('unknownDevice')}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </div>
+  );
+}
+
+// ── Bot & Threat Events ────────────────────────────────────────────────────────────────────────────────────
+
+interface Threat {
+  id: string;
+  kind: string;
+  ip: string | null;
+  path: string | null;
+  actorId: string | null;
+  count: number;
+  createdAt: string;
+}
+
+export function BotThreatEvents() {
+  const t = useTranslations('adm');
+  const fmt = useDate();
+  const { data, error, loading } = useResource<Threat[]>('/security/threats?limit=100');
+  const kinds = new Map<string, number>();
+  for (const r of data ?? []) kinds.set(r.kind, (kinds.get(r.kind) ?? 0) + r.count);
+  const ips = new Set((data ?? []).map((r) => r.ip).filter(Boolean)).size;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-ink-soft">{t('threatsIntro')}</p>
+      {loading && !data ? (
+        <Loading />
+      ) : error ? (
+        <Failed error={error} />
+      ) : !data?.length ? (
+        <Empty>{t('noThreats')}</Empty>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Kpi label={t('refusals')} value={String([...kinds.values()].reduce((a, b) => a + b, 0))} />
+            <Kpi label={t('addresses')} value={String(ips)} />
+            <Kpi
+              label={t('topReason')}
+              value={(() => {
+                const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
+                return top
+                  ? t.has(`threat.${top[0]}` as never)
+                    ? t(`threat.${top[0]}` as never)
+                    : top[0]
+                  : '·';
+              })()}
+            />
+          </div>
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t('when')}</Th>
+                <Th>{t('reason')}</Th>
+                <Th>{t('ipAddress')}</Th>
+                <Th>{t('path')}</Th>
+                <Th>{t('times')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) => (
+                <Tr key={r.id}>
+                  <Td className="whitespace-nowrap">{fmt(r.createdAt)}</Td>
+                  <Td>
+                    <Badge tone={r.kind === 'rate_limited' ? 'warn' : 'bad'}>
+                      {t.has(`threat.${r.kind}` as never) ? t(`threat.${r.kind}` as never) : r.kind}
+                    </Badge>
+                  </Td>
+                  <Td className="font-mono text-xs">{r.ip ?? '·'}</Td>
+                  <Td className="font-mono text-xs">{r.path ?? '·'}</Td>
+                  <Td className="tabular-nums">{r.count}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <p className="text-xs text-ink-faint">{t('threatsEdge')}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── API Keys ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface Key {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  workspaceId: string | null;
+  lastUsedAt: string | null;
+  lastUsedIp: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+interface NewKey extends Key {
+  secret: string;
+}
+
+/** Shared by organisation keys (Security › API Keys) and personal tokens (Settings › Developer API). */
+export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
+  const t = useTranslations('adm');
+  const fmt = useDate();
+  const base = kind === 'org' ? '/security/api-keys' : '/me/tokens';
+  const keys = useResource<Key[]>(base);
+  const scopes = useResource<string[]>('/security/scopes');
+  const workspaces = useResource<Workspace[]>(kind === 'org' ? '/workspaces' : null);
+  const act = useAction();
+  const [form, setForm] = useState({
+    name: '',
+    scopes: [] as string[],
+    workspaceId: '',
+    expiresInDays: kind === 'org' ? '' : '90',
+  });
+  const [secret, setSecret] = useState<string | null>(null);
+  const live = (keys.data ?? []).filter((k) => !k.revokedAt);
+  const create = async () => {
+    const body = {
+      name: form.name,
+      scopes: form.scopes,
+      ...(form.workspaceId ? { workspaceId: form.workspaceId } : {}),
+      ...(form.expiresInDays ? { expiresInDays: Number(form.expiresInDays) } : {}),
+    };
+    const r = await act.run<NewKey>(base, { method: 'POST', body });
+    if (r) {
+      setSecret(r.secret);
+      setForm({ ...form, name: '', scopes: [] });
+      await keys.reload();
+    }
+  };
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-ink-soft">{kind === 'org' ? t('keysIntro') : t('tokensIntro')}</p>
+        {secret ? (
+          <SecretOnce
+            label={kind === 'org' ? t('newKey') : t('newToken')}
+            secret={secret}
+            onDone={() => setSecret(null)}
+          />
+        ) : null}
+        {keys.loading && !keys.data ? (
+          <Loading />
+        ) : keys.error ? (
+          <Failed error={keys.error} />
+        ) : !live.length ? (
+          <Empty>{kind === 'org' ? t('noKeys') : t('noTokens')}</Empty>
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t('name')}</Th>
+                <Th>{t('key')}</Th>
+                <Th>{t('scopes')}</Th>
+                <Th>{t('lastUsed')}</Th>
+                <Th>{t('expires')}</Th>
+                <Th>
+                  <span className="sr-only">{t('actions')}</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {live.map((k) => (
+                <Tr key={k.id}>
+                  <Td className="font-medium">{k.name}</Td>
+                  <Td className="font-mono text-xs">{k.prefix}…</Td>
+                  <Td className="text-xs">
+                    <span className="font-mono">{k.scopes.join(', ')}</span>
+                    {k.workspaceId ? (
+                      <span className="block text-ink-soft">
+                        {t('onlyWorkspace', {
+                          name:
+                            workspaces.data?.find((w) => w.id === k.workspaceId)?.name ??
+                            k.workspaceId.slice(0, 8),
+                        })}
+                      </span>
+                    ) : null}
+                  </Td>
+                  <Td className="whitespace-nowrap text-xs">
+                    {fmt(k.lastUsedAt)}
+                    {k.lastUsedIp ? (
+                      <span className="block font-mono text-ink-soft">{k.lastUsedIp}</span>
+                    ) : null}
+                  </Td>
+                  <Td className="whitespace-nowrap text-xs">
+                    {k.expiresAt ? fmt(k.expiresAt) : t('noExpiry')}
+                  </Td>
+                  <Td>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`${t('revoke')} ${k.name}`}
+                      disabled={act.busy}
+                      onClick={async () => {
+                        if (!window.confirm(t('confirmRevoke', { name: k.name }))) return;
+                        if ((await act.run(`${base}/${k.id}`, { method: 'DELETE' }, t('revoked'))) !== null)
+                          await keys.reload();
+                      }}
+                    >
+                      {t('revoke')}
+                    </Button>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+        <ActionResult error={act.error} done={act.done} />
+      </div>
+      <Card>
+        <CardTitle>{kind === 'org' ? t('createKey') : t('createToken')}</CardTitle>
+        <form
+          method="post"
+          className="mt-3 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <Field label={t('name')} htmlFor={`${kind}-name`} hint={t('keyNameHint')}>
+            <Input
+              id={`${kind}-name`}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              minLength={2}
+              maxLength={80}
+            />
+          </Field>
+          {kind === 'org' ? (
+            <Field label={t('workspace')} htmlFor="org-ws">
+              <Select
+                id="org-ws"
+                value={form.workspaceId}
+                onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
+              >
+                <option value="">{t('allWorkspaces')}</option>
+                {(workspaces.data ?? []).map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          <Field label={t('expiresIn')} htmlFor={`${kind}-exp`}>
+            <Select
+              id={`${kind}-exp`}
+              value={form.expiresInDays}
+              onChange={(e) => setForm({ ...form, expiresInDays: e.target.value })}
+            >
+              {kind === 'org' ? <option value="">{t('noExpiry')}</option> : null}
+              {['30', '90', '180', '365'].map((d) => (
+                <option key={d} value={d}>
+                  {t('days', { n: Number(d) })}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {scopes.data ? (
+            <CheckGroup
+              legend={t('scopes')}
+              idPrefix={`${kind}-scope`}
+              options={scopes.data}
+              value={form.scopes}
+              onChange={(v) => setForm({ ...form, scopes: v })}
+            />
+          ) : (
+            <Loading />
+          )}
+          <p className="text-xs text-ink-faint">{kind === 'org' ? t('keyScopeNote') : t('tokenScopeNote')}</p>
+          <Button type="submit" disabled={act.busy || !form.scopes.length || form.name.trim().length < 2}>
+            {kind === 'org' ? t('createKey') : t('createToken')}
+          </Button>
+          {me.impersonation ? <Alert tone="warn">{t('readOnlyView')}</Alert> : null}
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+export function ApiKeys({ me }: { me: Me }) {
+  const t = useTranslations('adm');
+  if (!can(effectiveRoles(me), 'apikey:manage')) return <Alert tone="info">{t('needsPermission')}</Alert>;
+  return <KeyManager kind="org" me={me} />;
+}
+
+// ── Data Export & Deletion ─────────────────────────────────────────────────────────────────────────────────
+
+interface DataRequest {
+  id: string;
+  kind: 'export' | 'deletion';
+  subjectType: 'user' | 'contact' | 'tenant';
+  subjectLabel: string;
+  status: string;
+  reason: string;
+  dueAt: string;
+  notBefore: string | null;
+  resultExpiresAt: string | null;
+  certificateSha256: string | null;
+  hasCertificate: boolean;
+  hasDownload: boolean;
+  error: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+interface Member {
+  userId: string;
+  name: string;
+  email: string;
+}
+interface List {
+  id: string;
+  name: string;
+}
+interface Contact {
+  id: string;
+  name: string | null;
+  phone: string | null;
+}
+
+export function DataExportDeletion({ me }: { me: Me }) {
+  const t = useTranslations('adm');
+  const fmt = useDate();
+  const roles = effectiveRoles(me);
+  const allowed = can(roles, 'data:export');
+  const owner = roles.includes('tenant_owner');
+  const requests = useResource<DataRequest[]>(allowed ? '/data-requests' : null);
+  const members = useResource<Member[]>(allowed ? '/members' : null);
+  const lists = useResource<List[]>(allowed ? '/contacts/lists' : null);
+  const act = useAction();
+  const [f, setF] = useState({
+    kind: 'export' as 'export' | 'deletion',
+    subjectType: 'tenant' as 'tenant' | 'user' | 'contact',
+    subjectId: '',
+    listId: '',
+    reason: '',
+    confirmName: '',
+  });
+  const contacts = useResource<Contact[]>(
+    f.subjectType === 'contact' && f.listId ? `/contacts/lists/${f.listId}/members` : null,
+  );
+  const orgName = me.tenants.find((x) => x.id === me.activeTenantId)?.name ?? '';
+  const platformOwner = me.tenants.find((x) => x.id === me.activeTenantId)?.isPlatformOwner ?? false;
+  if (!allowed) return <Alert tone="info">{t('needsPermission')}</Alert>;
+
+  const submit = async () => {
+    const body = {
+      kind: f.kind,
+      subjectType: f.subjectType,
+      ...(f.subjectType !== 'tenant' ? { subjectId: f.subjectId } : {}),
+      reason: f.reason,
+      ...(f.kind === 'deletion' && f.subjectType === 'tenant' ? { confirmName: f.confirmName } : {}),
+    };
+    if (
+      await act.run(
+        '/data-requests',
+        { method: 'POST', body },
+        f.kind === 'export' ? t('exportQueued') : t('deletionQueued'),
+      )
+    ) {
+      setF({ ...f, subjectId: '', reason: '', confirmName: '' });
+      await requests.reload();
+    }
+  };
+  const download = async (id: string, file: 'export' | 'certificate') => {
+    const r = await act.run<{ url: string }>(`/data-requests/${id}/${file}`, { method: 'GET' });
+    if (r) window.location.assign(r.url);
+  };
+  const orgDeletion = f.kind === 'deletion' && f.subjectType === 'tenant';
+  const canSubmit =
+    !act.busy &&
+    (f.subjectType === 'tenant' || f.subjectId) &&
+    (!orgDeletion || (owner && !platformOwner && f.confirmName.trim() === orgName));
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-ink-soft">{t('dataIntro')}</p>
+        {requests.loading && !requests.data ? (
+          <Loading />
+        ) : requests.error ? (
+          <Failed error={requests.error} />
+        ) : !requests.data?.length ? (
+          <Empty>{t('noRequests')}</Empty>
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t('requested')}</Th>
+                <Th>{t('request')}</Th>
+                <Th>{t('subject')}</Th>
+                <Th>{t('status')}</Th>
+                <Th>{t('dueBy')}</Th>
+                <Th>
+                  <span className="sr-only">{t('actions')}</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.data.map((r) => (
+                <Tr key={r.id}>
+                  <Td className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</Td>
+                  <Td>{t(`dr.${r.kind}`)}</Td>
+                  <Td>
+                    <span className="block text-xs text-ink-soft">{t(`subj.${r.subjectType}`)}</span>
+                    {r.subjectLabel}
+                  </Td>
+                  <Td>
+                    <AdmBadge value={r.status} tone={statusTone(r.status)} />
+                    {r.status === 'cooling_off' && r.notBefore ? (
+                      <span className="block text-xs text-ink-soft">
+                        {t('startsAfter', { when: fmt(r.notBefore) })}
+                      </span>
+                    ) : null}
+                    {r.error ? <span className="block text-xs text-bad">{r.error}</span> : null}
+                  </Td>
+                  <Td className="whitespace-nowrap text-xs">
+                    {r.completedAt ? fmt(r.completedAt) : fmt(r.dueAt)}
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1">
+                      {r.hasDownload ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void download(r.id, 'export')}
+                          aria-label={`${t('download')} ${r.subjectLabel}`}
+                        >
+                          {t('download')}
+                        </Button>
+                      ) : null}
+                      {r.hasCertificate ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void download(r.id, 'certificate')}
+                          aria-label={`${t('certificate')} ${r.subjectLabel}`}
+                        >
+                          {t('certificate')}
+                        </Button>
+                      ) : null}
+                      {['pending', 'cooling_off'].includes(r.status) ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`${t('cancel')} ${r.subjectLabel}`}
+                          onClick={async () => {
+                            if (
+                              await act.run(
+                                `/data-requests/${r.id}/cancel`,
+                                { method: 'POST' },
+                                t('cancelled'),
+                              )
+                            )
+                              await requests.reload();
+                          }}
+                        >
+                          {t('cancel')}
+                        </Button>
+                      ) : null}
+                    </div>
+                    {r.certificateSha256 ? (
+                      <span
+                        className="mt-1 block max-w-[14rem] truncate font-mono text-[10px] text-ink-faint"
+                        title={r.certificateSha256}
+                      >
+                        SHA-256 {r.certificateSha256}
+                      </span>
+                    ) : null}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+        <ActionResult error={act.error} done={act.done} />
+      </div>
+      <Card>
+        <CardTitle>{t('newRequest')}</CardTitle>
+        <form
+          method="post"
+          className="mt-3 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <Field label={t('request')} htmlFor="dr-kind">
+            <Select
+              id="dr-kind"
+              value={f.kind}
+              onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}
+            >
+              <option value="export">{t('dr.export')}</option>
+              <option value="deletion">{t('dr.deletion')}</option>
+            </Select>
+          </Field>
+          <Field label={t('subject')} htmlFor="dr-subject">
+            <Select
+              id="dr-subject"
+              value={f.subjectType}
+              onChange={(e) =>
+                setF({ ...f, subjectType: e.target.value as typeof f.subjectType, subjectId: '' })
+              }
+            >
+              <option value="tenant">{t('subj.tenant')}</option>
+              <option value="user">{t('subj.user')}</option>
+              <option value="contact">{t('subj.contact')}</option>
+            </Select>
+          </Field>
+          {f.subjectType === 'user' ? (
+            <Field label={t('subj.user')} htmlFor="dr-user">
+              <Select
+                id="dr-user"
+                value={f.subjectId}
+                onChange={(e) => setF({ ...f, subjectId: e.target.value })}
+              >
+                <option value="">{t('choose')}</option>
+                {[...new Map((members.data ?? []).map((m) => [m.userId, m])).values()].map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.name} · {m.email}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          {f.subjectType === 'contact' ? (
+            <>
+              <Field label={t('contactList')} htmlFor="dr-list">
+                <Select
+                  id="dr-list"
+                  value={f.listId}
+                  onChange={(e) => setF({ ...f, listId: e.target.value, subjectId: '' })}
+                >
+                  <option value="">{t('choose')}</option>
+                  {(lists.data ?? []).map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t('subj.contact')} htmlFor="dr-contact">
+                <Select
+                  id="dr-contact"
+                  value={f.subjectId}
+                  onChange={(e) => setF({ ...f, subjectId: e.target.value })}
+                  disabled={!f.listId}
+                >
+                  <option value="">{t('choose')}</option>
+                  {(contacts.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {[c.name, c.phone].filter(Boolean).join(' · ')}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </>
+          ) : null}
+          <Field label={t('reasonOptional')} htmlFor="dr-reason">
+            <Input
+              id="dr-reason"
+              value={f.reason}
+              maxLength={500}
+              onChange={(e) => setF({ ...f, reason: e.target.value })}
+            />
+          </Field>
+          {f.kind === 'deletion' ? (
+            <Alert tone="warn">
+              {f.subjectType === 'tenant'
+                ? t('orgDeletionNote')
+                : f.subjectType === 'user'
+                  ? t('userDeletionNote')
+                  : t('contactDeletionNote')}
+            </Alert>
+          ) : (
+            <p className="text-xs text-ink-faint">{t('exportNote')}</p>
+          )}
+          {orgDeletion ? (
+            platformOwner ? (
+              <Alert tone="info">{t('platformOwnerNoDelete')}</Alert>
+            ) : !owner ? (
+              <Alert tone="info">{t('ownerOnly')}</Alert>
+            ) : (
+              <Field label={t('typeOrgName', { name: orgName })} htmlFor="dr-confirm">
+                <Input
+                  id="dr-confirm"
+                  value={f.confirmName}
+                  autoComplete="off"
+                  onChange={(e) => setF({ ...f, confirmName: e.target.value })}
+                />
+              </Field>
+            )
+          ) : null}
+          <Button type="submit" variant={f.kind === 'deletion' ? 'danger' : 'primary'} disabled={!canSubmit}>
+            {f.kind === 'deletion' ? t('requestDeletion') : t('requestExport')}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+/** The API base shown in examples on the Developer API tab. */
+export const apiBase = () => (typeof window !== 'undefined' ? `${window.location.origin}/api` : '/api');

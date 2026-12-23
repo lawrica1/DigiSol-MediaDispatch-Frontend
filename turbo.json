@@ -1,0 +1,40 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": [
+    "PW_CHROMIUM_PATH",
+    "TEST_PG_ADMIN_URL",
+    "E2E_PG_ADMIN_URL",
+    "E2E_S3_ENDPOINT",
+    "SCREENS_DIR",
+    "REDIS_URL",
+    "NEXT_TELEMETRY_DISABLED",
+    "DO_NOT_TRACK"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@md/db#typecheck": {
+      "dependsOn": ["^build", "@md/db#build"]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+import { can, MODULES, type ModuleDef, type Role } from '@md/core';
+
+/** The sub-phase in which each module's screens are built (Phase 3 build plan). */
+/** Tabs of a 3.2 module that need data from a later sub-phase. */
+export const TAB_PHASE: Record<string, string> = {};
+
+export const MODULE_PHASE: Record<string, string> = {
+  dashboard: '3.2',
+  compose: '3.2',
+  channels: '3.2',
+  studio: '3.3',
+  video: '3.3',
+  media: '3.3',
+  brand: '3.3',
+  campaigns: '3.4',
+  calendar: '3.4',
+  approvals: '3.4',
+  inbox: '3.4',
+  analytics: '3.4',
+  notifications: '3.4',
+  clients: '3.4',
+  billing: '3.5',
+  geo: '3.5',
+  ai: '3.5',
+  seo: '3.5',
+  team: '3.6',
+  security: '3.6',
+  settings: '3.6',
+  admin: '3.6',
+};
+
+/** Modules the user may open: by permission in the active organisation; Super Admin only for super admins. */
+export function visibleModules(roles: readonly Role[], superAdmin: boolean): ModuleDef[] {
+  const effective: Role[] = superAdmin ? [...roles, 'super_admin'] : [...roles];
+  return MODULES.filter((m) => (m.id === 'admin' ? superAdmin : can(effective, m.permission)));
+}
+
+export function groupModules(mods: readonly ModuleDef[]): [string, ModuleDef[]][] {
+  const out = new Map<string, ModuleDef[]>();
+  for (const m of mods) out.set(m.group, [...(out.get(m.group) ?? []), m]);
+  return [...out];
+}

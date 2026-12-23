@@ -1,0 +1,234 @@
+'use client';
+import { can } from '@md/core';
+import { useTranslations } from 'next-intl';
+import { useCallback } from 'react';
+import { Link } from '@/i18n/navigation';
+import type { Me } from '@/lib/types';
+import {
+  PLATFORM_LABEL,
+  setCurrentPostId,
+  statusTone,
+  useLiveStatus,
+  type Dashboard,
+} from '@/lib/publishing';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardTitle, Kpi } from '@/components/ui/card';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Empty, Failed, Loading, useDate } from '../states';
+import { ErrorText } from './error-text';
+import { useResource } from '../use-resource';
+import { HealthBadge } from './channels';
+
+function useDashboard() {
+  const r = useResource<Dashboard>('/dashboard');
+  const { reload } = r;
+  useLiveStatus(useCallback(() => void reload(), [reload]));
+  return r;
+}
+
+function OpenPost({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <Link
+      className="hover:text-navy hover:underline"
+      href={`/compose/schedule-publish?post=${id}`}
+      onClick={() => setCurrentPostId(id)}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function Platforms({ list }: { list: { platform: string; status: string }[] }) {
+  const t = useTranslations('pub');
+  return (
+    <span className="flex flex-wrap gap-1">
+      {list.map((p, i) => (
+        <Badge
+          key={`${p.platform}-${i}`}
+          tone={statusTone(p.status)}
+          title={t(`status.${p.status}` as never)}
+        >
+          {PLATFORM_LABEL[p.platform] ?? p.platform}
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
+/** Dashboard › Overview: KPIs, what needs action, what goes out today. */
+export function Overview() {
+  const t = useTranslations('pub');
+  const date = useDate();
+  const { data, error, loading } = useDashboard();
+  if (loading && !data) return <Loading />;
+  if (error) return <Failed error={error} />;
+  if (!data) return null;
+  const k = data.kpis;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi
+          label={t('kpi.scheduledToday')}
+          value={String(k.scheduledToday)}
+          note={t('kpi.scheduledTotal', { n: k.scheduled })}
+        />
+        <Kpi label={t('kpi.published7d')} value={String(k.published7d)} />
+        <Kpi label={t('kpi.needsAction')} value={String(k.needsAction)} />
+        <Kpi
+          label={t('kpi.channels')}
+          value={String(k.channels)}
+          note={t('kpi.attention', { n: k.channelsNeedingAttention })}
+        />
+      </div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Card>
+          <CardTitle>{t('needsAction')}</CardTitle>
+          {data.failed.length ? (
+            <ul className="mt-2 flex flex-col divide-y divide-line">
+              {data.failed.map((f) => (
+                <li key={f.versionId} className="py-2 text-sm">
+                  <OpenPost id={f.postId}>
+                    <b>{PLATFORM_LABEL[f.platform]}</b> · {f.title}
+                  </OpenPost>
+                  {f.error ? (
+                    <ErrorText error={f.error} />
+                  ) : (
+                    <p className="text-xs text-bad">{t('status.failed')}</p>
+                  )}
+                  <p className="font-mono text-[11px] text-ink-faint">{date(f.updatedAt)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-ok">{t('nothingFailed')}</p>
+          )}
+        </Card>
+        <Card>
+          <CardTitle>{t('todaysPosts')}</CardTitle>
+          {data.today.length ? (
+            <ul className="mt-2 flex flex-col divide-y divide-line">
+              {data.today.map((p) => (
+                <li key={p.postId} className="flex flex-col gap-1 py-2 text-sm">
+                  <span>
+                    <span className="mr-2 font-mono text-xs text-ink-faint">{date(p.runAt)}</span>
+                    <OpenPost id={p.postId}>{p.title}</OpenPost>
+                  </span>
+                  <Platforms list={p.platforms} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-ink-soft">{t('nothingToday')}</p>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Dashboard › Today's Schedule */
+export function TodaySchedule() {
+  const t = useTranslations('pub');
+  const date = useDate();
+  const { data, error, loading } = useDashboard();
+  if (loading && !data) return <Loading />;
+  if (error) return <Failed error={error} />;
+  if (!data?.today.length) return <Empty>{t('nothingToday')}</Empty>;
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <Th>{t('time')}</Th>
+          <Th>{t('post')}</Th>
+          <Th>{t('statusCol')}</Th>
+          <Th>{t('channels')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.today.map((p) => (
+          <Tr key={p.postId}>
+            <Td className="font-mono text-xs">{date(p.runAt)}</Td>
+            <Td>
+              <OpenPost id={p.postId}>{p.title}</OpenPost>
+            </Td>
+            <Td>
+              <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
+            </Td>
+            <Td>
+              <Platforms list={p.platforms} />
+            </Td>
+          </Tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/** Dashboard › Channel Health: a compact view; full checks live in Channels › Channel Health. */
+export function DashboardChannelHealth() {
+  const t = useTranslations('pub');
+  const { data, error, loading } = useDashboard();
+  if (loading && !data) return <Loading />;
+  if (error) return <Failed error={error} />;
+  if (!data?.channels.length)
+    return (
+      <Empty>
+        {t('noChannels')}{' '}
+        <Link className="text-info underline" href="/channels/add-channel">
+          {t('addChannel')}
+        </Link>
+      </Empty>
+    );
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {data.channels.map((c) => (
+        <Card key={c.id}>
+          <div className="flex items-center justify-between gap-2">
+            <b className="text-sm">{c.name}</b>
+            <HealthBadge health={c.health} />
+          </div>
+          <p className="text-xs text-ink-soft">{PLATFORM_LABEL[c.platform]}</p>
+          {c.healthDetail ? <p className="mt-1 text-xs text-ink-soft">{c.healthDetail}</p> : null}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/** Dashboard › Quick Create: shortcuts into Compose with a fresh draft. */
+export function QuickCreate({ me }: { me: Me }) {
+  const t = useTranslations('pub');
+  const r = me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <Card>
+        <CardTitle>{t('quick.post')}</CardTitle>
+        <p className="mt-1 text-sm text-ink-soft">{t('quick.postBody')}</p>
+        {can(r, 'post:create') ? (
+          <Button asChild className="mt-3" size="sm">
+            <Link href="/compose/master-post" onClick={() => setCurrentPostId(null)}>
+              {t('newPost')}
+            </Link>
+          </Button>
+        ) : null}
+      </Card>
+      <Card>
+        <CardTitle>{t('quick.channel')}</CardTitle>
+        <p className="mt-1 text-sm text-ink-soft">{t('quick.channelBody')}</p>
+        {can(r, 'channel:connect') ? (
+          <Button asChild className="mt-3" size="sm" variant="outline">
+            <Link href="/channels/add-channel">{t('addChannel')}</Link>
+          </Button>
+        ) : null}
+      </Card>
+      <Card>
+        <CardTitle>{t('quick.template')}</CardTitle>
+        <p className="mt-1 text-sm text-ink-soft">{t('quick.templateBody')}</p>
+        <Button asChild className="mt-3" size="sm" variant="outline">
+          <Link href="/studio/template-library">{t('quick.openStudio')}</Link>
+        </Button>
+      </Card>
+    </div>
+  );
+}

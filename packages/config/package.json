@@ -1,0 +1,11 @@
+{
+  "name": "@md/config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared ESLint flat config and TypeScript presets for MediaDispatch packages",
+  "exports": {
+    "./eslint": "./eslint.node.mjs",
+    "./tsconfig.node.json": "./tsconfig.node.json"
+  }
+}

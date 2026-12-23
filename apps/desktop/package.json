@@ -1,0 +1,19 @@
+{
+  "name": "@md/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DigiSol MediaDispatch for desktop (Tauri 2): Windows, macOS and Linux",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build:linux": "tauri build --bundles deb,appimage",
+    "build:windows": "tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis",
+    "build:windows-gnu": "tauri build --target x86_64-pc-windows-gnu --bundles nsis",
+    "build:macos": "tauri build --target universal-apple-darwin --bundles dmg,app",
+    "test": "node --test test/*.test.mjs",
+    "lint": "node --check src/setup.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

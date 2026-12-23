@@ -1,0 +1,17 @@
+# Generated or vendored code, reviewed separately (see docs/verification/3.7/SCAN-TRIAGE.md)
+node_modules/
+dist/
+.next/
+coverage/
+packages/db/src/generated/
+packages/creative-library/src/browser/generated/
+packages/creative-library/data/
+packages/creative-library/assets/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+# Tests and fixtures hold deliberate fake secrets and HTML
+**/*.test.ts
+**/test/
+apps/web/e2e/
+packages/connectors/src/testing/
+packages/seo/src/fixture-site.ts

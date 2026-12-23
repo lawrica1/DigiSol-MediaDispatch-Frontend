@@ -1,0 +1,26 @@
+{
+  "name": "digisol-mediadispatch-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DigiSol MediaDispatch: multi-tenant social publishing IMS",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript-eslint": "^8.75.0"
+  }
+}

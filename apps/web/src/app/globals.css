@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* DigiSol theme: the CoreSuite / MediaDispatch design pack v1.0 tokens (light and dark). */
+:root {
+  --paper: #fdfdfc;
+  --panel: #f4f5f2;
+  --card: #ffffff;
+  --line: #dfe1dc;
+  --line-soft: #ebece8;
+  --ink: #20262e;
+  --ink-soft: #4c5560;
+  --ink-faint: #5f6873; /* design pack #6b7480, darkened for WCAG AA on panel */
+  --brand-navy: #3d3d7b;
+  --brand-navy-soft: #ebebf5;
+  --brand-blue: #32a2db; /* never text or button fill */
+  --brand-sky: #3a8fb3;
+  --brand-sky-soft: #e6f5fb;
+  --th: #3d3d7b;
+  --ok: #276b43; /* pack #2f7d4f, darkened for AA on ok-soft */
+  --ok-soft: #e2f0e7;
+  --warn: #8a5508; /* pack #a2660a, darkened for AA on warn-soft */
+  --warn-soft: #faf0da;
+  --bad: #b3382f;
+  --bad-soft: #f9e6e4;
+  --info: #2b5ea7;
+  --info-soft: #e4edf9;
+  --on-primary: #ffffff;
+  --focus: #2b5ea7;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --paper: #12151c;
+  --panel: #1a1e27;
+  --card: #1d222c;
+  --line: #2e3441;
+  --line-soft: #252a35;
+  --ink: #e7e9ee;
+  --ink-soft: #b8bec8;
+  --ink-faint: #8d94a0;
+  --brand-navy: #a9b4f5;
+  --brand-navy-soft: #22264a;
+  --brand-blue: #5cbbec;
+  --brand-sky: #70c7e9;
+  --brand-sky-soft: #16303d;
+  --th: #2b2f5c;
+  --ok: #5cc28a;
+  --ok-soft: #173326;
+  --warn: #e3a94a;
+  --warn-soft: #3a2c12;
+  --bad: #ef7a70;
+  --bad-soft: #3d1c1a;
+  --info: #7aa8ef;
+  --info-soft: #18273e;
+  --on-primary: #12151c;
+  --focus: #7aa8ef;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-navy: var(--brand-navy);
+  --color-navy-soft: var(--brand-navy-soft);
+  --color-blue: var(--brand-blue);
+  --color-sky: var(--brand-sky);
+  --color-sky-soft: var(--brand-sky-soft);
+  --color-th: var(--th);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-on-primary: var(--on-primary);
+  --color-focus: var(--focus);
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  background: var(--card);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+/* Low-bandwidth mode: no web fonts, images or animation; the shell stays usable on 2G/3G. */
+[data-lb='1'] body,
+[data-lb='1'] * {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif !important;
+  animation: none !important;
+  transition: none !important;
+}
+[data-lb='1'] .lb-hide {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Grid items may shrink below their content width, so a wide table (which scrolls inside its own wrapper) or a long
+   value never pushes a single-column layout wider than a phone screen. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}

@@ -1,0 +1,20 @@
+# Secret scanning (gitleaks 8.30). Built output and local settings are not part of the source, and the files below hold
+# published test vectors or fake fixture values (reviewed at 3.7).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "build output, local env, reviewed test fixtures"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+  '''(^|/)dist/''',
+  '''(^|/)(test-results|playwright-report|ci-reports|coverage)/''',
+  '''infra/load/out/''',
+  '''apps/desktop/src-tauri/(target|gen)/''',
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.prod$''',
+  '''apps/api/test/team\.int\.test\.ts$''',
+  '''packages/admin/src/admin\.test\.ts$''',
+  '''packages/payments/test/fixtures/campay-token\.json$''',
+]

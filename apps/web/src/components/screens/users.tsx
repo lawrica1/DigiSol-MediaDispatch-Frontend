@@ -1,0 +1,124 @@
+'use client';
+import { assignableRoles, can } from '@md/core';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { api, ApiError } from '@/lib/api';
+import type { Me } from '@/lib/types';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/input';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Empty, Failed, Loading, useDate } from './states';
+import { useResource } from './use-resource';
+
+interface Member {
+  membershipId: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  mfaEnabled: boolean;
+  lastLoginAt: string | null;
+}
+
+export function Users({ me }: { me: Me }) {
+  const t = useTranslations('screens');
+  const tr = useTranslations('roles');
+  const fmt = useDate();
+  const { data, error, loading, reload } = useResource<Member[]>('/members');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const effective = me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles;
+  const manage = can(effective, 'member:manage');
+  const options = assignableRoles(effective);
+  const act = async (fn: () => Promise<unknown>) => {
+    setActionError(null);
+    try {
+      await fn();
+      await reload();
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+  if (loading && !data) return <Loading />;
+  if (error) return <Failed error={error} />;
+  if (!data?.length) return <Empty>{t('noMembers')}</Empty>;
+  return (
+    <div className="flex flex-col gap-3">
+      {actionError ? <Alert tone="bad">{actionError}</Alert> : null}
+      <Table>
+        <thead>
+          <tr>
+            <Th>{t('name')}</Th>
+            <Th>{t('email')}</Th>
+            <Th>{t('role')}</Th>
+            <Th>{t('scope')}</Th>
+            <Th>{t('twoFactor')}</Th>
+            <Th>{t('lastSignIn')}</Th>
+            {manage ? (
+              <Th>
+                <span className="sr-only">{t('actions')}</span>
+              </Th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((m) => (
+            <Tr key={m.membershipId}>
+              <Td className="font-medium">{m.name}</Td>
+              <Td>{m.email}</Td>
+              <Td>
+                {manage && m.userId !== me.id && options.includes(m.role as never) ? (
+                  <Select
+                    aria-label={t('roleFor', { name: m.name })}
+                    className="h-8 w-auto"
+                    value={m.role}
+                    onChange={(e) =>
+                      void act(() =>
+                        api(`/members/${m.membershipId}`, {
+                          method: 'PATCH',
+                          body: { role: e.target.value },
+                        }),
+                      )
+                    }
+                  >
+                    {options.map((r) => (
+                      <option key={r} value={r}>
+                        {tr(r)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  tr(m.role as never)
+                )}
+              </Td>
+              <Td>{m.workspaceName ?? t('wholeOrganisation')}</Td>
+              <Td>
+                {m.mfaEnabled ? <Badge tone="ok">{t('on')}</Badge> : <Badge tone="warn">{t('off')}</Badge>}
+              </Td>
+              <Td className="whitespace-nowrap">{fmt(m.lastLoginAt)}</Td>
+              {manage ? (
+                <Td>
+                  {m.userId !== me.id ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        if (window.confirm(t('confirmRemove', { name: m.name })))
+                          void act(() => api(`/members/${m.membershipId}`, { method: 'DELETE' }));
+                      }}
+                    >
+                      {t('remove')}
+                    </Button>
+                  ) : null}
+                </Td>
+              ) : null}
+            </Tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
+  );
+}

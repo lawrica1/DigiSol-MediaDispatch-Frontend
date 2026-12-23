@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+ci-reports
+.env
+.env.*
+!.env.example
+.git
+apps/desktop
+infra/load/out
+docs/verification/*-screens
+**/*.tsbuildinfo

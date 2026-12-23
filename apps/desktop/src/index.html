@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:"
+    />
+    <title>DigiSol MediaDispatch</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <img src="mark.svg" alt="" width="56" height="56" />
+      <h1 data-i18n="title">Connect to MediaDispatch</h1>
+      <p data-i18n="intro">
+        Enter the address of your organisation's MediaDispatch. Your administrator can give it to you.
+      </p>
+      <form id="f" novalidate>
+        <label for="url" data-i18n="label">MediaDispatch address</label>
+        <input
+          id="url"
+          name="url"
+          type="url"
+          inputmode="url"
+          autocomplete="url"
+          placeholder="https://"
+          required
+          aria-describedby="hint err"
+        />
+        <p id="hint" class="hint" data-i18n="hint">
+          It starts with https://, for example https://app.your-company.com
+        </p>
+        <p id="err" class="err" role="alert"></p>
+        <button type="submit" data-i18n="connect">Connect</button>
+      </form>
+      <p class="foot" data-i18n="foot">You can change the address later from the tray icon.</p>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>

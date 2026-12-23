@@ -1,0 +1,48 @@
+{
+  "name": "@md/creative-library",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DigiSol template library v1.0 as core Creative Studio data: 220 released masters, 40 formats, campaign kits, the audited Phase 4 renderer, Brand Check rules, low-bandwidth export presets and the doodle overlay",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "default": "./dist/browser/index.js"
+    },
+    "./shared": {
+      "types": "./dist/shared.d.ts",
+      "default": "./dist/shared.js"
+    },
+    "./assets/*": "./assets/*"
+  },
+  "files": [
+    "dist",
+    "data",
+    "assets"
+  ],
+  "scripts": {
+    "gen": "node scripts/gen-browser.mjs",
+    "build": "node scripts/gen-browser.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/gen-browser.mjs && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "perfect-freehand": "^1.2.3",
+    "roughjs": "^4.6.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@md/config": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
