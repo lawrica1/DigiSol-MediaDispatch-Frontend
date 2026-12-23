@@ -3,14 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DigiSol template library v1.0 as core Creative Studio data: 220 released masters, 40 formats, campaign kits, the audited Phase 4 renderer, Brand Check rules, low-bandwidth export presets and the doodle overlay",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "description": "Frontend copy of the DigiSol template library: the browser renderer, the environment-neutral shared code and the renderer assets. The full package (data, server loader, tests) lives in DigiSol-MediaDispatch-Backend.",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
     "./browser": {
       "types": "./dist/browser/index.d.ts",
       "default": "./dist/browser/index.js"
@@ -23,14 +17,12 @@
   },
   "files": [
     "dist",
-    "data",
     "assets"
   ],
   "scripts": {
     "gen": "node scripts/gen-browser.mjs",
     "build": "node scripts/gen-browser.mjs && tsc -p tsconfig.json",
     "typecheck": "node scripts/gen-browser.mjs && tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --coverage",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -41,8 +33,6 @@
   "devDependencies": {
     "@md/config": "workspace:*",
     "@types/node": "^26.6.11",
-    "@vitest/coverage-v8": "^5.1.2",
-    "typescript": "6.0.3",
-    "vitest": "^5.1.2"
+    "typescript": "6.0.3"
   }
 }

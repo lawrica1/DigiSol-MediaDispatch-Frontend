@@ -5,6 +5,7 @@ import pg from 'pg';
 
 /** Fresh database for every run: create, migrate, grant role logins, seed fictional demo data. */
 export default async function globalSetup() {
+  const { BACKEND_DIR } = await import('../playwright.config');
   const admin = process.env.E2E_PG_ADMIN_URL ?? 'postgresql://postgres:devpass@localhost:5432/postgres';
   const c = new pg.Client({ connectionString: admin });
   await c.connect();
@@ -12,7 +13,7 @@ export default async function globalSetup() {
   await c.query('CREATE DATABASE mediadispatch_e2e');
   await c.end();
   const owner = admin.replace(/\/[^/?]+(\?|$)/, '/mediadispatch_e2e$1');
-  const dbDir = path.resolve(import.meta.dirname, '../../../packages/db');
+  const dbDir = path.join(BACKEND_DIR, 'packages/db');
   const env = { ...process.env, DATABASE_MIGRATION_URL: owner };
   // node + Prisma's JS entry: `npx` is a .cmd on Windows and execFileSync cannot start it without a shell.
   execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], {
@@ -52,7 +53,7 @@ export default async function globalSetup() {
          accessKeyId: 'mddevaccess', secretAccessKey: 'mddevsecret-not-for-production' }).ensureBucket();`,
     ],
     {
-      cwd: path.resolve(import.meta.dirname, '../../../packages/media'),
+      cwd: path.join(BACKEND_DIR, 'packages/media'),
       env: { ...process.env, ...env3 } as NodeJS.ProcessEnv,
       stdio: 'pipe',
     },
@@ -61,7 +62,7 @@ export default async function globalSetup() {
   // The publishing worker, in sandbox mode, against the fresh database; stopped when the run ends.
   const { E2E_ENV } = await import('../playwright.config');
   const worker = spawn('node', ['dist/main.js'], {
-    cwd: path.resolve(import.meta.dirname, '../../worker'),
+    cwd: path.join(BACKEND_DIR, 'apps/worker'),
     env: { ...process.env, ...E2E_ENV, PUBLISH_CONCURRENCY: '4' } as NodeJS.ProcessEnv,
     stdio: ['ignore', 'ignore', 'inherit'],
   });

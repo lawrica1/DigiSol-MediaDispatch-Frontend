@@ -333,9 +333,6 @@ importers:
 
   packages/core:
     dependencies:
-      uuidv7:
-        specifier: ^1.2.1
-        version: 1.2.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -374,15 +371,9 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
-      '@vitest/coverage-v8':
-        specifier: ^5.1.2
-        version: 5.1.2(vitest@5.1.2)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))
 
 packages:
 
@@ -3338,10 +3329,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  uuidv7@1.2.1:
-    resolution: {integrity: sha512-4kPkK3/XTQW9Hbm4CaqfICn+kY9LJtDVEOfgsRRra/+n2Ofg4NqzRFceAkxvQ/Ud/6BpHOPzj8cirqM7TzTN5Q==}
-    hasBin: true
 
   vite@8.4.1:
     resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
@@ -6470,8 +6457,6 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
-
-  uuidv7@1.2.1: {}
 
   vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0):
     dependencies:

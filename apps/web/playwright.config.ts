@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -5,7 +6,11 @@ import { defineConfig, devices } from '@playwright/test';
  * Needs PostgreSQL+Timescale and Redis from infra/docker-compose.dev.yml and E2E_PG_ADMIN_URL (owner URL of that server).
  * The worker runs too (started in e2e/global-setup.ts after the database exists). Chromium runs in CI; the full browser matrix
  * (Firefox, WebKit, Pixel 7, iPhone 15) runs with `pnpm test:e2e:matrix`.
+ * The API, worker and database come from a built DigiSol-MediaDispatch-Backend checkout: BACKEND_DIR, default the sibling folder.
  */
+export const BACKEND_DIR = path.resolve(
+  process.env.BACKEND_DIR ?? path.join(import.meta.dirname, '../../../DigiSol-MediaDispatch-Backend'),
+);
 const API_PORT = 4100;
 const WEB_PORT = 3100;
 const WEB = `http://localhost:${WEB_PORT}`;
@@ -92,7 +97,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'node ../api/dist/server.js',
+      command: `node ${JSON.stringify(path.join(BACKEND_DIR, 'apps/api/dist/server.js'))}`,
       port: API_PORT,
       env: E2E_ENV,
       reuseExistingServer: false,

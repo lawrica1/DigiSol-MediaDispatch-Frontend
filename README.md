@@ -1,6 +1,6 @@
 # DigiSol MediaDispatch — Frontend
 
-> Frontend half of the MediaDispatch monorepo: `apps/web` (Next.js), `apps/desktop` (Tauri) and copies of the shared packages `@md/core`, `@md/creative-library`, `@md/config`. The API, worker, database and infra live in [DigiSol-MediaDispatch-Backend](https://github.com/lawrica1/DigiSol-MediaDispatch-Backend). Shared packages are duplicated in both repos: change them in both. Web E2E tests (`apps/web/e2e`) start the backend, so they need the backend repo checked out alongside. The layout table below describes the original combined repo.
+> Frontend of MediaDispatch: `apps/web` (Next.js), `apps/desktop` (Tauri) and a web-only slice of two shared packages (`@md/core`: modules, roles, password limits; `@md/creative-library`: browser renderer, shared document code, assets). The API, worker, database, infra and the full shared packages live in [DigiSol-MediaDispatch-Backend](https://github.com/lawrica1/DigiSol-MediaDispatch-Backend); keep the two slices in sync with it. Production image: `docker build --target web .`. Web E2E tests start the backend from a built backend checkout next to this one (or `BACKEND_DIR`). The layout table below describes the original combined repo.
 
 Multi-tenant social publishing platform for DigiSol Group (internal marketing first, client campaigns through DigiSol Ad Studio second).
 Specification: design pack v1.0 (SDD, DID, UM, 132 screens). Build plan: `docs/plan/PHASE-3-BUILD-PLAN.md`.

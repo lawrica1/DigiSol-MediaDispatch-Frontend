@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { MODULES } from '@md/core';
-import { library } from '@md/creative-library';
-import { overlaySvg, type OverlayNode } from '@md/creative-library/shared';
+import { overlaySvg, type Meta, type OverlayNode } from '@md/creative-library/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { BACKEND_DIR } from '../playwright.config';
 import { axe, collectProblems, passwordSignIn } from './helpers';
+
+// Library metadata (formats) from the backend checkout, which owns the library data.
+const LIBRARY_META = JSON.parse(
+  readFileSync(path.join(BACKEND_DIR, 'packages/creative-library/data/meta.json'), 'utf8'),
+) as Meta;
 
 /**
  * 3.3 Creative Studio, as a Content Creator of the Technology Division (one workspace only).
@@ -224,7 +230,7 @@ test('Doodle Tools on Konva: draw, move, resize keys, erase and notes; the expor
     .poll(
       async () => {
         const doc = await savedDoc();
-        const fm = library().meta.fm[doc.format]!;
+        const fm = LIBRARY_META.fm[doc.format]!;
         const fr = fm.frames[0] as { W?: number; H?: number } | undefined;
         const svg = overlaySvg(doc.overlay['0'] ?? [], fr?.W ?? fm.W, fr?.H ?? fm.H);
         const rect = doc.overlay['0']!.find((n) => n.kind === 'rect') as { x: number } | undefined;
