@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { PREF, readCookie } from './cookies';
+import { currentWorkspace } from './cookies';
 
 export type Severity = 'blocker' | 'warning' | 'tip';
 export type FixId =
@@ -210,7 +210,7 @@ export function statusTone(status: string): Tone {
 }
 
 /** The post being composed, remembered per workspace so moving between Compose tabs keeps it. */
-export const composeKey = () => `md_compose_${readCookie(PREF.workspace) ?? 'none'}`;
+export const composeKey = () => `md_compose_${currentWorkspace() ?? 'none'}`;
 export function currentPostId(): string | null {
   if (typeof window === 'undefined') return null;
   const fromUrl = new URLSearchParams(window.location.search).get('post');
@@ -255,7 +255,7 @@ export function useLiveStatus(
     cb.current = onChange;
   }, [onChange]);
   useEffect(() => {
-    const ws = readCookie(PREF.workspace);
+    const ws = currentWorkspace();
     if (!ws || typeof EventSource === 'undefined') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const es = new EventSource(`/api/events?workspace=${encodeURIComponent(ws)}`, { withCredentials: true });

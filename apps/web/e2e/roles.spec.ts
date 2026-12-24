@@ -1,6 +1,14 @@
 import { MODULES } from '@md/core';
 import { expect, test } from '@playwright/test';
-import { axe, collectProblems, passwordSignIn, signInWithTotpSetup, totp } from './helpers';
+import {
+  axe,
+  collectProblems,
+  moduleEntries,
+  passwordSignIn,
+  sectionLinks,
+  signInWithTotpSetup,
+  totp,
+} from './helpers';
 
 test('Analyst (no 2FA required) sees only the 12 modules the role allows; Team is not reachable', async ({
   page,
@@ -8,7 +16,7 @@ test('Analyst (no 2FA required) sees only the 12 modules the role allows; Team i
   await passwordSignIn(page, 'analyst@demo.example.com');
   await page.waitForURL(/\/en\/dashboard\/overview/);
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await expect(nav.getByRole('link')).toHaveCount(12);
+  await expect(moduleEntries(page)).toHaveCount(12);
   await expect(nav.getByRole('link', { name: 'Team & Access' })).toHaveCount(0);
   expect((await page.goto('/en/team/users'))?.status()).toBe(404);
 });
@@ -20,12 +28,11 @@ test('Super Admin: two-step setup, all 22 modules and 132 tabs, then a second si
 }) => {
   test.setTimeout(300_000);
   const secret = await signInWithTotpSetup(page, 'superadmin@demo.example.com');
-  const nav = page.getByRole('navigation', { name: 'Modules' });
-  await expect(nav.getByRole('link')).toHaveCount(22);
+  await expect(moduleEntries(page)).toHaveCount(22);
   let tabs = 0;
   for (const m of MODULES) {
     await page.goto(`/en/${m.id}/${m.tabs[0]!.slug}`);
-    tabs += await page.getByRole('navigation', { name: 'Sections' }).getByRole('link').count();
+    tabs += await sectionLinks(page, m.id).count();
   }
   expect(tabs).toBe(132);
 

@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
-import { PREF, readCookie } from '@/lib/cookies';
+import { currentWorkspace } from '@/lib/cookies';
 import {
   setCurrent,
   type BrandKit,
@@ -26,7 +26,7 @@ import { allowed, Notice, useRun } from '@/components/studio/ui';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 
-const kitKey = () => `md_brandkit_${readCookie(PREF.workspace) ?? 'none'}`;
+const kitKey = () => `md_brandkit_${currentWorkspace() ?? 'none'}`;
 type Patch = Partial<Pick<BrandKit, 'name' | 'colours' | 'fonts' | 'voice' | 'rules' | 'bannedWords'>>;
 
 /** Brand kits of the workspace with the one being edited (default kit first); create, make default, delete. */

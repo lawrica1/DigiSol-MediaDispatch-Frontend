@@ -1,5 +1,5 @@
 'use client';
-import { PREF, readCookie, readCsrfCookie } from './cookies';
+import { currentWorkspace, readCsrfCookie } from './cookies';
 
 export class ApiError extends Error {
   constructor(
@@ -50,7 +50,7 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
     };
     if (opts.body !== undefined) headers['content-type'] = 'application/json';
     if (UNSAFE.has(method)) headers['x-csrf-token'] = readCsrfCookie() ?? '';
-    const ws = readCookie(PREF.workspace);
+    const ws = currentWorkspace();
     if (ws) headers['x-workspace-id'] = ws;
     Object.assign(headers, opts.headers ?? {});
     return fetch(`/api${path}`, {

@@ -1,12 +1,12 @@
 'use client';
 import { findModule } from '@md/core';
-import { LogOut, Menu, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
-import { PREF, readCookie, writeCookie } from '@/lib/cookies';
+import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
 import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -41,16 +41,33 @@ export function AppShell({
   const router = useRouter();
   const params = useParams<{ module?: string; tab?: string }>();
   const [open, setOpen] = useState(false);
+  const [subOpen, setSubOpen] = useState<Record<string, boolean>>({});
   const active = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
 
-  // Keep the workspace cookie in step with what the server chose (first visit or a workspace that was removed).
-  // Done while rendering, not in an effect: the screen's own effects run first and their API calls need the cookie.
-  if (
-    typeof document !== 'undefined' &&
-    activeWorkspaceId &&
-    readCookie(PREF.workspace) !== activeWorkspaceId
-  )
-    writeCookie(PREF.workspace, activeWorkspaceId);
+  // This tab's requests go to the workspace the server rendered (and the badge shows), never to whatever another tab
+  // last put in the shared cookie. The cookie follows too (first visit or a workspace that was removed).
+  // Done while rendering, not in an effect: the screen's own effects run first and their API calls need it.
+  if (typeof document !== 'undefined') {
+    setTabWorkspace(activeWorkspaceId ?? undefined);
+    if (activeWorkspaceId && readCookie(PREF.workspace) !== activeWorkspaceId)
+      writeCookie(PREF.workspace, activeWorkspaceId);
+  }
+
+  // Another tab may have switched the shared cookie: take it back when this tab is used again, so the pages the
+  // server renders for this tab stay in the workspace it shows.
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    const reclaim = () => {
+      if (document.visibilityState === 'visible' && readCookie(PREF.workspace) !== activeWorkspaceId)
+        writeCookie(PREF.workspace, activeWorkspaceId);
+    };
+    window.addEventListener('focus', reclaim);
+    document.addEventListener('visibilitychange', reclaim);
+    return () => {
+      window.removeEventListener('focus', reclaim);
+      document.removeEventListener('visibilitychange', reclaim);
+    };
+  }, [activeWorkspaceId]);
 
   const groups = new Map<string, string[]>();
   for (const id of moduleIds) {
@@ -115,20 +132,51 @@ export function AppShell({
             <ul>
               {ids.map((id) => {
                 const on = params.module === id;
+                // a module opens its list of subpages; open while on one of them, until the user closes it
+                const expanded = subOpen[id] ?? on;
                 return (
                   <li key={id}>
-                    <Link
-                      href={`/${id}`}
-                      onClick={() => setOpen(false)}
-                      aria-current={on ? 'page' : undefined}
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={`sub-${id}`}
+                      onClick={() => setSubOpen({ ...subOpen, [id]: !expanded })}
                       className={cn(
-                        'mx-1.5 my-px flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
-                        on && 'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
+                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
+                        on && 'font-semibold text-navy',
                       )}
                     >
                       <ModuleIcon id={id} />
                       <span className="truncate">{tm(`${id}.name` as never)}</span>
-                    </Link>
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          'ml-auto size-4 shrink-0 transition-transform',
+                          expanded && 'rotate-180',
+                        )}
+                      />
+                    </button>
+                    <ul id={`sub-${id}`} hidden={!expanded}>
+                      {findModule(id)!.tabs.map(({ slug }) => {
+                        const cur = on && params.tab === slug;
+                        return (
+                          <li key={slug}>
+                            <Link
+                              href={`/${id}/${slug}`}
+                              onClick={() => setOpen(false)}
+                              aria-current={cur ? 'page' : undefined}
+                              className={cn(
+                                'my-px ml-[2.6rem] mr-1.5 block truncate rounded-md px-2.5 py-[5px] text-[13px] text-ink-soft hover:bg-panel hover:text-ink',
+                                cur &&
+                                  'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
+                              )}
+                            >
+                              {tm(`${id}.tabs.${slug}` as never)}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </li>
                 );
               })}
@@ -180,7 +228,7 @@ export function AppShell({
                   className="h-auto w-auto max-w-[8.5rem] border-0 bg-transparent p-0 text-[12.5px] sm:max-w-[11rem]"
                   value={activeWorkspaceId ?? ''}
                   onChange={(e) => {
-                    writeCookie(PREF.workspace, e.target.value);
+                    switchWorkspace(e.target.value);
                     router.refresh();
                   }}
                   data-testid="workspace-switcher"
@@ -194,7 +242,7 @@ export function AppShell({
               </label>
             ) : null}
             {me.tenants.length > 1 ? (
-              <label className="hidden items-center sm:flex">
+              <label className="flex items-center">
                 <span className="sr-only">{t('organisation')}</span>
                 <Select
                   className="h-8 w-auto max-w-[10rem] bg-card text-[12.5px]"
@@ -202,6 +250,7 @@ export function AppShell({
                   onChange={async (e) => {
                     await api('/auth/switch-tenant', { method: 'POST', body: { tenantId: e.target.value } });
                     document.cookie = `${PREF.workspace}=; Path=/; Max-Age=0`;
+                    setTabWorkspace(undefined); // the old workspace belongs to the previous organisation
                     router.refresh();
                   }}
                 >

@@ -4,7 +4,7 @@ import { can } from '@md/core';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import type { Me } from '@/lib/types';
-import { PREF, readCookie } from '@/lib/cookies';
+import { currentWorkspace } from '@/lib/cookies';
 import { PLATFORM_LABEL, useLiveStatus } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,7 +50,7 @@ interface Window {
 
 /** Downloads a CSV from the API (same headers as every API call, so the workspace is respected). */
 async function downloadCsv(path: string, filename: string) {
-  const ws = readCookie(PREF.workspace);
+  const ws = currentWorkspace();
   const res = await fetch(`/api${path}`, {
     credentials: 'same-origin',
     headers: {

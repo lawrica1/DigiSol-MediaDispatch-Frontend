@@ -4,7 +4,6 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { ModuleTabs } from '@/components/shell/module-tabs';
 import { ScreenFor } from '@/components/screens/registry';
 import { getMe } from '@/lib/api-server';
 import { PREF } from '@/lib/cookies';
@@ -36,16 +35,13 @@ export default async function ModuleScreen({ params }: P) {
   const me = (await getMe()).data;
   if (!me || !visibleModules(me.roles, me.superAdmin).some((v) => v.id === m.id)) notFound();
   const t = await getTranslations('modules');
-  const tg = await getTranslations('groups');
+  // subpages are listed in the sidebar, so the page is titled by its subpage (a linked screen by its module)
+  const isTab = m.tabs.some((x) => x.slug === tab);
   return (
     <div className="mx-auto max-w-[1280px]">
-      <header>
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-info">
-          {String(m.n).padStart(2, '0')} · {tg(m.group as never)}
-        </p>
-        <h1 className="mt-0.5 text-2xl font-semibold text-navy">{t(`${m.id}.name` as never)}</h1>
-      </header>
-      <ModuleTabs module={m.id} tabs={m.tabs.map((x) => x.slug)} active={tab} />
+      <h1 className="mb-5 text-2xl font-semibold text-navy">
+        {t((isTab ? `${m.id}.tabs.${tab}` : `${m.id}.name`) as never)}
+      </h1>
       {/* keyed by workspace so a switch reloads the screen's data */}
       <ScreenFor
         key={(await cookies()).get(PREF.workspace)?.value ?? 'none'}

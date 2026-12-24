@@ -7,7 +7,7 @@ import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { PREF, writeCookie } from '@/lib/cookies';
+import { switchWorkspace } from '@/lib/cookies';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +35,9 @@ interface WsRow {
   division: string | null;
   costCentre: string | null;
   clientName: string | null;
+  clientEmail: string | null;
+  clientPhone: string | null;
+  clientAddress: string | null;
   published30d: number;
   scheduled: number;
   pendingApprovals: number;
@@ -236,16 +239,41 @@ export function ClientAccounts({ me }: { me: Me }) {
   const router = useRouter();
   const res = useResource<Portfolio>(can(me.roles, 'client:manage') ? '/clients/portfolio' : null);
   const open = (id: string) => {
-    writeCookie(PREF.workspace, id);
+    switchWorkspace(id);
     router.push('/dashboard');
     router.refresh();
   };
   const rows = res.data?.workspaces.filter((w) => w.type === 'client') ?? [];
+  const act = useAction();
+  type ClientForm = {
+    id: string;
+    clientName: string;
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+  };
+  const [form, setForm] = useState<ClientForm | null>(null);
+  const save = async () => {
+    if (!form) return;
+    const body = {
+      clientName: form.clientName.trim(),
+      name: form.name.trim(),
+      clientEmail: form.email.trim() || null,
+      clientPhone: form.phone.trim() || null,
+      clientAddress: form.address.trim() || null,
+    };
+    if ((await act.run(`/workspaces/${form.id}`, { method: 'PATCH', body }, t('saved'))) !== null) {
+      setForm(null);
+      res.reload();
+    }
+  };
   return (
     <Guard me={me}>
       {res.loading && !res.data ? <Loading /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data && !rows.length ? <Empty>{t('noClients')}</Empty> : null}
+      <ActionResult error={act.error} done={act.done} />
       <div className="grid gap-4 md:grid-cols-2">
         {rows.map((w) => (
           <Card key={w.id}>
@@ -256,7 +284,101 @@ export function ClientAccounts({ me }: { me: Me }) {
               </div>
               <TypeBadge type="client" />
             </div>
+            {form?.id === w.id ? (
+              <form
+                method="post"
+                aria-label={t('editClient')}
+                className="mt-3 grid gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save();
+                }}
+              >
+                <Field label={t('clientName')} htmlFor={`c-client-${w.id}`}>
+                  <Input
+                    id={`c-client-${w.id}`}
+                    required
+                    maxLength={160}
+                    value={form.clientName}
+                    onChange={(e) => setForm({ ...form, clientName: e.target.value })}
+                  />
+                </Field>
+                <Field label={t('workspace')} htmlFor={`c-name-${w.id}`}>
+                  <Input
+                    id={`c-name-${w.id}`}
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </Field>
+                <Field label={t('contactEmail')} htmlFor={`c-email-${w.id}`} hint={t('optional')}>
+                  <Input
+                    id={`c-email-${w.id}`}
+                    type="email"
+                    autoComplete="off"
+                    maxLength={254}
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  />
+                </Field>
+                <Field label={t('phone')} htmlFor={`c-phone-${w.id}`} hint={t('optional')}>
+                  <Input
+                    id={`c-phone-${w.id}`}
+                    type="tel"
+                    autoComplete="off"
+                    maxLength={30}
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  />
+                </Field>
+                <Field label={t('address')} htmlFor={`c-address-${w.id}`} hint={t('optional')}>
+                  <Input
+                    id={`c-address-${w.id}`}
+                    autoComplete="off"
+                    maxLength={500}
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  />
+                </Field>
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" disabled={act.busy}>
+                    {t('save')}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setForm(null)}>
+                    {t('cancel')}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+              {w.clientEmail ? (
+                <>
+                  <dt className="text-ink-soft">{t('contactEmail')}</dt>
+                  <dd className="break-all">
+                    <a className="text-info underline" href={`mailto:${w.clientEmail}`}>
+                      {w.clientEmail}
+                    </a>
+                  </dd>
+                </>
+              ) : null}
+              {w.clientPhone ? (
+                <>
+                  <dt className="text-ink-soft">{t('phone')}</dt>
+                  <dd>
+                    <a className="text-info underline" href={`tel:${w.clientPhone.replace(/[^+0-9]/g, '')}`}>
+                      {w.clientPhone}
+                    </a>
+                  </dd>
+                </>
+              ) : null}
+              {w.clientAddress ? (
+                <>
+                  <dt className="text-ink-soft">{t('address')}</dt>
+                  <dd className="whitespace-pre-line">{w.clientAddress}</dd>
+                </>
+              ) : null}
               <dt className="text-ink-soft">{t('contract')}</dt>
               <dd>{w.contract ? w.contract.name : t('noContract')}</dd>
               {w.contract ? (
@@ -277,9 +399,29 @@ export function ClientAccounts({ me }: { me: Me }) {
               <dt className="text-ink-soft">{t('pendingApprovals')}</dt>
               <dd className="font-mono">{f.num(w.pendingApprovals)}</dd>
             </dl>
-            <Button className="mt-3" size="sm" variant="outline" onClick={() => open(w.id)}>
-              {t('openWorkspace')}
-            </Button>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => open(w.id)}>
+                {t('openWorkspace')}
+              </Button>
+              {form?.id === w.id ? null : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setForm({
+                      id: w.id,
+                      clientName: w.clientName ?? '',
+                      name: w.name,
+                      email: w.clientEmail ?? '',
+                      phone: w.clientPhone ?? '',
+                      address: w.clientAddress ?? '',
+                    })
+                  }
+                >
+                  {t('edit')}
+                </Button>
+              )}
+            </div>
           </Card>
         ))}
       </div>
@@ -926,7 +1068,7 @@ export function ClientReports({ me }: { me: Me }) {
   const stamp = (d: string | null) =>
     d ? new Intl.DateTimeFormat(f.tag, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d)) : '–';
   const open = (workspaceId: string) => {
-    writeCookie(PREF.workspace, workspaceId);
+    switchWorkspace(workspaceId);
     router.push('/analytics/report-builder-scheduled-reports');
     router.refresh();
   };

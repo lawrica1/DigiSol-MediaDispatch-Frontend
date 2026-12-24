@@ -22,6 +22,26 @@ export function readCookie(name: string): string | undefined {
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : undefined;
 }
 
+// The workspace this tab shows, set by the shell. Client code uses it rather than the md_ws cookie: every tab shares
+// the cookie, so a switch in one tab would otherwise send another tab's requests (and local drafts) to a different
+// workspace while its badge still shows the old one.
+let tabWorkspace: string | undefined;
+
+export function currentWorkspace(): string | undefined {
+  return tabWorkspace ?? readCookie(PREF.workspace);
+}
+
+/** Pass undefined to forget the tab's workspace (e.g. on an organisation switch). */
+export function setTabWorkspace(id: string | undefined): void {
+  if (typeof document !== 'undefined') tabWorkspace = id; // never on the server: module state is shared by requests
+}
+
+/** Switches this tab, and the default for server renders, to another workspace. */
+export function switchWorkspace(id: string): void {
+  setTabWorkspace(id);
+  writeCookie(PREF.workspace, id);
+}
+
 export function writeCookie(name: string, value: string, maxAgeDays = 365): void {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeDays * 86400}; SameSite=Lax${secure}`;

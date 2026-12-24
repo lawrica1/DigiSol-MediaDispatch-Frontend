@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { DesignDocument, Format, Master } from '@md/creative-library/shared';
-import { PREF, readCookie } from './cookies';
+import { currentWorkspace } from './cookies';
 
 /** Shapes returned by the 3.3 API (see docs/openapi/openapi.json: Creative Studio, Media Library, Brand Kits, Video). */
 
@@ -304,7 +304,7 @@ const VALID: Record<Slot, RegExp> = {
   video: /^[0-9a-f-]{36}$/i,
   template: /^TPL-[A-Z]{3}-A\d{1,2}-\d{3}$/,
 };
-const keyOf = (s: Slot) => `md_studio_${s}_${readCookie(PREF.workspace) ?? 'none'}`;
+const keyOf = (s: Slot) => `md_studio_${s}_${currentWorkspace() ?? 'none'}`;
 const listeners = new Set<() => void>();
 function current(s: Slot): string | null {
   if (typeof window === 'undefined') return null;

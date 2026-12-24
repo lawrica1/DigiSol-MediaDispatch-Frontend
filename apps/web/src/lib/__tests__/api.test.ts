@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api';
-import { readCookie, writeCookie } from '../cookies';
+import { currentWorkspace, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '../cookies';
 import { cn } from '../utils';
 
 const json = (status: number, body?: unknown) =>
@@ -40,6 +40,23 @@ describe('api client', () => {
     expect(h['content-type']).toBe('application/json');
     await api('/members');
     expect((calls[1]!.init.headers as Record<string, string>)['x-csrf-token']).toBeUndefined();
+  });
+
+  it('keeps sending the workspace this tab shows after another tab switches the shared cookie', async () => {
+    stub(json(200, {}), json(200, {}), json(200, {}));
+    setTabWorkspace('ws-a');
+    document.cookie = 'md_ws=ws-b; path=/'; // another tab switched
+    await api('/posts', { method: 'POST', body: {} });
+    expect((calls[0]!.init.headers as Record<string, string>)['x-workspace-id']).toBe('ws-a');
+    expect(currentWorkspace()).toBe('ws-a');
+    switchWorkspace('ws-c'); // this tab switches
+    await api('/posts');
+    expect((calls[1]!.init.headers as Record<string, string>)['x-workspace-id']).toBe('ws-c');
+    expect(readCookie('md_ws')).toBe('ws-c');
+    setTabWorkspace(undefined); // organisation switch: back to the cookie
+    document.cookie = 'md_ws=ws-1; path=/';
+    await api('/posts');
+    expect((calls[2]!.init.headers as Record<string, string>)['x-workspace-id']).toBe('ws-1');
   });
 
   it('refreshes once on 401 and retries', async () => {

@@ -1,6 +1,13 @@
 import { MODULES } from '@md/core';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { axe, collectProblems, signInWithTotpSetup, switchWorkspace } from './helpers';
+import {
+  axe,
+  collectProblems,
+  moduleEntries,
+  sectionLinks,
+  signInWithTotpSetup,
+  switchWorkspace,
+} from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -21,7 +28,7 @@ test('Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands o
 
 test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin', async () => {
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await expect(nav.getByRole('link')).toHaveCount(21);
+  await expect(moduleEntries(page)).toHaveCount(21);
   await expect(nav.getByRole('link', { name: 'Super Admin' })).toHaveCount(0);
   await expect(nav.getByRole('group')).toHaveCount(8);
 });
@@ -34,12 +41,11 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      await expect(page.locator('h1')).toHaveText(m.name);
-      const tabs = page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+      // modules with sidebar subpages are titled by the subpage
+      await expect(page.locator('h1')).toHaveText(SIDEBAR_SUBPAGES.has(m.id) ? t.label : m.name);
+      const tabs = sectionLinks(page, m.id);
       await expect(tabs).toHaveCount(m.tabs.length);
-      await expect(
-        page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current=page]'),
-      ).toHaveText(t.label);
+      await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(t.label);
       // No screen may be wider than the viewport (phones included): wide tables scroll inside their own box.
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
       if (w[0]! > w[1]! + 1) overflow.push(`${m.id}/${t.slug} ${w[0]}px > ${w[1]}px`);

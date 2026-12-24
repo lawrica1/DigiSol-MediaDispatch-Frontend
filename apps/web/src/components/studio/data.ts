@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 import type { Format, Master } from '@md/creative-library/shared';
 import { api, ApiError } from '@/lib/api';
-import { PREF, readCookie } from '@/lib/cookies';
+import { currentWorkspace } from '@/lib/cookies';
 import type { MediaAsset, StudioMeta, TemplateFull } from '@/lib/studio';
 
 /** Masters never change at runtime (released library), so one copy per page load is kept per workspace. */
 const templates = new Map<string, Promise<TemplateFull>>();
-const ws = () => readCookie(PREF.workspace) ?? 'none';
+const ws = () => currentWorkspace() ?? 'none';
 
 export function getTemplate(code: string): Promise<TemplateFull> {
   const key = `${ws()}:${code}`;
