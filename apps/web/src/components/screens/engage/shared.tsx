@@ -32,8 +32,10 @@ export interface Totals {
 export function useFmt() {
   const locale = useLocale();
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
-  const num = (n: number | null | undefined) =>
-    n == null ? '–' : new Intl.NumberFormat(tag).format(Math.round(n));
+  const num = (n: number | null | undefined, digits = 0) =>
+    n == null
+      ? '–'
+      : new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(digits ? n : Math.round(n));
   const pct = (n: number | null | undefined, digits = 1) =>
     n == null
       ? '–'

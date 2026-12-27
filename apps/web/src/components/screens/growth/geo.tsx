@@ -618,7 +618,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
             </thead>
             <tbody>
               {res.data.map((c) => (
-                <Tr key={c.id} className={c.id === sel ? 'bg-navy-soft' : undefined}>
+                <Tr key={c.id}>
                   <Td>
                     <b>{c.name}</b>
                     <span className="block text-xs text-ink-soft">
@@ -962,7 +962,7 @@ export function ContactLists({ me }: { me: Me }) {
                   type="button"
                   onClick={() => setListId(l.id)}
                   aria-current={l.id === listId ? 'true' : undefined}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-panel ${l.id === listId ? 'bg-navy-soft font-semibold text-navy' : ''}`}
+                  className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-panel ${l.id === listId ? 'font-semibold text-navy' : ''}`}
                 >
                   <span>{l.name}</span>
                   <span className="font-mono text-xs text-ink-soft">

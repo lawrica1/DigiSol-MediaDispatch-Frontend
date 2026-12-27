@@ -123,20 +123,27 @@ function TypeBadge({ type }: { type: string }) {
   return <Badge tone={type === 'client' ? 'client' : 'internal'}>{t(`wtype.${type}` as never)}</Badge>;
 }
 
-function SideKpis({ title, s }: { title: string; s: Side }) {
+/** Totals for one side, as plain tiles; `type` adds the Internal/Client badge where both sides are shown. */
+function SideKpis({ s, type }: { s: Side; type?: 'internal' | 'client' }) {
   const t = useTranslations('eng');
   const f = useFmt();
+  const tiles = (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <Kpi label={t('workspaces')} value={f.num(s.workspaces)} />
+      <Kpi label={t('published30')} value={f.num(s.published30d)} />
+      <Kpi label={t('pendingApprovals')} value={f.num(s.pendingApprovals)} />
+      <Kpi label={t('openConversations')} value={f.num(s.openConversations)} />
+      <Kpi label={t('hoursMonth')} value={f.num(s.hoursThisMonth, 1)} />
+    </div>
+  );
+  if (!type) return tiles;
   return (
-    <Card>
-      <CardTitle>{title}</CardTitle>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label={t('workspaces')} value={f.num(s.workspaces)} />
-        <Kpi label={t('published30')} value={f.num(s.published30d)} />
-        <Kpi label={t('pendingApprovals')} value={f.num(s.pendingApprovals)} />
-        <Kpi label={t('openConversations')} value={f.num(s.openConversations)} />
-        <Kpi label={t('hoursMonth')} value={f.num(s.hoursThisMonth)} />
+    <div className="flex flex-col gap-2">
+      <div>
+        <TypeBadge type={type} />
       </div>
-    </Card>
+      {tiles}
+    </div>
   );
 }
 
@@ -146,7 +153,7 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
   const money = useMoneyList();
   if (!rows.length) return <Empty>{t('noWorkspaces')}</Empty>;
   return (
-    <Table className="mt-3">
+    <Table>
       <thead>
         <tr>
           <Th>{t('workspace')}</Th>
@@ -174,7 +181,7 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
             <Td className="font-mono">{f.num(w.pendingApprovals)}</Td>
             <Td className="font-mono">{f.num(w.openConversations)}</Td>
             <Td className="font-mono">
-              {f.num(w.hoursThisMonth)}
+              {f.num(w.hoursThisMonth, 1)}
               {w.contract ? (
                 <span className="text-ink-soft"> / {f.num(w.contract.hoursIncluded)}</span>
               ) : null}
@@ -198,12 +205,9 @@ export function PortfolioOverview({ me }: { me: Me }) {
       {res.data ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink-soft">{t('portfolioIntro')}</p>
-          <SideKpis title={t('internalWork')} s={res.data.internal} />
-          <SideKpis title={t('clientWork')} s={res.data.client} />
-          <Card>
-            <CardTitle>{t('allWorkspacesTitle')}</CardTitle>
-            <WorkspaceTable rows={res.data.workspaces} />
-          </Card>
+          <SideKpis type="internal" s={res.data.internal} />
+          <SideKpis type="client" s={res.data.client} />
+          <WorkspaceTable rows={res.data.workspaces} />
         </div>
       ) : null}
     </Guard>
@@ -212,7 +216,6 @@ export function PortfolioOverview({ me }: { me: Me }) {
 
 /** Clients › Internal Work: DigiSol's own workspaces by division and cost centre. */
 export function InternalWork({ me }: { me: Me }) {
-  const t = useTranslations('eng');
   const res = useResource<Portfolio>(can(me.roles, 'client:manage') ? '/clients/portfolio' : null);
   return (
     <Guard me={me}>
@@ -220,11 +223,8 @@ export function InternalWork({ me }: { me: Me }) {
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
-          <SideKpis title={t('internalWork')} s={res.data.internal} />
-          <Card>
-            <CardTitle>{t('internalWorkspaces')}</CardTitle>
-            <WorkspaceTable rows={res.data.workspaces.filter((w) => w.type === 'internal')} />
-          </Card>
+          <SideKpis s={res.data.internal} />
+          <WorkspaceTable rows={res.data.workspaces.filter((w) => w.type === 'internal')} />
         </div>
       ) : null}
     </Guard>
@@ -389,7 +389,7 @@ export function ClientAccounts({ me }: { me: Me }) {
               ) : null}
               <dt className="text-ink-soft">{t('hoursMonth')}</dt>
               <dd className="font-mono">
-                {f.num(w.hoursThisMonth)}
+                {f.num(w.hoursThisMonth, 1)}
                 {w.contract ? ` / ${f.num(w.contract.hoursIncluded)}` : ''}
               </dd>
               <dt className="text-ink-soft">{t('spendMonth')}</dt>
@@ -786,8 +786,8 @@ export function TimeAdSpend({ me }: { me: Me }) {
                       <Td>
                         {w.name} <TypeBadge type={w.type} />
                       </Td>
-                      <Td className="font-mono">{f.num(hours(w.minutes))}</Td>
-                      <Td className="font-mono">{f.num(hours(w.billableMinutes))}</Td>
+                      <Td className="font-mono">{f.num(hours(w.minutes), 1)}</Td>
+                      <Td className="font-mono">{f.num(hours(w.billableMinutes), 1)}</Td>
                       <Td className="font-mono text-xs">{money(w.spend)}</Td>
                     </Tr>
                   ))}
@@ -978,7 +978,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                     <Td>
                       {x.activity} {!x.billable ? <Badge tone="navy">{t('nonBillable')}</Badge> : null}
                     </Td>
-                    <Td className="font-mono">{f.num(hours(x.minutes))}</Td>
+                    <Td className="font-mono">{f.num(hours(x.minutes), 1)}</Td>
                     <Td className="text-right">
                       {x.mine ? (
                         <Button

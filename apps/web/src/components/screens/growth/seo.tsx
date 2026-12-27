@@ -424,7 +424,7 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
                   disabled={c.status !== 'done'}
                   onClick={() => setCrawlId(c.id)}
                   aria-current={c.id === shownId ? 'true' : undefined}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-panel disabled:cursor-default ${c.id === shownId ? 'bg-navy-soft' : ''}`}
+                  className={`flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-panel disabled:cursor-default`}
                 >
                   <span>{f.day(c.finishedAt ?? c.createdAt)}</span>
                   <span className="flex items-center gap-2">
@@ -784,7 +784,7 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
               </thead>
               <tbody>
                 {res.data.keywords.map((k) => (
-                  <Tr key={k.id} className={k.id === sel?.id ? 'bg-navy-soft' : undefined}>
+                  <Tr key={k.id}>
                     <Td>{k.keyword}</Td>
                     <Td className="text-right font-mono">{k.position ?? t('notIn100')}</Td>
                     <Td className="text-right font-mono">{k.best ?? '–'}</Td>

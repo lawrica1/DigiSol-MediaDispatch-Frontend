@@ -1,8 +1,9 @@
 'use client';
+import { Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyDocument, newDocument, type Format } from '@md/creative-library/shared';
-import { Link, useRouter } from '@/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie } from '@/lib/cookies';
 import {
@@ -85,6 +86,7 @@ export function TemplateThumb({
 /** Creates a design from a template and opens it in the Canvas Editor. */
 function useCreateDesign() {
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations('cs');
   const r = useRun();
   const create = (body: {
@@ -98,7 +100,7 @@ function useCreateDesign() {
       const d = await api<Design>('/studio/designs', { method: 'POST', body });
       setCurrent('design', d.id);
       setCurrent('template', body.templateCode);
-      router.push(`/studio/canvas-editor?design=${d.id}`);
+      router.push(`/studio/canvas-editor?design=${d.id}&from=${pathname}`);
       return d;
     }, t('designCreated'));
   return { ...r, create };
@@ -463,9 +465,10 @@ export function TemplateLibrary({ me }: { me: Me }) {
                       size="sm"
                       disabled={!canCreate || c.busy}
                       onClick={() => void c.create({ templateCode: s.id, format: s.thumbFormat })}
-                      aria-label={t('useTemplateNamed', { name: s.id })}
+                      aria-label={t('editTemplateNamed', { name: s.id })}
                     >
-                      {t('useTemplate')}
+                      <Pencil aria-hidden />
+                      {t('editTemplate')}
                     </Button>
                   </div>
                 </Card>
@@ -620,7 +623,8 @@ export function TemplateDetail({ me }: { me: Me }) {
               void c.create({ templateCode: m.id, format: view.f.id, lang: view.doc.lang as Lang })
             }
           >
-            {t('useTemplate')}
+            <Pencil aria-hidden />
+            {t('editTemplate')}
           </Button>
           {view.f.fam === 'video' || m.formats.some((x) => x.startsWith('video-')) ? (
             <Button
@@ -738,7 +742,7 @@ export function CampaignKits({ me }: { me: Me }) {
               <li key={d.id}>
                 <Link
                   className="text-info underline"
-                  href={`/studio/canvas-editor?design=${d.id}`}
+                  href={`/studio/canvas-editor?design=${d.id}&from=/studio/campaign-kits`}
                   onClick={() => setCurrent('design', d.id)}
                 >
                   {d.name}

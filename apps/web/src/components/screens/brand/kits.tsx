@@ -836,7 +836,7 @@ export function KitTemplates({ me }: { me: Me }) {
                       <Td>
                         <Link
                           className="text-info underline"
-                          href={`/studio/canvas-editor?design=${d.id}`}
+                          href={`/studio/canvas-editor?design=${d.id}&from=/brand/templates`}
                           onClick={() => setCurrent('design', d.id)}
                         >
                           {d.name}

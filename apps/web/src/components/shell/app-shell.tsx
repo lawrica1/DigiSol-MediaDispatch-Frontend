@@ -3,10 +3,11 @@ import { findModule } from '@md/core';
 import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
+import { PAGE_TABS } from '@/lib/nav';
 import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,8 @@ export interface ShellProps {
   moduleIds: string[];
   theme: 'light' | 'dark';
   lowBandwidth: boolean;
+  /** Desktop only: whether the sidebar is shown (phones always start with it closed). */
+  sidebarOpen: boolean;
   children: React.ReactNode;
 }
 
@@ -33,6 +36,7 @@ export function AppShell({
   moduleIds,
   theme,
   lowBandwidth,
+  sidebarOpen,
   children,
 }: ShellProps) {
   const t = useTranslations('shell');
@@ -41,7 +45,24 @@ export function AppShell({
   const router = useRouter();
   const params = useParams<{ module?: string; tab?: string }>();
   const [open, setOpen] = useState(false);
-  const [subOpen, setSubOpen] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState(!sidebarOpen);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  // Phones: a drawer over the page. Desktop: hides or shows the sidebar, remembered for the next visit.
+  const showMenu = (show: boolean) => {
+    if (!window.matchMedia('(min-width: 64rem)').matches) return setOpen(show);
+    setCollapsed(!show);
+    writeCookie(PREF.sidebar, show ? '1' : '0');
+    // The pressed button disappears: keep keyboard focus on the one that replaces it.
+    requestAnimationFrame(() => (show ? closeBtn : menuBtn).current?.focus());
+  };
+  // One module's list of subpages is open at a time: the current module's, until the user opens or closes another.
+  const [openModule, setOpenModule] = useState<string | null>(params.module ?? null);
+  const [seenModule, setSeenModule] = useState(params.module);
+  if (seenModule !== params.module) {
+    setSeenModule(params.module);
+    setOpenModule(params.module ?? null);
+  }
   const active = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
 
   // This tab's requests go to the workspace the server rendered (and the badge shows), never to whatever another tab
@@ -69,6 +90,18 @@ export function AppShell({
     };
   }, [activeWorkspaceId]);
 
+  // Bring the current page's link into view in the sidebar (centred, only if it is out of view). Scrolls the
+  // sidebar alone, never the page; skipped when its module's list is closed.
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = sidebar.current;
+    const cur = nav?.querySelector<HTMLElement>('[aria-current=page]');
+    if (!nav || !cur?.offsetParent) return;
+    const n = nav.getBoundingClientRect();
+    const c = cur.getBoundingClientRect();
+    if (c.top < n.top || c.bottom > n.bottom) nav.scrollTop += c.top - n.top - (n.height - c.height) / 2;
+  }, [params.module, params.tab]);
+
   const groups = new Map<string, string[]>();
   for (const id of moduleIds) {
     const g = findModule(id)!.group;
@@ -82,10 +115,12 @@ export function AppShell({
         {t('skipToContent')}
       </a>
       <nav
+        ref={sidebar}
         aria-label={t('modules')}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto border-r border-line bg-card transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-r border-line bg-card transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
           open ? 'translate-x-0 shadow-xl' : '-translate-x-full',
+          collapsed && 'lg:hidden',
         )}
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-3.5">
@@ -114,9 +149,11 @@ export function AppShell({
           <Button
             variant="ghost"
             size="icon"
-            className="ml-auto lg:hidden [&_svg]:size-5"
+            ref={closeBtn}
+            className="ml-auto [&_svg]:size-5"
             aria-label={t('closeMenu')}
-            onClick={() => setOpen(false)}
+            title={t('closeMenu')}
+            onClick={() => showMenu(false)}
           >
             <X aria-hidden />
           </Button>
@@ -132,15 +169,32 @@ export function AppShell({
             <ul>
               {ids.map((id) => {
                 const on = params.module === id;
-                // a module opens its list of subpages; open while on one of them, until the user closes it
-                const expanded = subOpen[id] ?? on;
+                const expanded = openModule === id;
+                if (PAGE_TABS.has(id))
+                  return (
+                    <li key={id}>
+                      <Link
+                        href={`/${id}/${findModule(id)!.tabs[0]!.slug}`}
+                        onClick={() => setOpen(false)}
+                        aria-current={on ? 'page' : undefined}
+                        className={cn(
+                          'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
+                          on &&
+                            'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
+                        )}
+                      >
+                        <ModuleIcon id={id} />
+                        <span className="truncate">{tm(`${id}.name` as never)}</span>
+                      </Link>
+                    </li>
+                  );
                 return (
                   <li key={id}>
                     <button
                       type="button"
                       aria-expanded={expanded}
                       aria-controls={`sub-${id}`}
-                      onClick={() => setSubOpen({ ...subOpen, [id]: !expanded })}
+                      onClick={() => setOpenModule(expanded ? null : id)}
                       className={cn(
                         'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
                         on && 'font-semibold text-navy',
@@ -200,10 +254,12 @@ export function AppShell({
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden [&_svg]:size-5"
+            ref={menuBtn}
+            className={cn('[&_svg]:size-5', !collapsed && 'lg:hidden')}
             aria-label={t('openMenu')}
+            title={t('openMenu')}
             aria-expanded={open}
-            onClick={() => setOpen(true)}
+            onClick={() => showMenu(true)}
           >
             <Menu aria-hidden />
           </Button>

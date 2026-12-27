@@ -196,7 +196,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
               <Empty>{t('inboxEmpty')}</Empty>
             ) : (
               <ul
-                className="flex flex-col divide-y divide-line rounded-[10px] border border-line bg-card"
+                className="flex flex-col divide-y divide-line rounded-[10px] border border-line"
                 aria-label={t('conversations')}
               >
                 {rows.map((r) => (

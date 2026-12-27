@@ -1,6 +1,7 @@
 'use client';
 import { can } from '@md/core';
 import { useLocale, useTranslations } from 'next-intl';
+import { Pencil } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -181,6 +182,22 @@ export function MasterPost({ me }: { me: Me }) {
         {locked ? (
           <Alert className="mt-2" tone="info">
             {t('lockedWhileScheduled')}
+            {c.post?.status === 'scheduled' && allowed ? (
+              <Button
+                className="ml-2"
+                size="sm"
+                variant="outline"
+                disabled={c.busy}
+                onClick={() =>
+                  void c.run(
+                    () => api<Post>(`/posts/${c.post!.id}/unschedule`, { method: 'POST' }),
+                    t('unscheduledOk'),
+                  )
+                }
+              >
+                {t('unschedule')}
+              </Button>
+            ) : null}
           </Alert>
         ) : null}
         <form
@@ -268,7 +285,7 @@ export function MasterPost({ me }: { me: Me }) {
             ) : (
               <p className="text-sm text-ink-soft">
                 {t('noChannelsYet')}{' '}
-                <Link className="text-info underline" href="/channels/add-channel">
+                <Link className="text-info underline" href="/channels/add-channel?from=/compose/master-post">
                   {t('addChannel')}
                 </Link>
               </p>
@@ -317,6 +334,18 @@ export function MasterPost({ me }: { me: Me }) {
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
                   <span className="font-mono text-[11px] text-ink-faint">{date(p.runAt ?? p.updatedAt)}</span>
+                  {allowed && p.id !== c.id ? (
+                    <Button
+                      className="ml-auto h-7"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`${t('edit')}: ${p.title ?? p.excerpt}`}
+                      onClick={() => c.open(p.id)}
+                    >
+                      <Pencil aria-hidden />
+                      {t('edit')}
+                    </Button>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -464,7 +493,7 @@ export function ComposeMedia({ me }: { me: Me }) {
               <li key={m.id}>
                 <label
                   className={cn(
-                    'block cursor-pointer rounded-[10px] border-2 bg-card p-2',
+                    'block cursor-pointer rounded-[10px] border-2 p-2',
                     on ? 'border-navy' : 'border-line',
                   )}
                 >

@@ -203,7 +203,7 @@ export function MonthWeekDay({ me }: { me: Me }) {
             {[1, 2, 3, 4, 5, 6, 0].map((i) => (
               <div
                 key={i}
-                className="border-b border-r border-line bg-th px-2 py-1 text-xs font-semibold text-white"
+                className="border-b border-r border-line px-2 py-1 text-xs font-semibold text-navy"
               >
                 {wd[i]}
               </div>

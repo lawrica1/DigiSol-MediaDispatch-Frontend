@@ -95,12 +95,12 @@ export async function switchWorkspace(page: Page, label: string) {
   await page.waitForLoadState('networkidle');
 }
 
-/** One entry per module in the sidebar: its link, or the button that opens its subpages. */
+/** One entry per module in the sidebar: the button that opens its list of subpages. */
 export const moduleEntries = (page: Page) =>
   page.getByRole('navigation', { name: 'Modules' }).locator('[role=group] > ul > li > :first-child');
 
-/** A module's section links: the tabs on the page, or its subpages in the sidebar (SIDEBAR_SUBPAGES). */
+/** A module's subpage links: the tabs on the page (dashboard), otherwise its list in the sidebar. */
 export const sectionLinks = (page: Page, moduleId: string) =>
-  SIDEBAR_SUBPAGES.has(moduleId)
-    ? page.locator(`#sub-${moduleId}`).getByRole('link')
-    : page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+  moduleId === 'dashboard'
+    ? page.getByRole('navigation', { name: 'Sections' }).getByRole('link')
+    : page.locator(`#sub-${moduleId}`).getByRole('link');

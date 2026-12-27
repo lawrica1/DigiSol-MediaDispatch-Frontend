@@ -175,7 +175,7 @@ export function DashboardChannelHealth() {
     return (
       <Empty>
         {t('noChannels')}{' '}
-        <Link className="text-info underline" href="/channels/add-channel">
+        <Link className="text-info underline" href="/channels/add-channel?from=/dashboard/channel-health">
           {t('addChannel')}
         </Link>
       </Empty>
@@ -207,7 +207,10 @@ export function QuickCreate({ me }: { me: Me }) {
         <p className="mt-1 text-sm text-ink-soft">{t('quick.postBody')}</p>
         {can(r, 'post:create') ? (
           <Button asChild className="mt-3" size="sm">
-            <Link href="/compose/master-post" onClick={() => setCurrentPostId(null)}>
+            <Link
+              href="/compose/master-post?from=/dashboard/quick-create"
+              onClick={() => setCurrentPostId(null)}
+            >
               {t('newPost')}
             </Link>
           </Button>
@@ -218,7 +221,7 @@ export function QuickCreate({ me }: { me: Me }) {
         <p className="mt-1 text-sm text-ink-soft">{t('quick.channelBody')}</p>
         {can(r, 'channel:connect') ? (
           <Button asChild className="mt-3" size="sm" variant="outline">
-            <Link href="/channels/add-channel">{t('addChannel')}</Link>
+            <Link href="/channels/add-channel?from=/dashboard/quick-create">{t('addChannel')}</Link>
           </Button>
         ) : null}
       </Card>
@@ -226,7 +229,7 @@ export function QuickCreate({ me }: { me: Me }) {
         <CardTitle>{t('quick.template')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.templateBody')}</p>
         <Button asChild className="mt-3" size="sm" variant="outline">
-          <Link href="/studio/template-library">{t('quick.openStudio')}</Link>
+          <Link href="/studio/template-library?from=/dashboard/quick-create">{t('quick.openStudio')}</Link>
         </Button>
       </Card>
     </div>

@@ -40,3 +40,15 @@ export function groupModules(mods: readonly ModuleDef[]): [string, ModuleDef[]][
   for (const m of mods) out.set(m.group, [...(out.get(m.group) ?? []), m]);
   return [...out];
 }
+
+/** Modules whose subpages are tabs on the page (the sidebar links straight to the first one) instead of a sidebar list. */
+export const PAGE_TABS = new Set(['dashboard']);
+
+/** Screens with a Back button above their heading, and where Back goes when nothing linked there with ?from=. */
+export const BACK_FALLBACK: Record<string, string> = {
+  'channels/add-channel': '/channels/connected-accounts',
+  'compose/master-post': '/dashboard/quick-create',
+  'studio/template-library': '/dashboard/quick-create',
+  'studio/template-detail': '/studio/template-library',
+  'studio/canvas-editor': '/studio/template-library',
+};

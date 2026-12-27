@@ -17,7 +17,7 @@ test('Analyst (no 2FA required) sees only the 12 modules the role allows; Team i
   await page.waitForURL(/\/en\/dashboard\/overview/);
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(moduleEntries(page)).toHaveCount(12);
-  await expect(nav.getByRole('link', { name: 'Team & Access' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Team & Access' })).toHaveCount(0);
   expect((await page.goto('/en/team/users'))?.status()).toBe(404);
 });
 

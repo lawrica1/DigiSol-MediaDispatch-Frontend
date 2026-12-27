@@ -29,7 +29,7 @@ test('Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands o
 test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin', async () => {
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(moduleEntries(page)).toHaveCount(21);
-  await expect(nav.getByRole('link', { name: 'Super Admin' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Super Admin' })).toHaveCount(0);
   await expect(nav.getByRole('group')).toHaveCount(8);
 });
 
@@ -41,8 +41,8 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      // modules with sidebar subpages are titled by the subpage
-      await expect(page.locator('h1')).toHaveText(SIDEBAR_SUBPAGES.has(m.id) ? t.label : m.name);
+      // the page is titled by its subpage (the dashboard, which has tabs on the page, by its name)
+      await expect(page.locator('h1')).toHaveText(m.id === 'dashboard' ? m.name : t.label);
       const tabs = sectionLinks(page, m.id);
       await expect(tabs).toHaveCount(m.tabs.length);
       await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(t.label);
@@ -285,10 +285,9 @@ test('no serious or critical accessibility issues: one screen per module, light 
 
 test('French: module names, tabs and screens are translated', async () => {
   await page.goto('/fr/team/users');
-  await expect(page.locator('h1')).toHaveText('Équipe et accès');
-  await expect(
-    page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sessions et appareils' }),
-  ).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Utilisateurs');
+  await expect(page.getByRole('button', { name: 'Équipe et accès' })).toBeVisible();
+  await expect(sectionLinks(page, 'team').getByText('Sessions et appareils')).toBeVisible();
   await page.goto('/fr/settings/webhooks');
   await expect(page.getByRole('heading', { name: "Ajouter un point d'accès" })).toBeVisible();
   await page.goto('/fr/billing/plan-usage');
@@ -374,7 +373,7 @@ test('an expired access token is renewed silently and you stay on the page', asy
   await ctx.addCookies(keep);
   await page.goto('/en/team/users');
   await expect(page).toHaveURL(/\/en\/team\/users$/);
-  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(page.locator('h1')).toHaveText('Users');
 });
 
 test('a client cannot choose its own IP through the web gateway (rate limits stay per real client)', async ({
@@ -409,10 +408,9 @@ test('phone width (390 px): no sideways scrolling, menu opens and closes', async
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page
-    .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Team & Access' })
-    .click();
+  const nav = page.getByRole('navigation', { name: 'Modules' });
+  await nav.getByRole('button', { name: 'Team & Access' }).click();
+  await nav.getByRole('link', { name: 'Users' }).click();
   await expect(page).toHaveURL(/\/en\/team\/users/);
   await page.setViewportSize({ width: 1280, height: 720 });
 });

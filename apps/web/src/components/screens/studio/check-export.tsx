@@ -167,7 +167,7 @@ export function BrandCheck({ me }: { me: Me }) {
               {r.busy ? t('checking') : t('runAgain')}
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link href="/studio/canvas-editor">{t('fixInEditor')}</Link>
+              <Link href="/studio/canvas-editor?from=/studio/brand-check">{t('fixInEditor')}</Link>
             </Button>
           </div>
         </div>
@@ -404,7 +404,10 @@ export function ExportResize({ me }: { me: Me }) {
         <Card>
           <CardTitle>{t('exportBlocked')}</CardTitle>
           <CheckList checks={blocked.filter((c) => c.blocks)} />
-          <Link className="mt-2 inline-block text-sm text-info underline" href="/studio/canvas-editor">
+          <Link
+            className="mt-2 inline-block text-sm text-info underline"
+            href="/studio/canvas-editor?from=/studio/export-resize"
+          >
             {t('fixInEditor')}
           </Link>
         </Card>

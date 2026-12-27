@@ -872,7 +872,7 @@ export function PaymentHistory() {
             </thead>
             <tbody>
               {res.data.map((p) => (
-                <Tr key={p.id} className={p.id === selected ? 'bg-navy-soft' : undefined}>
+                <Tr key={p.id}>
                   <Td>{stamp(p.createdAt)}</Td>
                   <Td>
                     {p.credits ? `${f.num(p.credits)} ${kindLabel(t, p.kind ?? '')}` : '–'}{' '}

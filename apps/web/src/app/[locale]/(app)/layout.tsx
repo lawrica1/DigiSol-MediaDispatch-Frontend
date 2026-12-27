@@ -42,6 +42,7 @@ export default async function AppLayout({
       moduleIds={modules}
       theme={jar.get(PREF.theme)?.value === 'dark' ? 'dark' : 'light'}
       lowBandwidth={jar.get(PREF.lowBandwidth)?.value === '1'}
+      sidebarOpen={jar.get(PREF.sidebar)?.value !== '0'}
     >
       {children}
     </AppShell>
