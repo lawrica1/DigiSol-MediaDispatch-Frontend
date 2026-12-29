@@ -426,6 +426,55 @@
       "platform": "The platform is having trouble. It will be retried automatically.",
       "network": "We could not confirm whether this went out. Check the platform before retrying.",
       "unknown": "Something went wrong while publishing."
+    },
+    "setTitle": "{platform} settings",
+    "setSave": "Save {platform} settings",
+    "setChoose": "Choose…",
+    "setNone": "None",
+    "setTopicLocked": "This version has its own text, so its post type cannot change. Link it to the master post again to change it.",
+    "set": {
+      "privacy": "Who can watch",
+      "madeForKids": "Is this video made for kids?",
+      "paidPlacement": "Does it contain paid product placement?",
+      "mode": "How to post",
+      "privacyLevel": "Who can view this video",
+      "allowComment": "Allow comments",
+      "allowDuet": "Allow Duet",
+      "allowStitch": "Allow Stitch",
+      "aiGenerated": "Label as AI-generated",
+      "commercial": "This video promotes a brand, product or service",
+      "brandOrganic": "Your own brand",
+      "brandedContent": "Another brand (branded content, paid partnership)",
+      "consent": "I agree to TikTok’s Music Usage Confirmation and, for branded content, its Branded Content Policy",
+      "boardId": "Board",
+      "topic": "Post type",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "couponCode": "Coupon code (optional)",
+      "terms": "Terms (optional)",
+      "cta": "Button"
+    },
+    "setOption": {
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private",
+      "yes": "Yes",
+      "no": "No",
+      "direct": "Post directly",
+      "inbox": "Send to the TikTok inbox and finish in the app",
+      "PUBLIC_TO_EVERYONE": "Everyone",
+      "MUTUAL_FOLLOW_FRIENDS": "Friends (you follow each other)",
+      "FOLLOWER_OF_CREATOR": "Followers",
+      "SELF_ONLY": "Only me",
+      "STANDARD": "Update",
+      "EVENT": "Event",
+      "OFFER": "Offer",
+      "BOOK": "Book",
+      "ORDER": "Order online",
+      "SHOP": "Shop",
+      "LEARN_MORE": "Learn more",
+      "SIGN_UP": "Sign up",
+      "CALL": "Call"
     }
   },
   "cs": {
@@ -777,7 +826,6 @@
     "startWizard": "Start the wizard",
     "statusCol": "Status",
     "steps": "Steps",
-    "stockLater": "Free stock photo search needs a stock provider key; it is planned with the AI Hub (Phase 3.5). Upload your own photos in All Assets.",
     "storyBrand": "Story (StoryBrand)",
     "storyboardRebuilt": "Storyboard rebuilt from the approved copy.",
     "tag": "Tag",
@@ -887,7 +935,8 @@
       "ai": "No AI images yet.",
       "expiring": "No file has rights expiring or expired.",
       "pending": "Nothing waiting for the virus check.",
-      "trash": "The trash is empty."
+      "trash": "The trash is empty.",
+      "stock": "No stock photos added yet."
     },
     "fontRole": {
       "heading": "Headlines",
@@ -1064,7 +1113,8 @@
       "expiring": "Expiring or expired",
       "brand": "Brand",
       "ai": "AI",
-      "trash": "Trash"
+      "trash": "Trash",
+      "stock": "Stock photos"
     },
     "vstatus": {
       "draft": "Draft",
@@ -1098,7 +1148,16 @@
     },
     "slotName": {
       "photo_main": "Main photo"
-    }
+    },
+    "stockTitle": "Free stock photos",
+    "stockIntro": "Free to use, also for business. Avoid suggesting that people shown endorse you.",
+    "stockProvidedBy": "Photos provided by Pexels",
+    "stockSearchLabel": "Search stock photos",
+    "stockNotConnected": "Stock photo search is not connected yet. Ask your administrator to add a Pexels key.",
+    "stockNone": "No photos found for “{q}”.",
+    "stockPhotoBy": "Photo by {name} on Pexels",
+    "stockAdd": "Add to library",
+    "stockAdded": "Added"
   },
   "eng": {
     "acceptCost": "This reply is outside the free WhatsApp allowance and costs about {cost}. Send it anyway?",

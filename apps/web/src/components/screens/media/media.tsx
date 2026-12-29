@@ -19,9 +19,20 @@ import { uploadFile } from '@/components/studio/data';
 import { allowed, Chips, Notice, useRun } from '@/components/studio/ui';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
+import { StockSearch } from './stock';
 
 type View =
-  'all' | 'images' | 'videos' | 'audio' | 'documents' | 'brand' | 'ai' | 'expiring' | 'pending' | 'trash';
+  | 'all'
+  | 'images'
+  | 'videos'
+  | 'audio'
+  | 'documents'
+  | 'brand'
+  | 'ai'
+  | 'stock'
+  | 'expiring'
+  | 'pending'
+  | 'trash';
 const ACCEPT =
   'image/jpeg,image/png,image/webp,image/svg+xml,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/x-m4a,audio/mp4,audio/ogg,application/pdf';
 const TRASH_DAYS = 30;
@@ -732,16 +743,32 @@ export function BrandAssets({ me }: { me: Me }) {
 
 export function StockAiImages({ me }: { me: Me }) {
   const t = useTranslations('cs');
+  const [view, setView] = useState<View>('stock');
+  const [adds, setAdds] = useState(0);
   return (
     <div className="flex flex-col gap-3">
+      {allowed(me, 'media:upload') ? (
+        <StockSearch
+          onAdded={() => {
+            setView('stock');
+            setAdds((n) => n + 1);
+          }}
+        />
+      ) : null}
       <Alert tone="info">
         {t('aiImagesIntro')}{' '}
         <Link className="font-semibold underline" href="/studio/ai-generate">
           {t('openAiGenerate')}
         </Link>
       </Alert>
-      <p className="text-xs text-ink-soft">{t('stockLater')}</p>
-      <Browser me={me} view="ai" />
+      <Chips
+        label={t('show')}
+        options={(['stock', 'ai'] as View[]).map((v) => ({ id: v, label: t(`view.${v}` as never) }))}
+        value={[view]}
+        onChange={([v]) => setView(v ?? 'stock')}
+      />
+      {/* keyed so a new photo or another view starts from a fresh list */}
+      <Browser key={`${view}-${adds}`} me={me} view={view} />
     </div>
   );
 }

@@ -426,6 +426,55 @@
       "platform": "La plateforme rencontre un problème. Nouvelle tentative automatique.",
       "network": "Impossible de confirmer l'envoi. Vérifiez sur la plateforme avant de réessayer.",
       "unknown": "Un problème est survenu lors de la publication."
+    },
+    "setTitle": "Réglages {platform}",
+    "setSave": "Enregistrer les réglages {platform}",
+    "setChoose": "Choisir…",
+    "setNone": "Aucun",
+    "setTopicLocked": "Cette version a son propre texte : son type ne peut pas changer. Reliez-la à la publication maître pour le modifier.",
+    "set": {
+      "privacy": "Qui peut regarder",
+      "madeForKids": "Cette vidéo est-elle conçue pour les enfants ?",
+      "paidPlacement": "Contient-elle un placement de produit payant ?",
+      "mode": "Mode de publication",
+      "privacyLevel": "Qui peut voir cette vidéo",
+      "allowComment": "Autoriser les commentaires",
+      "allowDuet": "Autoriser les duos",
+      "allowStitch": "Autoriser les collages",
+      "aiGenerated": "Signaler comme généré par IA",
+      "commercial": "Cette vidéo fait la promotion d’une marque, d’un produit ou d’un service",
+      "brandOrganic": "Votre propre marque",
+      "brandedContent": "Une autre marque (contenu de marque, partenariat rémunéré)",
+      "consent": "J’accepte la confirmation d’utilisation de la musique de TikTok et, pour le contenu de marque, sa politique relative au contenu de marque",
+      "boardId": "Tableau",
+      "topic": "Type de publication",
+      "startDate": "Date de début",
+      "endDate": "Date de fin",
+      "couponCode": "Code promo (facultatif)",
+      "terms": "Conditions (facultatif)",
+      "cta": "Bouton"
+    },
+    "setOption": {
+      "public": "Public",
+      "unlisted": "Non répertorié",
+      "private": "Privé",
+      "yes": "Oui",
+      "no": "Non",
+      "direct": "Publier directement",
+      "inbox": "Envoyer dans la boîte TikTok et terminer dans l’application",
+      "PUBLIC_TO_EVERYONE": "Tout le monde",
+      "MUTUAL_FOLLOW_FRIENDS": "Amis (abonnés l’un à l’autre)",
+      "FOLLOWER_OF_CREATOR": "Abonnés",
+      "SELF_ONLY": "Moi uniquement",
+      "STANDARD": "Actualité",
+      "EVENT": "Événement",
+      "OFFER": "Offre",
+      "BOOK": "Réserver",
+      "ORDER": "Commander en ligne",
+      "SHOP": "Acheter",
+      "LEARN_MORE": "En savoir plus",
+      "SIGN_UP": "S’inscrire",
+      "CALL": "Appeler"
     }
   },
   "cs": {
@@ -777,7 +826,6 @@
     "startWizard": "Lancer l’assistant",
     "statusCol": "Statut",
     "steps": "Étapes",
-    "stockLater": "La recherche de photos libres nécessite une clé de fournisseur ; elle est prévue avec le Pôle IA (phase 3.5). Téléversez vos photos dans Tous les fichiers.",
     "storyBrand": "Histoire (StoryBrand)",
     "storyboardRebuilt": "Storyboard reconstruit depuis les textes approuvés.",
     "tag": "Étiquette",
@@ -887,7 +935,8 @@
       "ai": "Aucune image IA pour l’instant.",
       "expiring": "Aucun fichier aux droits bientôt expirés ou expirés.",
       "pending": "Rien en attente du contrôle antivirus.",
-      "trash": "La corbeille est vide."
+      "trash": "La corbeille est vide.",
+      "stock": "Aucune photo libre ajoutée."
     },
     "fontRole": {
       "heading": "Titres",
@@ -1064,7 +1113,8 @@
       "expiring": "Bientôt expirés ou expirés",
       "brand": "Marque",
       "ai": "IA",
-      "trash": "Corbeille"
+      "trash": "Corbeille",
+      "stock": "Photos libres"
     },
     "vstatus": {
       "draft": "Brouillon",
@@ -1098,7 +1148,16 @@
     },
     "slotName": {
       "photo_main": "Photo principale"
-    }
+    },
+    "stockTitle": "Photos libres de droits",
+    "stockIntro": "Gratuites, y compris pour un usage professionnel. Ne laissez pas croire que les personnes visibles vous soutiennent.",
+    "stockProvidedBy": "Photos fournies par Pexels",
+    "stockSearchLabel": "Rechercher des photos",
+    "stockNotConnected": "La recherche de photos n’est pas encore connectée. Demandez à votre administrateur d’ajouter une clé Pexels.",
+    "stockNone": "Aucune photo trouvée pour « {q} ».",
+    "stockPhotoBy": "Photo de {name} sur Pexels",
+    "stockAdd": "Ajouter à la médiathèque",
+    "stockAdded": "Ajoutée"
   },
   "eng": {
     "acceptCost": "Cette réponse dépasse le quota WhatsApp gratuit et coûte environ {cost}. L’envoyer quand même ?",

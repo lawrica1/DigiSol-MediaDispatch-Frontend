@@ -32,6 +32,7 @@ import { Uploader } from '../media/media';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ErrorText } from './error-text';
+import { PlatformFields } from './platform-fields';
 
 const roles = (me: Me) => (me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles);
 
@@ -602,6 +603,20 @@ export function PlatformVersions({ me }: { me: Me }) {
                 }
               />
             ) : null}
+            <PlatformFields
+              v={v}
+              disabled={!allowed || c.busy || v.status === 'published'}
+              onSave={(patch) =>
+                void c.run(
+                  () =>
+                    api<Post>(`/posts/${post.id}/versions/${v.id}`, {
+                      method: 'PATCH',
+                      body: patch,
+                    }),
+                  t('versionSaved'),
+                )
+              }
+            />
           </Card>
         ))}
       </div>
