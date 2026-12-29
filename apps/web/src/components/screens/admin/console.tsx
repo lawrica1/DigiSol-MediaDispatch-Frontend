@@ -5,6 +5,7 @@
  * suspended or made read-only, viewed read-only for at most 30 minutes (audited, with a reason), and priced; app
  * credentials are sealed and never shown again; flags roll features out by percentage or per organisation.
  */
+import { Building2, CirclePause, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import type { ApiError } from '@/lib/api';
@@ -233,13 +234,14 @@ export function Tenants() {
         <Empty>{t('noTenants')}</Empty>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label={t('organisations')} value={String(rows.length)} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Kpi icon={Building2} label={t('organisations')} value={rows.length} />
             <Kpi
+              icon={CirclePause}
               label={t('st.suspended')}
-              value={String(rows.filter((r) => r.status === 'suspended').length)}
+              value={rows.filter((r) => r.status === 'suspended').length}
             />
-            <Kpi label={t('members')} value={String(rows.reduce((a, r) => a + r.members, 0))} />
+            <Kpi icon={Users} label={t('members')} value={rows.reduce((a, r) => a + r.members, 0)} />
           </div>
           <Table>
             <thead>

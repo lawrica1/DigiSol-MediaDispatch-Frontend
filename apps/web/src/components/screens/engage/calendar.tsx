@@ -398,7 +398,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
               ))}
             </Select>
           </div>
-          <Button size="sm" type="submit" disabled={!post || a.busy}>
+          <Button className="ml-auto" size="sm" type="submit" disabled={!post || a.busy}>
             {t('addToQueue')}
           </Button>
         </form>
@@ -471,6 +471,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                     />
                     <Button
                       size="sm"
+                      className="ml-auto"
                       variant="outline"
                       onClick={() => {
                         const [h, m] = ad.time.split(':').map(Number);
@@ -674,7 +675,7 @@ export function HolidaysEvents({ me }: { me: Me }) {
                 />
                 {t('thisWorkspaceOnly')}
               </label>
-              <Button type="submit" size="sm" disabled={a.busy}>
+              <Button className="ml-auto" type="submit" size="sm" disabled={a.busy}>
                 {t('add')}
               </Button>
             </div>

@@ -1,5 +1,6 @@
 'use client';
 /** Analytics & Reports (3.4): overview, by platform, by campaign, post performance, audience, competitors, reports. */
+import { Eye, Heart, MousePointerClick, UserPlus } from 'lucide-react';
 import { can } from '@md/core';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
@@ -153,25 +154,29 @@ export function AnalyticsOverview() {
         <Empty>{t('noAnalyticsYet')}</Empty>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi
+              icon={Eye}
               label={t('metric.views')}
-              value={f.num(d.totals.views)}
+              value={d.totals.views}
               note={t('vsPrevious', { change: f.change(d.changes.views) ?? '–' })}
             />
             <Kpi
+              icon={Heart}
               label={t('metric.engagements')}
-              value={f.num(d.totals.engagements)}
+              value={d.totals.engagements}
               note={t('vsPrevious', { change: f.change(d.changes.engagements) ?? '–' })}
             />
             <Kpi
+              icon={MousePointerClick}
               label={t('metric.clicks')}
-              value={f.num(d.totals.clicks)}
+              value={d.totals.clicks}
               note={t('vsPrevious', { change: f.change(d.changes.clicks) ?? '–' })}
             />
             <Kpi
+              icon={UserPlus}
               label={t('followersGained')}
-              value={f.num(d.totals.followersGained)}
+              value={d.totals.followersGained}
               note={t('vsPrevious', { change: f.change(d.changes.followersGained) ?? '–' })}
             />
           </div>
@@ -600,7 +605,7 @@ export function Competitors({ me }: { me: Me }) {
               onChange={(e) => setV({ ...v, handle: e.target.value })}
             />
           </Field>
-          <Button type="submit" size="sm" disabled={a.busy}>
+          <Button className="ml-auto" type="submit" size="sm" disabled={a.busy}>
             {t('addCompetitor')}
           </Button>
         </form>

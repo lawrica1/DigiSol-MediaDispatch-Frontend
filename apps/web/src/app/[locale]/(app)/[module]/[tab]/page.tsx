@@ -37,9 +37,8 @@ export default async function ModuleScreen({ params }: P) {
   const me = (await getMe()).data;
   if (!me || !visibleModules(me.roles, me.superAdmin).some((v) => v.id === m.id)) notFound();
   const t = await getTranslations('modules');
-  // subpages are listed in the sidebar, so the page is titled by its subpage (a linked screen by its module)
   const isTab = m.tabs.some((x) => x.slug === tab);
-  // PAGE_TABS modules show their subpages as tabs on the page, under the module's name
+  // PAGE_TABS modules show their subpages as tabs under the module's name; any other is titled by its subpage
   const pageTabs = PAGE_TABS.has(m.id);
   return (
     <div className="mx-auto max-w-[1280px]">

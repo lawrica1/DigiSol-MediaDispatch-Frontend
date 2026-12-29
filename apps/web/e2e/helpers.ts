@@ -30,8 +30,13 @@ export async function pageReady(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-ready', '1', { timeout: 15_000 });
 }
 
-export async function passwordSignIn(page: Page, email: string, locale: 'en' | 'fr' = 'en') {
-  await page.goto(`/${locale}/login`);
+export async function passwordSignIn(
+  page: Page,
+  email: string,
+  locale: 'en' | 'fr' = 'en',
+  returnTo?: string,
+) {
+  await page.goto(`/${locale}/login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
   await pageReady(page);
   // WebKit can hydrate the form after the first fill and clear it; fill again until both values stick.
   await expect(async () => {
@@ -95,12 +100,10 @@ export async function switchWorkspace(page: Page, label: string) {
   await page.waitForLoadState('networkidle');
 }
 
-/** One entry per module in the sidebar: the button that opens its list of subpages. */
+/** One entry per module in the sidebar: the link to its first subpage. */
 export const moduleEntries = (page: Page) =>
   page.getByRole('navigation', { name: 'Modules' }).locator('[role=group] > ul > li > :first-child');
 
-/** A module's subpage links: the tabs on the page (dashboard), otherwise its list in the sidebar. */
-export const sectionLinks = (page: Page, moduleId: string) =>
-  moduleId === 'dashboard'
-    ? page.getByRole('navigation', { name: 'Sections' }).getByRole('link')
-    : page.locator(`#sub-${moduleId}`).getByRole('link');
+/** The open module's subpage links: the tabs on the page. */
+export const sectionLinks = (page: Page) =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('link');

@@ -4,6 +4,7 @@
  * deletion requests under Cameroon Law 2024/017 (export within 30 days; organisation deletion after a 7-day
  * cooling-off; a certificate with a SHA-256 fingerprint for every deletion).
  */
+import { ShieldBan, Globe, TriangleAlert } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -142,10 +143,15 @@ export function BotThreatEvents() {
         <Empty>{t('noThreats')}</Empty>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label={t('refusals')} value={String([...kinds.values()].reduce((a, b) => a + b, 0))} />
-            <Kpi label={t('addresses')} value={String(ips)} />
+          <div className="grid gap-4 sm:grid-cols-3">
             <Kpi
+              icon={ShieldBan}
+              label={t('refusals')}
+              value={[...kinds.values()].reduce((a, b) => a + b, 0)}
+            />
+            <Kpi icon={Globe} label={t('addresses')} value={ips} />
+            <Kpi
+              icon={TriangleAlert}
               label={t('topReason')}
               value={(() => {
                 const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -380,7 +386,11 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
             <Loading />
           )}
           <p className="text-xs text-ink-faint">{kind === 'org' ? t('keyScopeNote') : t('tokenScopeNote')}</p>
-          <Button type="submit" disabled={act.busy || !form.scopes.length || form.name.trim().length < 2}>
+          <Button
+            className="ml-auto"
+            type="submit"
+            disabled={act.busy || !form.scopes.length || form.name.trim().length < 2}
+          >
             {kind === 'org' ? t('createKey') : t('createToken')}
           </Button>
           {me.impersonation ? <Alert tone="warn">{t('readOnlyView')}</Alert> : null}

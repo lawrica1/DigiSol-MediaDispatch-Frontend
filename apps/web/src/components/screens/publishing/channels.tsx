@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL, statusTone, useLiveStatus, type Channel, type PlatformInfo } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
+import { backKey } from '@/components/shell/back-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
@@ -175,7 +176,13 @@ export function AddChannel({ me }: { me: Me }) {
                 async () => {
                   await api(`/channels/pick/${pick.id}`, { method: 'POST', body: { indexes: chosen } });
                   setPick(null);
-                  window.history.replaceState(null, '', window.location.pathname);
+                  // drop ?pick= but keep where Back goes
+                  const from = sessionStorage.getItem(backKey('channels/add-channel'));
+                  window.history.replaceState(
+                    null,
+                    '',
+                    window.location.pathname + (from ? `?from=${from}` : ''),
+                  );
                 },
                 t('accountsConnected', { n: chosen.length }),
               );

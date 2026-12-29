@@ -1,4 +1,5 @@
 'use client';
+import { OctagonAlert, Contrast, Frame, LayoutTemplate } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -131,23 +132,27 @@ export function BrandCheck({ me }: { me: Me }) {
   const m = d.template.master;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
+          icon={OctagonAlert}
           label={t('blockingItems')}
           value={data ? String(dedupe(blocking).length) : '…'}
           note={blocking.length ? t('mustFix') : t('readyToExport')}
         />
         <Kpi
+          icon={Contrast}
           label={t('lowestContrast')}
           value={audit && audit.min < 99 ? `${audit.min.toFixed(2)} : 1` : '…'}
           note={t('aaTarget')}
         />
         <Kpi
+          icon={Frame}
           label={t('framesChecked')}
           value={audit ? String(audit.frames) : '…'}
           note={langs.map((l) => l.toUpperCase()).join(' · ')}
         />
         <Kpi
+          icon={LayoutTemplate}
           label={t('templateAudit')}
           value={t('nFails', { n: m.fails })}
           note={t('nRenders', { n: m.renders })}

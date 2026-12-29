@@ -79,7 +79,7 @@ function KitShell({
       <Field label={t('newKitName')} htmlFor="bk-new">
         <Input id="bk-new" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Button type="submit" disabled={r.busy || !name.trim()}>
+      <Button className="ml-auto" type="submit" disabled={r.busy || !name.trim()}>
         {t('createKit')}
       </Button>
     </form>
@@ -227,7 +227,7 @@ export function Logos({ me }: { me: Me }) {
               <p className="mt-2 text-sm text-ink-soft">{t('noKitFiles')}</p>
             )}
             {canManage ? (
-              <div className="mt-3 flex flex-wrap items-end gap-2">
+              <div className="mt-3 flex flex-wrap items-end justify-end gap-2">
                 {ROLES.map((role) => (
                   <Button key={role} size="sm" variant="outline" onClick={() => setPicking(role)}>
                     {t('addRole', { role: t(`assetRole.${role}` as never) })}
@@ -409,7 +409,7 @@ export function Colours({ me }: { me: Me }) {
                     ))}
                   </Select>
                 </Field>
-                <Button type="submit" className="self-end" disabled={kit.colours.length >= 24}>
+                <Button type="submit" className="ml-auto self-end" disabled={kit.colours.length >= 24}>
                   {t('addColour')}
                 </Button>
               </form>
@@ -572,7 +572,7 @@ export function Fonts({ me }: { me: Me }) {
                   onChange={(e) => setF({ ...f, weights: e.target.value })}
                 />
               </Field>
-              <Button type="submit" className="self-end" disabled={kit.fonts.length >= 6}>
+              <Button type="submit" className="ml-auto self-end" disabled={kit.fonts.length >= 6}>
                 {t('addFont')}
               </Button>
             </form>

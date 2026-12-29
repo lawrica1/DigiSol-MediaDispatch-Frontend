@@ -17,11 +17,11 @@ test('Analyst (no 2FA required) sees only the 12 modules the role allows; Team i
   await page.waitForURL(/\/en\/dashboard\/overview/);
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(moduleEntries(page)).toHaveCount(12);
-  await expect(nav.getByRole('button', { name: 'Team & Access' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Team & Access' })).toHaveCount(0);
   expect((await page.goto('/en/team/users'))?.status()).toBe(404);
 });
 
-test('Super Admin: two-step setup, all 22 modules and 132 tabs, then a second sign-in asks for the code', async ({
+test('Super Admin: two-step setup, all 22 modules and 131 tabs, then a second sign-in asks for the code', async ({
   page,
   browser,
   browserName,
@@ -32,9 +32,9 @@ test('Super Admin: two-step setup, all 22 modules and 132 tabs, then a second si
   let tabs = 0;
   for (const m of MODULES) {
     await page.goto(`/en/${m.id}/${m.tabs[0]!.slug}`);
-    tabs += await sectionLinks(page, m.id).count();
+    tabs += await sectionLinks(page).count();
   }
-  expect(tabs).toBe(132);
+  expect(tabs).toBe(131); // 132 tabs less the inner page (INNER_SCREENS)
 
   const ctx2 = await browser.newContext();
   const p2 = await ctx2.newPage();
@@ -136,15 +136,10 @@ test('Workspace Admin is sent to two-step setup and cannot skip it by typing a m
 });
 
 test('return path after sign-in is kept, and outside URLs are refused', async ({ page }) => {
-  await page.goto('/en/login?returnTo=%2Fanalytics%2Faudience');
-  await page.locator('#email').fill('manager@demo.example.com');
-  await page.locator('#password').fill('Mboa-Foods-e2e-2026!');
-  await page.locator('form button[type=submit]').click();
+  // the helper refills until both fields stick (WebKit can hydrate after the first fill and clear it)
+  await passwordSignIn(page, 'manager@demo.example.com', 'en', '/analytics/audience');
   await page.waitForURL(/\/en\/analytics\/audience/);
   await page.context().clearCookies();
-  await page.goto('/en/login?returnTo=%2F%2Fevil.example.com');
-  await page.locator('#email').fill('creator@demo.example.com');
-  await page.locator('#password').fill('Mboa-Foods-e2e-2026!');
-  await page.locator('form button[type=submit]').click();
+  await passwordSignIn(page, 'creator@demo.example.com', 'en', '//evil.example.com');
   await page.waitForURL(/\/en\/dashboard\/overview/);
 });

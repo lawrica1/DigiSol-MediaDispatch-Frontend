@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 // `relative` keeps screen-reader-only cells (absolutely positioned) inside the scroll box on narrow screens.
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
+    // Extra top margin when the table directly follows a row of Kpi cards.
     // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
     <div
       tabIndex={0}
-      className="relative w-full overflow-x-auto rounded-[10px] border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+      className="relative w-full overflow-x-auto [:has([data-slot=kpi])+&]:mt-3 rounded-[10px] border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
     >
       <table className={cn('w-full border-collapse text-sm', className)} {...props} />
     </div>

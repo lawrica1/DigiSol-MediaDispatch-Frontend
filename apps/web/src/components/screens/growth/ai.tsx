@@ -4,6 +4,7 @@
  * optimiser, translator (English, French, Cameroonian Pidgin), provider keys and usage, and the prompt library.
  * Every run shows its credit cost first; answers are suggestions a person accepts before they enter a post.
  */
+import { Sparkles, Activity, Wallet, Cpu } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -673,15 +674,17 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
           ))}
         </Select>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Kpi label={t('aiBalance')} value={f.num(u.balance)} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Kpi icon={Sparkles} label={t('aiBalance')} value={u.balance} />
         <Kpi
+          icon={Activity}
           label={t('requests')}
-          value={f.num(u.requests)}
-          note={t('inThisWorkspace', { n: f.num(u.thisWorkspace) })}
+          value={u.requests}
+          note={t('inThisWorkspace', { n: f.short(u.thisWorkspace) })}
         />
-        <Kpi label={t('providerCost')} value={`$${u.costUsd.toFixed(2)}`} />
+        <Kpi icon={Wallet} label={t('providerCost')} value={`$${u.costUsd.toFixed(2)}`} unit="USD" />
         <Kpi
+          icon={Cpu}
           label={t('model')}
           value={u.provider.model}
           note={u.provider.fallbacks ? t('fallbacksOn') : u.provider.label}

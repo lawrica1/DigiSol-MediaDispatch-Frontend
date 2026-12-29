@@ -1,4 +1,5 @@
 'use client';
+import { Calculator, Wallet, Coins, Clock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -24,7 +25,7 @@ import {
   type VideoSummary,
 } from '@/lib/studio';
 import type { Me } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { cn, short } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -97,19 +98,24 @@ function CostBar({ v }: { v: VideoProject }) {
   const t = useTranslations('cs');
   const locale = useLocale();
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Kpi
+        icon={Calculator}
         label={t('estimate')}
-        value={xaf(v.estimate.total.xaf, locale)}
+        value={Math.round(v.estimate.total.xaf)}
+        unit="XAF"
         note={t('nCredits', { n: v.estimate.total.credits })}
       />
       <Kpi
+        icon={Wallet}
         label={t('budgetLeftLabel')}
-        value={xaf(v.budget.leftXaf, locale)}
-        note={t('ofBudget', { xaf: xaf(v.budget.budgetXaf, locale) })}
+        value={Math.round(v.budget.leftXaf)}
+        unit="XAF"
+        note={t('ofBudget', { xaf: short(Math.round(v.budget.budgetXaf), locale) })}
       />
-      <Kpi label={t('spentOnVideo')} value={xaf(v.spentXaf, locale)} />
+      <Kpi icon={Coins} label={t('spentOnVideo')} value={Math.round(v.spentXaf)} unit="XAF" />
       <Kpi
+        icon={Clock}
         label={t('length')}
         value={`${v.script.scenes.reduce((s, x) => s + x.seconds, 0)} s`}
         note={t('target', { n: v.brief.seconds })}

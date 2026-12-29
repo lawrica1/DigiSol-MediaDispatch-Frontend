@@ -532,7 +532,7 @@ export function Workflows({ me }: { me: Me }) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="self-start"
+                  className="self-end"
                   onClick={() =>
                     setV({ ...v, steps: [...v.steps, { role: 'marketing_manager', label: '' }] })
                   }
@@ -651,7 +651,7 @@ export function ClientReviewLinks({ me }: { me: Me }) {
                   onChange={(e) => setV({ ...v, name: e.target.value })}
                 />
               </Field>
-              <div className="flex items-end">
+              <div className="flex items-end justify-end">
                 <Button type="submit" disabled={a.busy}>
                   {t('createAndEmail')}
                 </Button>

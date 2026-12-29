@@ -145,7 +145,7 @@ export function Profile({ me }: { me: Me }) {
                 />
               </Field>
             </div>
-            <Button type="submit" variant="outline" disabled={key.busy}>
+            <Button className="ml-auto" type="submit" variant="outline" disabled={key.busy}>
               {t('addSecurityKey')}
             </Button>
           </form>

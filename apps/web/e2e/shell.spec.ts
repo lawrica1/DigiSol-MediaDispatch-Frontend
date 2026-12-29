@@ -1,5 +1,6 @@
 import { MODULES } from '@md/core';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { INNER_SCREENS } from '../src/lib/nav';
 import {
   axe,
   collectProblems,
@@ -41,11 +42,13 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      // the page is titled by its subpage (the dashboard, which has tabs on the page, by its name)
-      await expect(page.locator('h1')).toHaveText(m.id === 'dashboard' ? m.name : t.label);
-      const tabs = sectionLinks(page, m.id);
-      await expect(tabs).toHaveCount(m.tabs.length);
-      await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(t.label);
+      await expect(page.locator('h1')).toHaveText(m.name);
+      const tabs = sectionLinks(page);
+      // inner pages have no tab: the subpage they open from is highlighted instead
+      await expect(tabs).toHaveCount(m.tabs.filter((x) => !(`${m.id}/${x.slug}` in INNER_SCREENS)).length);
+      const parent = INNER_SCREENS[`${m.id}/${t.slug}`];
+      const shown = parent ? m.tabs.find((x) => x.slug === parent)! : t;
+      await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(shown.label);
       // No screen may be wider than the viewport (phones included): wide tables scroll inside their own box.
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
       if (w[0]! > w[1]! + 1) overflow.push(`${m.id}/${t.slug} ${w[0]}px > ${w[1]}px`);
@@ -285,9 +288,10 @@ test('no serious or critical accessibility issues: one screen per module, light 
 
 test('French: module names, tabs and screens are translated', async () => {
   await page.goto('/fr/team/users');
-  await expect(page.locator('h1')).toHaveText('Utilisateurs');
-  await expect(page.getByRole('button', { name: 'Équipe et accès' })).toBeVisible();
-  await expect(sectionLinks(page, 'team').getByText('Sessions et appareils')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Équipe et accès');
+  await expect(page.getByRole('link', { name: 'Équipe et accès' })).toBeVisible();
+  await expect(sectionLinks(page).getByText('Utilisateurs')).toBeVisible();
+  await expect(sectionLinks(page).getByText('Sessions et appareils')).toBeVisible();
   await page.goto('/fr/settings/webhooks');
   await expect(page.getByRole('heading', { name: "Ajouter un point d'accès" })).toBeVisible();
   await page.goto('/fr/billing/plan-usage');
@@ -373,7 +377,7 @@ test('an expired access token is renewed silently and you stay on the page', asy
   await ctx.addCookies(keep);
   await page.goto('/en/team/users');
   await expect(page).toHaveURL(/\/en\/team\/users$/);
-  await expect(page.locator('h1')).toHaveText('Users');
+  await expect(page.locator('h1')).toHaveText('Team & Access');
 });
 
 test('a client cannot choose its own IP through the web gateway (rate limits stay per real client)', async ({
@@ -409,8 +413,7 @@ test('phone width (390 px): no sideways scrolling, menu opens and closes', async
   }
   await page.getByRole('button', { name: 'Open menu' }).click();
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await nav.getByRole('button', { name: 'Team & Access' }).click();
-  await nav.getByRole('link', { name: 'Users' }).click();
+  await nav.getByRole('link', { name: 'Team & Access' }).click();
   await expect(page).toHaveURL(/\/en\/team\/users/);
   await page.setViewportSize({ width: 1280, height: 720 });
 });
@@ -465,6 +468,14 @@ test('Compose: write, add media, pass Preflight, publish now; live status shows 
 
   await page.goto('/en/compose/media');
   await page.getByRole('checkbox', { name: /new Mboa Foods menu/ }).check();
+  // upload without leaving Compose: scanned, then ticked next to what was already chosen
+  await page.getByTestId('media-upload').setInputFiles({
+    name: 'compose-upload.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 600 } }),
+  });
+  await expect(page.getByText('File checked and selected.')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Save media' }).click();
   await expect(page.getByText('Media saved. Preflight ran again.')).toBeVisible();
 
@@ -505,6 +516,30 @@ test('Compose: a platform refusal shows Failed with the reason and Fix & retry; 
   await page.goto('/en/dashboard/overview');
   await expect(page.getByRole('heading', { name: 'Needs action' })).toBeVisible();
   await expect(page.getByText('The platform refused this post').first()).toBeVisible();
+});
+
+test('Compose: a retry that needs approval offers Send for approval', async () => {
+  // The rule itself is covered by the API integration tests; the answers are stubbed to check the screen.
+  let gate = 'required';
+  await page.route('**/api/posts/*/versions/*/retry', (r) =>
+    r.fulfill({
+      status: 409,
+      json: { error: { code: 'conflict', message: 'x', fields: { approval: gate } } },
+    }),
+  );
+  await page.route('**/api/posts/*/approval', (r) => {
+    gate = 'pending';
+    return r.fulfill({ status: 201, json: { id: 'stub' } });
+  });
+  await page.goto('/en/compose/schedule-publish');
+  await page.getByRole('button', { name: 'Retry now' }).click();
+  await expect(page.getByText('This post needs approval before it can go out.')).toBeVisible();
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.getByText('Sent for approval.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry now' }).click();
+  await expect(page.getByText('This post is waiting for approval.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send for approval' })).toHaveCount(0);
+  await page.unrouteAll();
 });
 
 test('Publishing screens: no serious accessibility issues, French labels', async () => {

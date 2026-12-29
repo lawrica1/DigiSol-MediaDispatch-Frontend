@@ -1,5 +1,6 @@
 'use client';
 /** Campaigns (3.4): list, builder, content plan, A/B variants, Boost & Paid Ads, results; Dashboard › Campaign Pulse. */
+import { Eye, Heart, Percent, Wallet } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -467,7 +468,7 @@ export function ContentPlan({ me }: { me: Me }) {
                     ))}
                 </Select>
               </div>
-              <Button type="submit" size="sm" disabled={!add || a.busy}>
+              <Button className="ml-auto" type="submit" size="sm" disabled={!add || a.busy}>
                 {t('add')}
               </Button>
               <Button asChild size="sm" variant="outline">
@@ -595,7 +596,7 @@ export function AbVariants({ me }: { me: Me }) {
                   ))}
                 </Select>
               </div>
-              <Button type="submit" size="sm" disabled={a.busy}>
+              <Button className="ml-auto" type="submit" size="sm" disabled={a.busy}>
                 {t('addVariant')}
               </Button>
             </form>
@@ -930,16 +931,20 @@ export function CampaignResults() {
           <p className="font-mono text-xs text-ink-faint">
             {t('window', { from: f.day(d.window.from), to: f.day(d.window.to), days: d.window.days })}
           </p>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={t('metric.views')} value={f.num(d.totals.views)} />
-            <Kpi label={t('metric.engagements')} value={f.num(d.totals.engagements)} />
-            <Kpi label={t('engagementRate')} value={f.pct(d.totals.engagementRate)} />
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Kpi icon={Eye} label={t('metric.views')} value={d.totals.views} />
+            <Kpi icon={Heart} label={t('metric.engagements')} value={d.totals.engagements} />
+            <Kpi icon={Percent} label={t('engagementRate')} value={f.pct(d.totals.engagementRate)} />
             <Kpi
+              icon={Wallet}
               label={t('budgetSpent')}
-              value={f.money(d.budget.spentMinor, d.budget.currency)}
+              value={d.budget.spentMinor / (d.budget.currency === 'XAF' ? 1 : 100)}
+              unit={d.budget.currency}
               note={
                 d.budget.budgetMinor != null
-                  ? t('ofBudget', { budget: f.money(d.budget.budgetMinor, d.budget.currency) })
+                  ? t('ofBudget', {
+                      budget: f.short(d.budget.budgetMinor / (d.budget.currency === 'XAF' ? 1 : 100)),
+                    })
                   : undefined
               }
             />

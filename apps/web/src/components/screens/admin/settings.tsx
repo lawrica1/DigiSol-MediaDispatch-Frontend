@@ -939,7 +939,7 @@ export function Webhooks({ me }: { me: Me }) {
           ) : (
             <Loading />
           )}
-          <Button type="submit" disabled={act.busy || !f.events.length || !f.url}>
+          <Button className="ml-auto" type="submit" disabled={act.busy || !f.events.length || !f.url}>
             {t('addEndpoint')}
           </Button>
           <p className="text-xs text-ink-faint">{t('signingNote')}</p>

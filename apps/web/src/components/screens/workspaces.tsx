@@ -15,7 +15,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from './states';
 import { useResource } from './use-resource';
 
-const slugify = (s: string) =>
+export const slugify = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
@@ -180,6 +180,7 @@ export function Workspaces({ me }: { me: Me }) {
             )}
             <Button
               type="submit"
+              className="ml-auto"
               disabled={form.name.trim().length < 2 || (form.type === 'client' && !form.clientName.trim())}
             >
               {t('create')}

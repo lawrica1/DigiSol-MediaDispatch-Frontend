@@ -16,7 +16,7 @@ export function AuthCard({
   const t = useTranslations('app');
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-panel px-4 py-10">
-      <div className="w-full max-w-[420px] rounded-xl border border-line border-t-4 border-t-navy bg-card p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-[420px] rounded-xl border border-line bg-card p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex items-center justify-between gap-3">
           <Link href="/login" aria-label={t('title')} className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}

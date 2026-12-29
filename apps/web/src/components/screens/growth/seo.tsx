@@ -4,6 +4,16 @@
  * keyword research, social search optimiser, rank tracking, local SEO, visibility in AI answers, recommendations as
  * tasks, and the monthly report.
  */
+import {
+  Gauge,
+  KeyRound,
+  TrendingUp,
+  ListTodo,
+  FileSearch,
+  CircleX,
+  TriangleAlert,
+  Sparkles,
+} from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -251,8 +261,9 @@ export function SeoOverview({ me }: { me: Me }) {
     return (
       <>
         {o.dataSource === 'sandbox' ? <p className="text-xs text-ink-faint">{t('sampleData')}</p> : null}
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Kpi
+            icon={Gauge}
             label={t('healthScore')}
             value={o.score === null ? '–' : `${o.score}/100`}
             note={
@@ -264,17 +275,20 @@ export function SeoOverview({ me }: { me: Me }) {
             }
           />
           <Kpi
+            icon={KeyRound}
             label={t('trackedKeywords')}
-            value={f.num(o.keywords.tracked)}
+            value={o.keywords.tracked}
             note={t('inTop10', { n: o.keywords.top10 })}
           />
           <Kpi
+            icon={TrendingUp}
             label={t('averagePosition')}
             value={o.keywords.averagePosition === null ? '–' : String(o.keywords.averagePosition)}
           />
           <Kpi
+            icon={ListTodo}
             label={t('openTasks')}
-            value={f.num((o.tasks.open ?? 0) + (o.tasks.in_progress ?? 0))}
+            value={(o.tasks.open ?? 0) + (o.tasks.in_progress ?? 0)}
             note={t('doneN', { n: o.tasks.done ?? 0 })}
           />
         </div>
@@ -366,13 +380,14 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
       </div>
       <ActionResult error={act.error} done={act.done} />
       {d ? (
-        <div className="grid gap-3 sm:grid-cols-4">
-          <Kpi label={t('healthScore')} value={d.score === null ? '–' : `${d.score}/100`} />
-          <Kpi label={t('pagesChecked')} value={f.num(d.pages)} />
-          <Kpi label={t('errors')} value={f.num(d.summary?.errors ?? 0)} />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Kpi icon={Gauge} label={t('healthScore')} value={d.score === null ? '–' : `${d.score}/100`} />
+          <Kpi icon={FileSearch} label={t('pagesChecked')} value={d.pages} />
+          <Kpi icon={CircleX} label={t('errors')} value={d.summary?.errors ?? 0} />
           <Kpi
+            icon={TriangleAlert}
             label={t('warnings')}
-            value={f.num(d.summary?.warnings ?? 0)}
+            value={d.summary?.warnings ?? 0}
             note={t('noticesN', { n: d.summary?.notices ?? 0 })}
           />
         </div>
@@ -975,7 +990,7 @@ export function LocalSeo() {
               maxLength={30}
             />
           </Field>
-          <div>
+          <div className="flex justify-end">
             <Button type="submit" variant="outline" disabled={act.busy || listings.length >= 10}>
               {t('addAndCompare')}
             </Button>
@@ -1282,7 +1297,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
                 onChange={(e) => setN({ ...n, dueDate: e.target.value })}
               />
             </Field>
-            <div>
+            <div className="flex justify-end">
               <Button type="submit" disabled={act.busy}>
                 {t('add')}
               </Button>
@@ -1344,19 +1359,22 @@ function ReportBody({ site }: { site: Site }) {
             {res.data.site.sample ? ` · ${t('sampleSite')}` : ''} ·{' '}
             {t('generated', { at: f.day(res.data.generatedAt) })}
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi
+              icon={Gauge}
               label={t('healthScore')}
               value={res.data.score.end === null ? '–' : `${res.data.score.end}/100`}
               note={res.data.score.start !== null ? t('fromScore', { n: res.data.score.start }) : undefined}
             />
-            <Kpi label={t('auditsRun')} value={f.num(res.data.score.crawls)} />
+            <Kpi icon={FileSearch} label={t('auditsRun')} value={res.data.score.crawls} />
             <Kpi
+              icon={ListTodo}
               label={t('tasksDone')}
-              value={f.num(res.data.tasks.done)}
+              value={res.data.tasks.done}
               note={t('stillOpen', { n: res.data.tasks.open })}
             />
             <Kpi
+              icon={Sparkles}
               label={t('aiNamed')}
               value={`${res.data.aiVisibility.named} / ${res.data.aiVisibility.checks}`}
             />

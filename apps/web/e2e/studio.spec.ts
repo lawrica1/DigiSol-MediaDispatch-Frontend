@@ -292,7 +292,7 @@ test('all 28 Creative Studio, Media Library, Brand Kits and Video Studio screens
   for (const m of mods)
     for (const t of m.tabs) {
       await page.goto(`/en/${m.id}/${t.slug}`);
-      await expect(page.locator('h1')).toHaveText(t.label);
+      await expect(page.locator('h1')).toHaveText(m.name);
       await expect(page.getByTestId('placeholder')).toHaveCount(0);
       await noA11yIssues(`${m.id} ${t.slug}`);
     }
@@ -302,7 +302,8 @@ test('French: the Studio screens are translated', async () => {
   await page.goto('/fr/studio/start-wizard');
   await expect(page.getByText('Que voulez-vous faire ?').first()).toBeVisible();
   await page.goto('/fr/media/all-assets');
-  await expect(page.locator('h1')).toHaveText('Tous les fichiers');
+  await expect(page.locator('h1')).toHaveText('Médiathèque');
+  await expect(page.getByRole('link', { name: 'Tous les fichiers' })).toBeVisible();
 });
 
 test('no console errors or failed page loads across the Studio run', () => {

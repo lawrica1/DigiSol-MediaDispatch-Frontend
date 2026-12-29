@@ -1,5 +1,6 @@
 'use client';
 /** Unified Inbox (3.4): conversations by kind, reply rules per platform, saved replies, assignments and SLA. */
+import { Timer } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
@@ -731,9 +732,10 @@ export function AssignmentsSla() {
   if (!sla.data) return <Loading />;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(['urgent', 'high', 'normal', 'low'] as const).map((p) => (
           <Kpi
+            icon={Timer}
             key={p}
             label={t('slaTarget', { p: t(`prio.${p}`) })}
             value={t('hoursN', { n: sla.data!.targets[p]?.hours ?? 0 })}

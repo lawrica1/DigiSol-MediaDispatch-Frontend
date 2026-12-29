@@ -1,9 +1,11 @@
 'use client';
 /** Shared pieces for the money, messaging, AI and SEO screens (3.5). */
+import { MessageSquare, Search, Sparkles, Video } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 
 export const CREDIT_KINDS = ['ai', 'sms', 'seo', 'video'] as const;
+export const CREDIT_ICONS = { ai: Sparkles, sms: MessageSquare, seo: Search, video: Video };
 
 export const payTone = (s: string) =>
   s === 'succeeded' ? 'ok' : s === 'failed' || s === 'expired' ? 'bad' : s === 'refunded' ? 'info' : 'warn';

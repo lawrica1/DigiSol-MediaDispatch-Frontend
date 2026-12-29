@@ -36,6 +36,11 @@ export default async function globalSetup() {
     },
     stdio: 'pipe',
   });
+  // The journeys publish directly; the default review step is covered by the API integration tests.
+  const w = new pg.Client({ connectionString: owner });
+  await w.connect();
+  await w.query("DELETE FROM approval_workflows WHERE name = 'Review before publishing'");
+  await w.end();
   // Rate-limit counters from an earlier run must not leak into this one.
   const r = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379/3');
   await r.flushdb();

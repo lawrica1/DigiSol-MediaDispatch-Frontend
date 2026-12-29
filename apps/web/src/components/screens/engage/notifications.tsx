@@ -1,5 +1,6 @@
 'use client';
 /** Notifications (3.4): notification centre, my channels and quiet hours, team rules, delivery log. */
+import { CircleCheck, Clock, Send, CirclePause, CircleX } from 'lucide-react';
 import { can, ROLES } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -508,7 +509,6 @@ export function Rules({ me }: { me: Me }) {
 /** Notifications › Delivery Log: every in-app and email delivery; email addresses are masked. */
 export function DeliveryLog({ me }: { me: Me }) {
   const t = useTranslations('eng');
-  const f = useFmt();
   const stamp = useStamp();
   const label = useEventLabel();
   const allowed = can(me.roles, 'notification:rules_manage');
@@ -521,13 +521,19 @@ export function DeliveryLog({ me }: { me: Me }) {
     allowed ? `/notifications/delivery-log${q.size ? `?${q}` : ''}` : null,
   );
   if (!allowed) return <Empty>{t('noPermission')}</Empty>;
-  const STATUSES = ['delivered', 'queued', 'sent', 'held', 'failed'];
+  const STATUSES = {
+    delivered: CircleCheck,
+    queued: Clock,
+    sent: Send,
+    held: CirclePause,
+    failed: CircleX,
+  };
   const s = res.data?.last7d ?? {};
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {STATUSES.map((k) => (
-          <Kpi key={k} label={t(`dstatus.${k}` as never)} value={f.num(s[k] ?? 0)} note={t('last7')} />
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        {Object.entries(STATUSES).map(([k, icon]) => (
+          <Kpi icon={icon} key={k} label={t(`dstatus.${k}` as never)} value={s[k] ?? 0} note={t('last7')} />
         ))}
       </div>
       <Card>
@@ -543,7 +549,7 @@ export function DeliveryLog({ me }: { me: Me }) {
                 onChange={(e) => setStatus(e.target.value)}
               >
                 <option value="">{t('all')}</option>
-                {STATUSES.map((k) => (
+                {Object.keys(STATUSES).map((k) => (
                   <option key={k} value={k}>
                     {t(`dstatus.${k}` as never)}
                   </option>

@@ -110,6 +110,24 @@ body {
   border-radius: 6px;
 }
 
+/* Stat cards: icon colours by position in the row. */
+.kpi-icon {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.kpi:nth-child(4n + 2) .kpi-icon {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.kpi:nth-child(4n + 3) .kpi-icon {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.kpi:nth-child(4n) .kpi-icon {
+  background: var(--brand-navy-soft);
+  color: var(--brand-navy);
+}
+
 /* Low-bandwidth mode: no web fonts, images or animation; the shell stays usable on 2G/3G. */
 [data-lb='1'] body,
 [data-lb='1'] * {

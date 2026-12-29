@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type ApiOptions } from '@/lib/api';
+import { short as shortNum } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,6 +50,8 @@ export function useFmt() {
       maximumFractionDigits: zeroDecimal ? 0 : 2,
     }).format(zeroDecimal ? minor : minor / 100);
   };
+  /** Short figure for stat cards: 10K. */
+  const short = (n: number | null | undefined) => (n == null ? '–' : shortNum(n, locale));
   const day = (d: string | null | undefined) =>
     d
       ? new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' }).format(
@@ -56,7 +59,7 @@ export function useFmt() {
         )
       : '–';
   const change = (n: number | null | undefined) => (n == null ? undefined : `${n >= 0 ? '+' : ''}${pct(n)}`);
-  return { num, pct, money, day, change, tag };
+  return { num, pct, money, short, day, change, tag };
 }
 
 /** Minor units from what a person typed (XAF has no decimals). */

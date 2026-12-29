@@ -1,4 +1,5 @@
 'use client';
+import { ShieldAlert, CalendarClock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '@/i18n/navigation';
@@ -118,24 +119,35 @@ function StatusBadges({ a }: { a: MediaAsset }) {
 }
 
 /** Upload drop zone: files go straight to storage, then each one is virus-scanned before it can be used. */
-function Uploader({ folderId, onDone }: { folderId?: string; onDone: () => void }) {
+export function Uploader({
+  folderId,
+  accept = ACCEPT,
+  onDone,
+}: {
+  folderId?: string;
+  accept?: string;
+  /** Called with the ids that reached storage (their virus scan may still be running). */
+  onDone: (ids: string[]) => void;
+}) {
   const t = useTranslations('cs');
   const input = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<{ name: string; pct: number; error?: string }[]>([]);
   const [over, setOver] = useState(false);
   const send = async (files: File[]) => {
     setRows(files.map((f) => ({ name: f.name, pct: 0 })));
+    const ids: string[] = [];
     for (const [i, f] of files.entries()) {
       try {
-        await uploadFile(f, folderId, (pct) =>
+        const { id } = await uploadFile(f, folderId, (pct) =>
           setRows((r) => r.map((x, j) => (j === i ? { ...x, pct } : x))),
         );
+        ids.push(id);
         setRows((r) => r.map((x, j) => (j === i ? { ...x, pct: 100 } : x)));
       } catch (e) {
         setRows((r) => r.map((x, j) => (j === i ? { ...x, error: (e as Error).message } : x)));
       }
     }
-    onDone();
+    onDone(ids);
   };
   return (
     <div
@@ -158,7 +170,7 @@ function Uploader({ folderId, onDone }: { folderId?: string; onDone: () => void 
         ref={input}
         type="file"
         multiple
-        accept={ACCEPT}
+        accept={accept}
         className="sr-only"
         aria-label={t('uploadFiles')}
         data-testid="media-upload"
@@ -606,7 +618,7 @@ export function FoldersTags({ me }: { me: Me }) {
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Button type="submit" disabled={r.busy || !name.trim()}>
+            <Button className="ml-auto" type="submit" disabled={r.busy || !name.trim()}>
               {t('create')}
             </Button>
           </form>
@@ -769,11 +781,12 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
   const expired = m.items.filter((a) => a.expired).length;
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label={t('rightsExpired')} value={String(expired)} note={t('blockedFromPosts')} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Kpi icon={ShieldAlert} label={t('rightsExpired')} value={expired} note={t('blockedFromPosts')} />
         <Kpi
+          icon={CalendarClock}
           label={t('rightsExpiring')}
-          value={String(m.items.filter((a) => a.expiring && !a.expired).length)}
+          value={m.items.filter((a) => a.expiring && !a.expired).length}
           note={t('within30')}
         />
       </div>

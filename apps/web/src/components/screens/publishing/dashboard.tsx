@@ -1,4 +1,5 @@
 'use client';
+import { CalendarClock, Send, TriangleAlert, Share2 } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
@@ -67,17 +68,19 @@ export function Overview() {
   const k = data.kpis;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
+          icon={CalendarClock}
           label={t('kpi.scheduledToday')}
-          value={String(k.scheduledToday)}
+          value={k.scheduledToday}
           note={t('kpi.scheduledTotal', { n: k.scheduled })}
         />
-        <Kpi label={t('kpi.published7d')} value={String(k.published7d)} />
-        <Kpi label={t('kpi.needsAction')} value={String(k.needsAction)} />
+        <Kpi icon={Send} label={t('kpi.published7d')} value={k.published7d} />
+        <Kpi icon={TriangleAlert} label={t('kpi.needsAction')} value={k.needsAction} />
         <Kpi
+          icon={Share2}
           label={t('kpi.channels')}
-          value={String(k.channels)}
+          value={k.channels}
           note={t('kpi.attention', { n: k.channelsNeedingAttention })}
         />
       </div>
@@ -206,7 +209,7 @@ export function QuickCreate({ me }: { me: Me }) {
         <CardTitle>{t('quick.post')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.postBody')}</p>
         {can(r, 'post:create') ? (
-          <Button asChild className="mt-3" size="sm">
+          <Button asChild className="mt-3 ml-auto flex w-fit" size="sm">
             <Link
               href="/compose/master-post?from=/dashboard/quick-create"
               onClick={() => setCurrentPostId(null)}
@@ -220,7 +223,7 @@ export function QuickCreate({ me }: { me: Me }) {
         <CardTitle>{t('quick.channel')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.channelBody')}</p>
         {can(r, 'channel:connect') ? (
-          <Button asChild className="mt-3" size="sm" variant="outline">
+          <Button asChild className="mt-3 ml-auto flex w-fit" size="sm" variant="outline">
             <Link href="/channels/add-channel?from=/dashboard/quick-create">{t('addChannel')}</Link>
           </Button>
         ) : null}
@@ -228,7 +231,7 @@ export function QuickCreate({ me }: { me: Me }) {
       <Card>
         <CardTitle>{t('quick.template')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.templateBody')}</p>
-        <Button asChild className="mt-3" size="sm" variant="outline">
+        <Button asChild className="mt-3 ml-auto flex w-fit" size="sm" variant="outline">
           <Link href="/studio/template-library?from=/dashboard/quick-create">{t('quick.openStudio')}</Link>
         </Button>
       </Card>

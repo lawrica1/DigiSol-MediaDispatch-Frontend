@@ -92,7 +92,7 @@ export function GuestReview({ token }: { token: string }) {
 
   return (
     <main id="main" className="min-h-dvh bg-panel px-4 py-8">
-      <div className="mx-auto w-full max-w-2xl rounded-xl border border-line border-t-4 border-t-navy bg-card p-6 shadow-sm">
+      <div className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-card p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}

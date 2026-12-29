@@ -4,6 +4,7 @@
  * drawn map of Cameroon plus a table), geographic campaign targets, an aggregated heatmap by region, and contact lists
  * with consent evidence and SMS broadcasts (consented contacts only, quiet hours, STOP/ARRET).
  */
+import { MapPin, Tags } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -194,9 +195,13 @@ export function LocationTagging({ me }: { me: Me }) {
   const tagged = posts.data.filter((p) => p.locationId).length;
   return (
     <div className="mt-4 flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label={t('places')} value={f.num(places.data.length)} />
-        <Kpi label={t('postsTagged')} value={`${f.num(tagged)} / ${f.num(posts.data.length)}`} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Kpi icon={MapPin} label={t('places')} value={places.data.length} />
+        <Kpi
+          icon={Tags}
+          label={t('postsTagged')}
+          value={`${f.short(tagged)} / ${f.short(posts.data.length)}`}
+        />
       </div>
       <Card>
         <CardTitle>{t('recentPosts')}</CardTitle>
@@ -833,6 +838,7 @@ interface List {
   name: string;
   members: number;
   smsConsented: number;
+  whatsappConsented: number;
 }
 interface Member {
   id: string;
@@ -841,6 +847,7 @@ interface Member {
   locale: string;
   region: string | null;
   sms: 'none' | 'granted' | 'opted_out';
+  whatsapp: 'none' | 'granted' | 'opted_out';
   consentSource: string | null;
   consentAt: string | null;
 }
@@ -881,7 +888,16 @@ export function ContactLists({ me }: { me: Me }) {
   const manage = can(me.roles, 'contact:manage');
   const act = useAction();
   const [newList, setNewList] = useState('');
-  const [c, setC] = useState({ name: '', phone: '', locale: 'fr', region: '', source: '', note: '' });
+  const [c, setC] = useState({
+    name: '',
+    phone: '',
+    locale: 'fr',
+    region: '',
+    source: '',
+    note: '',
+    bySms: true,
+    byWa: false,
+  });
   const [sms, setSms] = useState({ body: '', locale: 'fr', when: '' });
   const [quote, setQuote] = useState<Quote | null>(null);
   if (lists.error) return <Failed error={lists.error} />;
@@ -906,21 +922,23 @@ export function ContactLists({ me }: { me: Me }) {
   };
   const addContact = async (e: React.FormEvent) => {
     e.preventDefault();
+    const consent = c.source ? { source: c.source, note: c.note || undefined } : undefined;
     const body = {
       name: c.name || undefined,
       phone: c.phone,
       locale: c.locale,
       region: c.region || undefined,
       listId: listId ?? undefined,
-      smsConsent: c.source ? { source: c.source, note: c.note || undefined } : undefined,
+      smsConsent: c.bySms ? consent : undefined,
+      whatsappConsent: c.byWa ? consent : undefined,
     };
     if (await act.run('/contacts', { method: 'POST', body }, t('contactSaved'))) {
-      setC({ name: '', phone: '', locale: c.locale, region: '', source: '', note: '' });
+      setC({ ...c, byWa: false, name: '', phone: '', region: '', source: '', note: '' });
       reloadAll();
     }
   };
-  const optOut = async (id: string) => {
-    if ((await act.run(`/contacts/${id}/sms-opt-out`, { method: 'POST' }, t('optedOut'))) !== null)
+  const optOut = async (id: string, channel: 'sms' | 'whatsapp') => {
+    if ((await act.run(`/contacts/${id}/${channel}-opt-out`, { method: 'POST' }, t('optedOut'))) !== null)
       reloadAll();
   };
   const getQuote = async () => {
@@ -967,6 +985,8 @@ export function ContactLists({ me }: { me: Me }) {
                   <span>{l.name}</span>
                   <span className="font-mono text-xs text-ink-soft">
                     {t('listCounts', { members: f.num(l.members), consented: f.num(l.smsConsented) })}
+                    {' · '}
+                    {t('waConsented', { n: f.num(l.whatsappConsented) })}
                   </span>
                 </button>
               </li>
@@ -983,7 +1003,7 @@ export function ContactLists({ me }: { me: Me }) {
                   required
                 />
               </Field>
-              <Button type="submit" variant="outline" disabled={act.busy}>
+              <Button className="ml-auto" type="submit" variant="outline" disabled={act.busy}>
                 {t('create')}
               </Button>
             </form>
@@ -1008,6 +1028,7 @@ export function ContactLists({ me }: { me: Me }) {
                     <Th>{t('phone')}</Th>
                     <Th>{t('region')}</Th>
                     <Th>{t('sms')}</Th>
+                    <Th>WhatsApp</Th>
                     <Th>{t('consentSource')}</Th>
                     <Th>
                       <span className="sr-only">{t('actions')}</span>
@@ -1023,6 +1044,9 @@ export function ContactLists({ me }: { me: Me }) {
                       <Td>
                         <StatusBadge status={`sms_${m.sms}`} tone={smsTone(m.sms)} />
                       </Td>
+                      <Td>
+                        <StatusBadge status={`sms_${m.whatsapp}`} tone={smsTone(m.whatsapp)} />
+                      </Td>
                       <Td className="text-xs">
                         {m.consentSource ?? '–'}
                         {m.consentAt ? (
@@ -1035,10 +1059,21 @@ export function ContactLists({ me }: { me: Me }) {
                             size="sm"
                             variant="ghost"
                             disabled={act.busy}
-                            onClick={() => void optOut(m.id)}
+                            onClick={() => void optOut(m.id, 'sms')}
                             aria-label={t('optOutNamed', { name: m.name ?? m.phone ?? '' })}
                           >
-                            {t('optOut')}
+                            {t('optOutSms')}
+                          </Button>
+                        ) : null}
+                        {manage && m.whatsapp === 'granted' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={act.busy}
+                            onClick={() => void optOut(m.id, 'whatsapp')}
+                            aria-label={t('whatsappOptOutNamed', { name: m.name ?? m.phone ?? '' })}
+                          >
+                            {t('optOutWhatsapp')}
                           </Button>
                         ) : null}
                       </Td>
@@ -1103,6 +1138,7 @@ export function ContactLists({ me }: { me: Me }) {
                   value={c.source}
                   onChange={(e) => setC({ ...c, source: e.target.value })}
                   maxLength={80}
+                  required={c.byWa}
                 />
               </Field>
               <Field label={t('consentNote')} htmlFor="ct-note">
@@ -1113,6 +1149,17 @@ export function ContactLists({ me }: { me: Me }) {
                   maxLength={300}
                 />
               </Field>
+              <fieldset className="flex items-center gap-4 text-sm sm:col-span-2">
+                <legend className="mb-1 text-sm font-medium">{t('consentFor')}</legend>
+                <label className="flex items-center gap-2">
+                  <Checkbox checked={c.bySms} onChange={(e) => setC({ ...c, bySms: e.target.checked })} />
+                  {t('sms')}
+                </label>
+                <label className="flex items-center gap-2">
+                  <Checkbox checked={c.byWa} onChange={(e) => setC({ ...c, byWa: e.target.checked })} />
+                  WhatsApp
+                </label>
+              </fieldset>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={act.busy || !listId}>
                   {t('saveContact')}

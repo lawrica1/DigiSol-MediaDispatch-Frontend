@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
-import { PAGE_TABS } from '@/lib/nav';
+import { INNER_SCREENS, PAGE_TABS } from '@/lib/nav';
 import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -212,7 +212,8 @@ export function AppShell({
                     </button>
                     <ul id={`sub-${id}`} hidden={!expanded}>
                       {findModule(id)!.tabs.map(({ slug }) => {
-                        const cur = on && params.tab === slug;
+                        if (`${id}/${slug}` in INNER_SCREENS) return null;
+                        const cur = on && (INNER_SCREENS[`${id}/${params.tab}`] ?? params.tab) === slug;
                         return (
                           <li key={slug}>
                             <Link

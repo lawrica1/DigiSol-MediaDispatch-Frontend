@@ -19,7 +19,15 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, Progress, useAction, useFmt, useSelected } from '../engage/shared';
-import { CREDIT_KINDS, kindLabel, newIdempotencyKey, payTone, SandboxBanner, StatusBadge } from './shared';
+import {
+  CREDIT_KINDS,
+  kindLabel,
+  newIdempotencyKey,
+  payTone,
+  SandboxBanner,
+  StatusBadge,
+  CREDIT_ICONS,
+} from './shared';
 
 type Method = 'mtn_momo' | 'orange_money' | 'card';
 interface Meter {
@@ -317,9 +325,14 @@ export function PlanUsage({ me }: { me: Me }) {
           </ul>
         </Card>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {CREDIT_KINDS.map((k) => (
-          <Kpi key={k} label={t('balanceOf', { kind: kindLabel(t, k) })} value={f.num(o.balances[k] ?? 0)} />
+          <Kpi
+            icon={CREDIT_ICONS[k]}
+            key={k}
+            label={t('balanceOf', { kind: kindLabel(t, k) })}
+            value={o.balances[k] ?? 0}
+          />
         ))}
       </div>
       <Card>
@@ -749,12 +762,13 @@ export function Credits() {
   if (!res.data) return <Loading />;
   return (
     <div className="mt-4 flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {CREDIT_KINDS.map((k) => (
           <Kpi
+            icon={CREDIT_ICONS[k]}
             key={k}
             label={t('balanceOf', { kind: kindLabel(t, k) })}
-            value={f.num(res.data!.balances[k] ?? 0)}
+            value={res.data!.balances[k] ?? 0}
           />
         ))}
       </div>
