@@ -5,6 +5,7 @@ coverage
 playwright-report
 test-results
 ci-reports
+/results.sarif
 pnpm-lock.yaml
 **/src/generated/**
 **/prisma/migrations/**
