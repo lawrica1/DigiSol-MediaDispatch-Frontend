@@ -17,24 +17,26 @@ test('Analyst (no 2FA required) sees only the 12 modules the role allows; Team i
   await page.waitForURL(/\/en\/dashboard\/overview/);
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(moduleEntries(page)).toHaveCount(12);
-  await expect(nav.getByRole('link', { name: 'Team & Access' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Team & Access' })).toHaveCount(0);
   expect((await page.goto('/en/team/users'))?.status()).toBe(404);
 });
 
-test('Super Admin: two-step setup, all 22 modules and 131 tabs, then a second sign-in asks for the code', async ({
+test('Super Admin: two-step setup, only the console and profile without an organisation, then a second sign-in asks for the code', async ({
   page,
   browser,
   browserName,
 }) => {
   test.setTimeout(300_000);
   const secret = await signInWithTotpSetup(page, 'superadmin@demo.example.com');
-  await expect(moduleEntries(page)).toHaveCount(22);
-  let tabs = 0;
-  for (const m of MODULES) {
-    await page.goto(`/en/${m.id}/${m.tabs[0]!.slug}`);
-    tabs += await sectionLinks(page).count();
-  }
-  expect(tabs).toBe(131); // 132 tabs less the inner page (INNER_SCREENS)
+  await expect(moduleEntries(page)).toHaveCount(8);
+  await page.goto('/en/dashboard/overview');
+  await expect(page).toHaveURL(/\/en\/admin\/dashboard/);
+  await expect(page.locator('h1')).toHaveText('Dashboard');
+  // the console's 7 pages are links of their own, with Settings below them
+  await expect(page.locator('nav a[href*="/admin/"]')).toHaveCount(7);
+  await expect(moduleEntries(page).last()).toHaveText('Settings');
+  await page.goto('/en/settings/profile');
+  await expect(sectionLinks(page)).toHaveCount(1);
 
   const ctx2 = await browser.newContext();
   const p2 = await ctx2.newPage();
@@ -42,7 +44,7 @@ test('Super Admin: two-step setup, all 22 modules and 131 tabs, then a second si
   await p2.waitForURL(/\/login\/mfa/);
   await p2.locator('#code').fill(totp(secret, 1));
   await p2.getByRole('button', { name: 'Verify' }).click();
-  await p2.waitForURL(/\/dashboard\/overview/);
+  await p2.waitForURL(/\/admin\/dashboard/);
 
   // ── 3.6 Super Admin console: a TOTP sign-in is not enough; a hardware security key is required ──
   const problems = collectProblems(p2);
@@ -74,10 +76,10 @@ test('Super Admin: two-step setup, all 22 modules and 131 tabs, then a second si
   await passwordSignIn(p2, 'superadmin@demo.example.com');
   await p2.waitForURL(/\/login\/mfa/);
   await p2.getByRole('button', { name: 'Use a security key' }).click();
-  await p2.waitForURL(/\/dashboard\/overview/);
+  await p2.waitForURL(/\/admin\/dashboard/);
 
   const adminTabs = MODULES.find((m) => m.id === 'admin')!.tabs;
-  expect(adminTabs).toHaveLength(6);
+  expect(adminTabs).toHaveLength(7);
   const issues: string[] = [];
   for (const tab of adminTabs) {
     await p2.goto(`/en/admin/${tab.slug}`);
@@ -98,16 +100,15 @@ test('Super Admin: two-step setup, all 22 modules and 131 tabs, then a second si
   await p2.locator('#fl-roll').fill('25');
   await p2.getByRole('button', { name: 'Save' }).click();
   await expect(p2.getByRole('cell', { name: 'inbox.sample_flag', exact: true })).toBeVisible();
+  await p2.getByRole('button', { name: 'Actions for inbox.sample_flag' }).click();
   await p2.getByRole('button', { name: 'Turn off inbox.sample_flag' }).click();
+  await p2.getByRole('button', { name: 'Actions for inbox.sample_flag' }).click();
   await expect(p2.getByRole('button', { name: 'Turn on inbox.sample_flag' })).toBeVisible();
-
-  // System health answers for every dependency.
-  await p2.goto('/en/admin/system-health');
-  await expect(p2.getByText('Database', { exact: true })).toBeVisible();
 
   // Read-only view of an organisation: banner on every screen, writes refused, ending signs out.
   await p2.goto('/en/admin/tenants');
-  await p2.getByRole('button', { name: 'Manage DigiSol Group' }).click();
+  await p2.getByRole('button', { name: 'Actions for DigiSol Group' }).click();
+  await p2.getByRole('button', { name: 'View as the customer' }).click();
   await p2
     .getByLabel('Reason (recorded in the audit log)')
     .last()

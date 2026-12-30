@@ -29,10 +29,29 @@ export const MODULE_PHASE: Record<string, string> = {
   admin: '3.6',
 };
 
-/** Modules the user may open: by permission in the active organisation; Super Admin only for super admins. */
-export function visibleModules(roles: readonly Role[], superAdmin: boolean): ModuleDef[] {
+/** The only screens whose API calls work without an active organisation: the console and the personal profile. */
+export const NO_ORG_HOME = '/admin/dashboard';
+const NO_ORG_TABS: Record<string, (slug: string) => boolean> = {
+  admin: () => true,
+  settings: (slug) => slug === 'profile',
+};
+
+/**
+ * Modules the user may open: by permission in the active organisation; Super Admin only for super admins.
+ * The console comes first, so Settings stays at the bottom of the sidebar.
+ * A super admin who belongs to no organisation gets only the screens (and tabs) that need none.
+ */
+export function visibleModules(roles: readonly Role[], superAdmin: boolean, hasOrg = true): ModuleDef[] {
+  if (!hasOrg)
+    return visibleModules(roles, superAdmin).flatMap((m) => {
+      const keep = NO_ORG_TABS[m.id];
+      return keep ? [{ ...m, tabs: m.tabs.filter((x) => keep(x.slug)) }] : [];
+    });
   const effective: Role[] = superAdmin ? [...roles, 'super_admin'] : [...roles];
-  return MODULES.filter((m) => (m.id === 'admin' ? superAdmin : can(effective, m.permission)));
+  return [
+    ...MODULES.filter((m) => m.id === 'admin' && superAdmin),
+    ...MODULES.filter((m) => m.id !== 'admin' && can(effective, m.permission)),
+  ];
 }
 
 export function groupModules(mods: readonly ModuleDef[]): [string, ModuleDef[]][] {
@@ -41,13 +60,7 @@ export function groupModules(mods: readonly ModuleDef[]): [string, ModuleDef[]][
   return [...out];
 }
 
-/**
- * Modules whose subpages are tabs on the page (the sidebar links straight to the first one): all of them. A module left
- * out of this set gets a list of its subpages in the sidebar instead.
- */
-export const PAGE_TABS: ReadonlySet<string> = new Set(MODULES.map((m) => m.id));
-
-/** Inner pages left out of the tabs, and the subpage they open from (highlighted while they are open). */
+/** Inner pages left out of the sidebar, and the subpage they open from (highlighted while they are open). */
 export const INNER_SCREENS: Record<string, string> = {
   'studio/template-detail': 'template-library',
 };

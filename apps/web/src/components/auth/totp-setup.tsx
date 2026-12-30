@@ -110,7 +110,7 @@ export function TotpSetup({ onDone }: { onDone: (next: NextStep) => void }) {
           });
         }}
       >
-        <Field label={t('authCode')} htmlFor="totp-code">
+        <Field label={t('authCode')} htmlFor="totp-code" hint={t('totpCodeHint')}>
           <Input
             id="totp-code"
             inputMode="numeric"

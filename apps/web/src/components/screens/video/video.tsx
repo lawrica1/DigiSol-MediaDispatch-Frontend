@@ -526,7 +526,7 @@ function SceneEditor({
       ) : null}
       <ol className="mt-3 flex flex-col gap-3">
         {scenes.map((s, i) => (
-          <li key={s.id} className="rounded-md border border-line p-3">
+          <Card as="li" variant="item" key={s.id}>
             <div className="flex flex-wrap items-center gap-2">
               <b className="font-mono text-sm">{i + 1}</b>
               <Badge tone="navy">{t(`sceneRole.${s.role}`)}</Badge>
@@ -650,7 +650,7 @@ function SceneEditor({
                 />
               </Field>
             ) : null}
-          </li>
+          </Card>
         ))}
       </ol>
       <p

@@ -290,13 +290,13 @@ export function Copywriter() {
         {r ? (
           <div className="mt-2 flex flex-col gap-3">
             {(r.output?.variants ?? []).map((v, i) => (
-              <article key={i} className="rounded-md border border-line p-3 text-sm">
+              <Card as="article" variant="item" key={i}>
                 <p className="font-semibold">{v.hook}</p>
                 <p className="mt-1 whitespace-pre-wrap">{v.text}</p>
                 <div className="mt-2">
                   <CopyButton text={v.text} />
                 </div>
-              </article>
+              </Card>
             ))}
             <RunInfo r={r} />
           </div>
@@ -732,10 +732,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
         {u.keys.length ? (
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {u.keys.map((k) => (
-              <li
-                key={k.id}
-                className="flex items-center justify-between rounded border border-line px-3 py-2"
-              >
+              <Card as="li" variant="item" key={k.id} className="flex items-center justify-between px-3 py-2">
                 <span>
                   Claude · <span className="font-mono">••••{k.last4}</span>{' '}
                   <span className="text-xs text-ink-faint">{f.day(k.createdAt)}</span>
@@ -745,7 +742,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
                     {t('revoke')}
                   </Button>
                 ) : null}
-              </li>
+              </Card>
             ))}
           </ul>
         ) : (
@@ -882,7 +879,7 @@ export function PromptLibrary({ me }: { me: Me }) {
         {res.data.length ? (
           <ul className="mt-2 flex flex-col gap-2">
             {res.data.map((p) => (
-              <li key={p.id} className="rounded-md border border-line p-3 text-sm">
+              <Card as="li" variant="item" key={p.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <b>{p.title}</b>
                   <span className="flex gap-1">
@@ -927,7 +924,7 @@ export function PromptLibrary({ me }: { me: Me }) {
                     </span>
                   ) : null}
                 </div>
-              </li>
+              </Card>
             ))}
           </ul>
         ) : (

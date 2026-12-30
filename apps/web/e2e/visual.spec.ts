@@ -53,7 +53,7 @@ test.beforeAll(async ({ browser }, info) => {
   await passwordSignIn(adminPage, 'superadmin@demo.example.com');
   await adminPage.waitForURL(/\/login\/mfa/);
   await adminPage.getByRole('button', { name: 'Use a security key' }).click();
-  await adminPage.waitForURL(/\/dashboard\/overview/);
+  await adminPage.waitForURL(/\/admin\/dashboard/);
 });
 
 test.afterAll(async () => {

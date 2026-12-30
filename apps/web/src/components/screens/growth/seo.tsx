@@ -912,7 +912,7 @@ export function LocalSeo() {
         ) : rows.length ? (
           <ul className="mt-2 flex flex-col gap-3">
             {rows.map((r) => (
-              <li key={r.id} className="rounded-md border border-line p-3 text-sm">
+              <Card as="li" variant="item" key={r.id}>
                 <div className="flex items-center justify-between">
                   <b>
                     {r.name} {r.city ? <span className="font-normal text-ink-soft">· {r.city}</span> : null}
@@ -945,7 +945,7 @@ export function LocalSeo() {
                     </Alert>
                   )
                 ) : null}
-              </li>
+              </Card>
             ))}
           </ul>
         ) : (
@@ -1078,7 +1078,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
           <p className="text-sm text-ink-soft">{t('needsAi')}</p>
         )}
         {latest ? (
-          <div className="mt-4 rounded-md border border-line p-3 text-sm">
+          <Card as="div" variant="item" className="mt-4">
             <p className="font-semibold">“{latest.question}”</p>
             <p className="mt-1 whitespace-pre-wrap text-ink-soft">{latest.answer}</p>
             <p className="mt-2">
@@ -1094,7 +1094,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
                 ))}
               </ul>
             ) : null}
-          </div>
+          </Card>
         ) : null}
       </Card>
       <Card>

@@ -185,7 +185,7 @@ export function Logos({ me }: { me: Me }) {
             {kit.assets.length ? (
               <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {kit.assets.map((a) => (
-                  <li key={a.id} className="flex flex-col gap-1 rounded-md border border-line p-2 text-sm">
+                  <Card as="li" variant="item" key={a.id} className="flex flex-col gap-1 p-2">
                     {a.media?.thumbUrl || a.media?.url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- presigned storage link
                       <img
@@ -220,7 +220,7 @@ export function Logos({ me }: { me: Me }) {
                         {t('removeFromKit')}
                       </Button>
                     ) : null}
-                  </li>
+                  </Card>
                 ))}
               </ul>
             ) : (

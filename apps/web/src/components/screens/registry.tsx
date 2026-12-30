@@ -10,11 +10,11 @@ import { Workspaces } from './workspaces';
 import { ApiKeys, BotThreatEvents, DataExportDeletion, LoginActivity } from './admin/security';
 import { DeveloperApi, IntegrationsTab, LanguageRegion, Webhooks, WorkspaceSettings } from './admin/settings';
 import {
+  AdminDashboard,
   FeatureFlags,
   PlansPricing,
   PlatformCredentials,
   SupportTickets,
-  SystemHealth,
   Tenants,
 } from './admin/console';
 import {
@@ -167,11 +167,11 @@ const SCREENS: Record<string, (p: { me: Me }) => React.ReactNode> = {
   'settings/integrations': IntegrationsTab,
   'settings/webhooks': Webhooks,
   'settings/developer-api': DeveloperApi,
+  'admin/dashboard': AdminDashboard,
   'admin/tenants': Tenants,
   'admin/plans-pricing': PlansPricing,
   'admin/platform-app-credentials': PlatformCredentials,
   'admin/feature-flags': FeatureFlags,
-  'admin/system-health': SystemHealth,
   'admin/support-tickets': SupportTickets,
   'dashboard/overview': Overview,
   'dashboard/today-s-schedule': TodaySchedule,

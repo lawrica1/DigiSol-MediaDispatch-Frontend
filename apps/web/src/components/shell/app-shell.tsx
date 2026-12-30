@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
-import { INNER_SCREENS, PAGE_TABS } from '@/lib/nav';
+import { INNER_SCREENS } from '@/lib/nav';
 import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +21,8 @@ export interface ShellProps {
   me: Me;
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
-  moduleIds: string[];
+  /** The modules this person may open, each with the subpages they may open. */
+  modules: { id: string; tabs: string[] }[];
   theme: 'light' | 'dark';
   lowBandwidth: boolean;
   /** Desktop only: whether the sidebar is shown (phones always start with it closed). */
@@ -33,7 +34,7 @@ export function AppShell({
   me,
   workspaces,
   activeWorkspaceId,
-  moduleIds,
+  modules,
   theme,
   lowBandwidth,
   sidebarOpen,
@@ -102,10 +103,10 @@ export function AppShell({
     if (c.top < n.top || c.bottom > n.bottom) nav.scrollTop += c.top - n.top - (n.height - c.height) / 2;
   }, [params.module, params.tab]);
 
-  const groups = new Map<string, string[]>();
-  for (const id of moduleIds) {
-    const g = findModule(id)!.group;
-    groups.set(g, [...(groups.get(g) ?? []), id]);
+  const groups = new Map<string, ShellProps['modules']>();
+  for (const m of modules) {
+    const g = findModule(m.id)!.group;
+    groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const current = params.module ? findModule(params.module) : undefined;
 
@@ -158,7 +159,7 @@ export function AppShell({
             <X aria-hidden />
           </Button>
         </div>
-        {[...groups].map(([g, ids]) => (
+        {[...groups].map(([g, mods]) => (
           <div key={g} role="group" aria-labelledby={`grp-${g}`}>
             <p
               id={`grp-${g}`}
@@ -167,27 +168,31 @@ export function AppShell({
               {tg(g as never)}
             </p>
             <ul>
-              {ids.map((id) => {
+              {mods.map(({ id, tabs }) => {
                 const on = params.module === id;
                 const expanded = openModule === id;
-                if (PAGE_TABS.has(id))
-                  return (
-                    <li key={id}>
-                      <Link
-                        href={`/${id}/${findModule(id)!.tabs[0]!.slug}`}
-                        onClick={() => setOpen(false)}
-                        aria-current={on ? 'page' : undefined}
-                        className={cn(
-                          'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
-                          on &&
-                            'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
-                        )}
-                      >
-                        <ModuleIcon id={id} />
-                        <span className="truncate">{tm(`${id}.name` as never)}</span>
-                      </Link>
-                    </li>
-                  );
+                // the console's pages are unrelated to each other: a link each, not a list to open
+                if (id === 'admin')
+                  return tabs.map((slug) => {
+                    const cur = on && params.tab === slug;
+                    return (
+                      <li key={slug}>
+                        <Link
+                          href={`/${id}/${slug}`}
+                          onClick={() => setOpen(false)}
+                          aria-current={cur ? 'page' : undefined}
+                          className={cn(
+                            'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
+                            cur &&
+                              'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
+                          )}
+                        >
+                          <ModuleIcon id={`${id}/${slug}`} />
+                          <span className="truncate">{tm(`${id}.tabs.${slug}` as never)}</span>
+                        </Link>
+                      </li>
+                    );
+                  });
                 return (
                   <li key={id}>
                     <button
@@ -211,7 +216,7 @@ export function AppShell({
                       />
                     </button>
                     <ul id={`sub-${id}`} hidden={!expanded}>
-                      {findModule(id)!.tabs.map(({ slug }) => {
+                      {tabs.map((slug) => {
                         if (`${id}/${slug}` in INNER_SCREENS) return null;
                         const cur = on && (INNER_SCREENS[`${id}/${params.tab}`] ?? params.tab) === slug;
                         return (

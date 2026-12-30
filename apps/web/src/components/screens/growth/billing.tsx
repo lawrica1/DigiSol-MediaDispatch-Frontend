@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
 import { Checkbox, Input, Select } from '@/components/ui/input';
 import { Field, Label } from '@/components/ui/label';
@@ -349,9 +350,15 @@ export function PlanUsage({ me }: { me: Me }) {
               <legend className="mb-2 text-sm font-semibold">{t('choosePack')}</legend>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {packs.data.map((p) => (
-                  <label
+                  <Card
+                    as="label"
+                    variant="item"
                     key={p.code}
-                    className={`flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm ${packCode === p.code ? 'border-navy ring-1 ring-navy' : 'border-line'} ${!p.purchasable ? 'opacity-60' : ''}`}
+                    className={cn(
+                      'flex cursor-pointer flex-col gap-1',
+                      packCode === p.code && 'border-navy ring-1 ring-navy',
+                      !p.purchasable && 'opacity-60',
+                    )}
                   >
                     <span className="flex items-center gap-2">
                       <input
@@ -371,7 +378,7 @@ export function PlanUsage({ me }: { me: Me }) {
                       {p.xaf ? f.money(p.xaf.totalMinor, 'XAF') : '–'}
                       {p.usd ? ` · ${f.money(p.usd.totalMinor, 'USD')}` : ''}
                     </span>
-                  </label>
+                  </Card>
                 ))}
               </div>
             </fieldset>

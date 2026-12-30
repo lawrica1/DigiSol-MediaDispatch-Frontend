@@ -10,6 +10,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { LocaleSwitch } from '@/components/shell/locale-switch';
 import { useFmt } from './shared';
+import { Card } from '@/components/ui/card';
 
 interface GuestView {
   state: 'active' | 'expired' | 'revoked' | 'used';
@@ -92,7 +93,7 @@ export function GuestReview({ token }: { token: string }) {
 
   return (
     <main id="main" className="min-h-dvh bg-panel px-4 py-8">
-      <div className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-card p-6 shadow-sm">
+      <Card as="div" variant="raised" className="mx-auto w-full max-w-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -132,7 +133,7 @@ export function GuestReview({ token }: { token: string }) {
             <p className="mt-1 text-sm text-ink-soft">
               {t('guest.intro', { workspace: view.workspace, until: stamp(view.expiresAt) })}
             </p>
-            <section className="mt-4 rounded-lg border border-line p-4" aria-labelledby="gr-post">
+            <Card className="mt-4" aria-labelledby="gr-post">
               <h2 id="gr-post" className="font-semibold">
                 {view.post.title ?? t('guest.post')}
               </h2>
@@ -165,7 +166,7 @@ export function GuestReview({ token }: { token: string }) {
                   )}
                 </div>
               ) : null}
-            </section>
+            </Card>
             {view.post.versions.length ? (
               <section className="mt-4" aria-labelledby="gr-versions">
                 <h2 id="gr-versions" className="text-sm font-semibold">
@@ -173,7 +174,7 @@ export function GuestReview({ token }: { token: string }) {
                 </h2>
                 <ul className="mt-2 flex flex-col gap-2">
                   {view.post.versions.map((v, i) => (
-                    <li key={i} className="rounded border border-line-soft p-3 text-sm">
+                    <Card as="li" variant="item" key={i} className="border-line-soft">
                       <p className="text-xs font-medium text-ink-soft">
                         {PLATFORM_LABEL[v.platform] ?? v.platform}
                         {v.channelName ? ` · ${v.channelName}` : ''}
@@ -181,7 +182,7 @@ export function GuestReview({ token }: { token: string }) {
                       {v.title ? <p className="font-medium">{v.title}</p> : null}
                       <p className="whitespace-pre-wrap">{v.body}</p>
                       {v.link ? <p className="break-all text-xs text-info">{v.link}</p> : null}
-                    </li>
+                    </Card>
                   ))}
                 </ul>
               </section>
@@ -233,7 +234,7 @@ export function GuestReview({ token }: { token: string }) {
             </form>
           </>
         ) : null}
-      </div>
+      </Card>
     </main>
   );
 }

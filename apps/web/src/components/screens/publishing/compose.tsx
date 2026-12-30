@@ -696,12 +696,7 @@ export function ComposeMedia({ me }: { me: Me }) {
             const on = sel.includes(m.id);
             return (
               <li key={m.id}>
-                <label
-                  className={cn(
-                    'block cursor-pointer rounded-[10px] border-2 p-2',
-                    on ? 'border-navy' : 'border-line',
-                  )}
-                >
+                <Card as="label" className={cn('block cursor-pointer border-2 p-2', on && 'border-navy')}>
                   <div className="flex aspect-square items-center justify-center overflow-hidden rounded bg-panel">
                     {m.kind === 'image' ? (
                       // eslint-disable-next-line @next/next/no-img-element -- media come from the tenant's own storage URLs
@@ -732,7 +727,7 @@ export function ComposeMedia({ me }: { me: Me }) {
                       #{sel.indexOf(m.id) + 1}
                     </span>
                   ) : null}
-                </label>
+                </Card>
               </li>
             );
           })}

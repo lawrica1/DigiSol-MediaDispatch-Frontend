@@ -22,6 +22,7 @@ FR_MODULES = {
  "security": "Sécurité et audit", "settings": "Paramètres", "admin": "Super administration",
  "video": "Studio vidéo", "clients": "Clients et portefeuille"}
 FR_TABS = {
+ "Dashboard": "Tableau de bord",
  "Overview": "Vue d'ensemble", "Today's Schedule": "Programme du jour", "Channel Health": "État des canaux",
  "Campaign Pulse": "Pouls des campagnes", "Quick Create": "Création rapide", "Master Post": "Publication maître",
  "Per-Platform Versions": "Versions par plateforme", "Media": "Médias", "Preflight Check": "Contrôle avant envoi",
@@ -60,7 +61,7 @@ FR_TABS = {
  "Profile": "Profil", "Workspace": "Espace de travail", "Language & Region": "Langue et région", "Integrations": "Intégrations",
  "Webhooks": "Webhooks", "Developer API": "API développeur", "Tenants": "Organisations", "Plans & Pricing": "Forfaits et tarifs",
  "Platform App Credentials": "Identifiants des applications", "Feature Flags": "Fonctionnalités activables",
- "System Health": "État du système", "Support Tickets": "Tickets de support", "Video Wizard": "Assistant vidéo",
+ "Support Tickets": "Tickets de support", "Video Wizard": "Assistant vidéo",
  "Script & Storyboard": "Script et storyboard", "Generate Scenes": "Générer les scènes", "Edit Timeline": "Montage",
  "Voice, Music & Captions": "Voix, musique et sous-titres", "Brand & Compliance Check": "Contrôle marque et conformité",
  "Render & Export": "Rendu et export", "Portfolio Overview": "Vue du portefeuille", "Internal Work": "Travail interne",

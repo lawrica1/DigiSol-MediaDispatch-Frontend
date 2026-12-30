@@ -196,8 +196,9 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
             {!rows.length ? (
               <Empty>{t('inboxEmpty')}</Empty>
             ) : (
-              <ul
-                className="flex flex-col divide-y divide-line rounded-[10px] border border-line"
+              <Card
+                as="ul"
+                className="flex flex-col divide-y divide-line p-0"
                 aria-label={t('conversations')}
               >
                 {rows.map((r) => (
@@ -237,7 +238,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
                     </button>
                   </li>
                 ))}
-              </ul>
+              </Card>
             )}
           </div>
           <div>

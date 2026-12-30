@@ -602,10 +602,7 @@ export function IntegrationsTab({ me }: { me: Me }) {
         ) : (
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {[...byPlatform.entries()].map(([p, rows]) => (
-              <li
-                key={p}
-                className="flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm"
-              >
+              <Card as="li" variant="item" key={p} className="flex items-center justify-between px-3 py-2">
                 <span>{PLATFORM_LABEL[p] ?? p}</span>
                 <span className="flex gap-1">
                   {rows.map((r) => (
@@ -626,7 +623,7 @@ export function IntegrationsTab({ me }: { me: Me }) {
                     {rows.reduce((a, r) => a + r.count, 0)}
                   </span>
                 </span>
-              </li>
+              </Card>
             ))}
           </ul>
         )}

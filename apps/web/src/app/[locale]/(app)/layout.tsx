@@ -26,20 +26,24 @@ export default async function AppLayout({
       locale,
     });
 
-  const ws = await getWorkspaces();
-  const workspaces = (ws.data ?? []).filter((w) => !w.deletedAt);
+  // No active organisation (a super admin outside every organisation): the API would refuse the list.
+  const hasOrg = me.data.activeTenantId !== null;
+  const workspaces = ((hasOrg ? (await getWorkspaces()).data : null) ?? []).filter((w) => !w.deletedAt);
   const jar = await cookies();
   const wanted = jar.get(PREF.workspace)?.value;
   // Default: the organisation's first workspace (ids are UUIDv7, so the smallest is the oldest), e.g. "DigiSol Group".
   const oldest = [...workspaces].sort((a, b) => (a.id < b.id ? -1 : 1))[0] ?? null;
   const active = workspaces.find((w) => w.id === wanted) ?? oldest;
-  const modules = visibleModules(me.data.roles, me.data.superAdmin).map((m) => m.id);
+  const modules = visibleModules(me.data.roles, me.data.superAdmin, hasOrg).map((m) => ({
+    id: m.id,
+    tabs: m.tabs.map((x) => x.slug),
+  }));
   return (
     <AppShell
       me={me.data}
       workspaces={workspaces}
       activeWorkspaceId={active?.id ?? null}
-      moduleIds={modules}
+      modules={modules}
       theme={jar.get(PREF.theme)?.value === 'dark' ? 'dark' : 'light'}
       lowBandwidth={jar.get(PREF.lowBandwidth)?.value === '1'}
       sidebarOpen={jar.get(PREF.sidebar)?.value !== '0'}

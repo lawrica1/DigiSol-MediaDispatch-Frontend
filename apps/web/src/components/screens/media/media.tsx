@@ -468,18 +468,20 @@ function Grid({
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
       {items.map((a) => (
         <li key={a.id}>
-          <button
+          <Card
+            as="button"
+            variant="item"
             type="button"
             aria-pressed={selected === a.id}
             onClick={() => onOpen(a.id)}
-            className="flex w-full flex-col gap-1 rounded-md border border-line bg-card p-1.5 text-left hover:border-navy aria-pressed:border-navy aria-pressed:ring-2 aria-pressed:ring-navy"
+            className="flex w-full flex-col gap-1 bg-card p-1.5 text-left hover:border-navy aria-pressed:border-navy aria-pressed:ring-2 aria-pressed:ring-navy"
           >
             <Thumb a={a} />
             <span className="truncate text-xs font-medium" title={a.name}>
               {a.name}
             </span>
             <StatusBadges a={a} />
-          </button>
+          </Card>
         </li>
       ))}
     </ul>

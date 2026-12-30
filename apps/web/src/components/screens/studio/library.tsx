@@ -162,7 +162,9 @@ export function StartWizard({ me }: { me: Me }) {
           <CardTitle>{t('wiz.goalQ')}</CardTitle>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {GOALS.filter((g) => acts.some((a) => a.id === g.act)).map((g) => (
-              <button
+              <Card
+                as="button"
+                variant="item"
                 type="button"
                 key={g.act}
                 aria-pressed={act === g.act}
@@ -170,13 +172,13 @@ export function StartWizard({ me }: { me: Me }) {
                   setAct(g.act);
                   setStep(1);
                 }}
-                className="rounded-lg border border-line bg-card p-3 text-left hover:border-navy aria-pressed:border-navy aria-pressed:bg-navy-soft"
+                className="bg-card text-left hover:border-navy aria-pressed:border-navy aria-pressed:bg-navy-soft"
               >
                 <b className="block text-sm text-navy">{t(`goal.${g.key}` as never)}</b>
                 <span className="text-xs text-ink-soft">
                   {g.act} · {acts.find((a) => a.id === g.act)?.name}
                 </span>
-              </button>
+              </Card>
             ))}
           </div>
           <div className="mt-3 max-w-md">

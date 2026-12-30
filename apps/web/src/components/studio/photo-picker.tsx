@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { uploadFile } from './data';
 import { Notice, useRun } from './ui';
+import { Card } from '@/components/ui/card';
 
 /** Waits for the virus scan of an upload (live event, else a short poll), up to two minutes. */
 export async function waitForScan(id: string, timeoutMs = 120_000): Promise<MediaAsset> {
@@ -71,7 +72,7 @@ export function PhotoPicker({
         );
     });
   return (
-    <section aria-label={t('choosePhotoFor', { slot })} className="rounded-lg border border-navy bg-card p-3">
+    <Card variant="item" aria-label={t('choosePhotoFor', { slot })} className="border-navy bg-card">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1">
           <label htmlFor="pp-q" className="text-[13px] font-semibold text-ink-soft">
@@ -112,11 +113,13 @@ export function PhotoPicker({
       <ul className="mt-3 grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-4 lg:grid-cols-6">
         {page?.items.map((a) => (
           <li key={a.id}>
-            <button
+            <Card
+              as="button"
+              variant="item"
               type="button"
               disabled={!a.usable || a.isPlaceholder}
               onClick={() => onPick(a)}
-              className="flex w-full flex-col gap-1 rounded-md border border-line p-1 text-left hover:border-navy disabled:opacity-50"
+              className="flex w-full flex-col gap-1 p-1 text-left hover:border-navy disabled:opacity-50"
               title={a.name}
             >
               {a.thumbUrl ? (
@@ -138,11 +141,11 @@ export function PhotoPicker({
                 {!a.usable ? <Badge tone="bad">{a.expired ? t('expired') : t('notUsable')}</Badge> : null}
                 <span className="font-mono text-[10px] text-ink-faint">{bytes(a.bytes)}</span>
               </span>
-            </button>
+            </Card>
           </li>
         ))}
       </ul>
       {page && !page.items.length ? <p className="mt-2 text-sm text-ink-soft">{t('noImagesYet')}</p> : null}
-    </section>
+    </Card>
   );
 }

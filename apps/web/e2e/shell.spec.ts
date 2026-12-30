@@ -24,7 +24,7 @@ test.afterAll(async () => ctx.close());
 
 test('Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands on the dashboard', async () => {
   await signInWithTotpSetup(page, 'owner@demo.example.com');
-  await expect(page.locator('h1')).toHaveText('Dashboard');
+  await expect(page.locator('h1')).toHaveText('Overview');
 });
 
 test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin', async () => {
@@ -34,7 +34,7 @@ test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Supe
   await expect(nav.getByRole('group')).toHaveCount(8);
 });
 
-test('every module and child tab (126 screens) opens with its title, tabs and no errors', async () => {
+test('every module and child tab (126 screens) opens with its title, sidebar links and no errors', async () => {
   test.setTimeout(240_000);
   const problems = collectProblems(page);
   const overflow: string[] = [];
@@ -42,9 +42,9 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      await expect(page.locator('h1')).toHaveText(m.name);
+      await expect(page.locator('h1')).toHaveText(t.label);
       const tabs = sectionLinks(page);
-      // inner pages have no tab: the subpage they open from is highlighted instead
+      // inner pages have no link: the subpage they open from is highlighted instead
       await expect(tabs).toHaveCount(m.tabs.filter((x) => !(`${m.id}/${x.slug}` in INNER_SCREENS)).length);
       const parent = INNER_SCREENS[`${m.id}/${t.slug}`];
       const shown = parent ? m.tabs.find((x) => x.slug === parent)! : t;
@@ -288,8 +288,8 @@ test('no serious or critical accessibility issues: one screen per module, light 
 
 test('French: module names, tabs and screens are translated', async () => {
   await page.goto('/fr/team/users');
-  await expect(page.locator('h1')).toHaveText('Équipe et accès');
-  await expect(page.getByRole('link', { name: 'Équipe et accès' })).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Utilisateurs');
+  await expect(page.getByRole('button', { name: 'Équipe et accès' })).toBeVisible();
   await expect(sectionLinks(page).getByText('Utilisateurs')).toBeVisible();
   await expect(sectionLinks(page).getByText('Sessions et appareils')).toBeVisible();
   await page.goto('/fr/settings/webhooks');
@@ -377,7 +377,7 @@ test('an expired access token is renewed silently and you stay on the page', asy
   await ctx.addCookies(keep);
   await page.goto('/en/team/users');
   await expect(page).toHaveURL(/\/en\/team\/users$/);
-  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(page.locator('h1')).toHaveText('Users');
 });
 
 test('a client cannot choose its own IP through the web gateway (rate limits stay per real client)', async ({
@@ -413,7 +413,8 @@ test('phone width (390 px): no sideways scrolling, menu opens and closes', async
   }
   await page.getByRole('button', { name: 'Open menu' }).click();
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await nav.getByRole('link', { name: 'Team & Access' }).click();
+  await nav.getByRole('button', { name: 'Team & Access' }).click();
+  await nav.getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/team\/users/);
   await page.setViewportSize({ width: 1280, height: 720 });
 });

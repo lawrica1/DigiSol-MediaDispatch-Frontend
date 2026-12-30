@@ -78,7 +78,7 @@ export function RenderResult({ job, title }: { job: RenderJob; title: string }) 
       {job.outputs.length ? (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('files')}>
           {job.outputs.map((o) => (
-            <li key={o.assetId} className="flex gap-2 rounded-md border border-line p-2 text-sm">
+            <Card as="li" variant="item" key={o.assetId} className="flex gap-2 p-2">
               {o.thumbUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- presigned storage link
                 <img src={o.thumbUrl} alt="" className="size-16 shrink-0 rounded object-cover" />
@@ -102,7 +102,7 @@ export function RenderResult({ job, title }: { job: RenderJob; title: string }) 
                   </a>
                 ) : null}
               </span>
-            </li>
+            </Card>
           ))}
         </ul>
       ) : null}

@@ -57,7 +57,8 @@ export async function signInWithTotpSetup(page: Page, email: string): Promise<st
   await page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();
   await expect(page.getByRole('list', { name: 'Recovery codes' }).locator('li')).toHaveCount(10);
   await page.getByRole('button', { name: 'I have saved them, continue' }).click();
-  await page.waitForURL(/\/dashboard\/overview/);
+  // a super admin who belongs to no organisation starts in the console
+  await page.waitForURL(/\/(dashboard\/overview|admin\/dashboard)/);
   return secret;
 }
 
@@ -100,10 +101,10 @@ export async function switchWorkspace(page: Page, label: string) {
   await page.waitForLoadState('networkidle');
 }
 
-/** One entry per module in the sidebar: the link to its first subpage. */
+/** The sidebar's top-level entries: a button per module, or a link per page of the Super Admin console. */
 export const moduleEntries = (page: Page) =>
   page.getByRole('navigation', { name: 'Modules' }).locator('[role=group] > ul > li > :first-child');
 
-/** The open module's subpage links: the tabs on the page. */
+/** The open module's subpage links in the sidebar. */
 export const sectionLinks = (page: Page) =>
-  page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+  page.getByRole('navigation', { name: 'Modules' }).locator('ul[id^=sub-]:not([hidden])').getByRole('link');

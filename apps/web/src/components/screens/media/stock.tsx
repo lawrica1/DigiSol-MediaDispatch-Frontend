@@ -102,7 +102,7 @@ export function StockSearch({ onAdded }: { onAdded: () => void }) {
         {res?.items.length ? (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="stock-results">
             {res.items.map((p) => (
-              <li key={p.id} className="flex flex-col gap-1.5 rounded-md border border-line bg-card p-1.5">
+              <Card as="li" variant="item" key={p.id} className="flex flex-col gap-1.5 bg-card p-1.5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- preview from Pexels' image host */}
                 <img
                   src={p.thumbUrl}
@@ -128,7 +128,7 @@ export function StockSearch({ onAdded }: { onAdded: () => void }) {
                 >
                   {added.includes(p.id) ? t('stockAdded') : adding === p.id ? t('scanning') : t('stockAdd')}
                 </Button>
-              </li>
+              </Card>
             ))}
           </ul>
         ) : null}

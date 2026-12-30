@@ -1207,7 +1207,7 @@ export function ContactLists({ me }: { me: Me }) {
                 </Field>
               </div>
               {quote ? (
-                <div className="rounded-md border border-line p-3 text-sm">
+                <Card as="div" variant="item">
                   <SandboxBanner show={quote.sandbox} kind="sms" />
                   <p className="mt-1">
                     {t('quoteLine', {
@@ -1226,7 +1226,7 @@ export function ContactLists({ me }: { me: Me }) {
                   ) : null}
                   {quote.tooLong ? <Alert tone="bad">{t('tooLong')}</Alert> : null}
                   {quote.credits > quote.balance ? <Alert tone="bad">{t('notEnoughCredits')}</Alert> : null}
-                </div>
+                </Card>
               ) : null}
               <div className="flex gap-2">
                 <Button

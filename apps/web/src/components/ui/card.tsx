@@ -1,13 +1,31 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ElementType } from 'react';
 import { useLocale } from 'next-intl';
 import { cn, short } from '@/lib/utils';
 
-export function Card({ className, ...props }: ComponentProps<'section'>) {
+const VARIANTS = {
+  /** Page section. */
+  panel: 'rounded-[10px] p-4',
+  /** Stands out from the page: stat cards, sign-in, guest review. */
+  raised: 'rounded-xl bg-card p-6 shadow-sm',
+  /** Small card inside a section: list rows, selectable tiles. */
+  item: 'rounded-md p-3 text-sm',
+};
+
+type CardTag = 'section' | 'div' | 'article' | 'ul' | 'li' | 'label' | 'button';
+
+/** Every card in the app. `as` sets the HTML element, `variant` the look; `className` overrides either. */
+export function Card<T extends CardTag = 'section'>({
+  as,
+  variant = 'panel',
+  className,
+  ...props
+}: { as?: T; variant?: keyof typeof VARIANTS } & ComponentProps<T>) {
+  const Tag = (as ?? 'section') as ElementType;
   return (
-    <section
+    <Tag
       data-slot="card"
-      className={cn('min-w-0 rounded-[10px] border border-line p-4', className)}
+      className={cn('min-w-0 border border-line', VARIANTS[variant], className)}
       {...props}
     />
   );
@@ -41,9 +59,11 @@ export function Kpi({
       : value;
   const caption = [unit, note].filter(Boolean).join(' · ');
   return (
-    <div
+    <Card
+      as="div"
+      variant="raised"
       data-slot="kpi"
-      className="kpi flex min-h-36 flex-col rounded-2xl border border-line-soft bg-card p-4 shadow-[0_6px_20px_rgb(32_38_46/0.07)] sm:p-5"
+      className="kpi flex min-h-36 flex-col rounded-2xl border-line-soft p-4 shadow-[0_6px_20px_rgb(32_38_46/0.07)] sm:p-5"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 text-[15px] leading-snug font-medium text-ink-soft">{label}</span>
@@ -69,6 +89,6 @@ export function Kpi({
         )}
       </b>
       {caption ? <span className="mt-2 text-sm text-ink-faint">{caption}</span> : null}
-    </div>
+    </Card>
   );
 }

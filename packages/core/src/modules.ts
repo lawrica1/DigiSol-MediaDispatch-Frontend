@@ -1,4 +1,4 @@
-/* Generated from design pack v1.0 modules.py (22 modules, 132 child tabs). Do not edit by hand: run scripts/gen-modules.py. */
+/* Generated from design pack v1.0 modules.py (22 modules, 132 child tabs) plus the Super Admin dashboard, minus System Health (132). Do not edit by hand: run scripts/gen-modules.py. */
 import type { Permission } from './rbac.js';
 
 export interface ModuleTab { readonly slug: string; readonly label: string }
@@ -749,6 +749,10 @@ export const MODULES: readonly ModuleDef[] = [
     "permission": "platform:admin",
     "tabs": [
       {
+        "slug": "dashboard",
+        "label": "Dashboard"
+      },
+      {
         "slug": "tenants",
         "label": "Tenants"
       },
@@ -765,15 +769,11 @@ export const MODULES: readonly ModuleDef[] = [
         "label": "Feature Flags"
       },
       {
-        "slug": "system-health",
-        "label": "System Health"
-      },
-      {
         "slug": "support-tickets",
         "label": "Support Tickets"
       }
     ],
-    "purpose": "DigiSol staff console to run tenants, plans, platform app credentials, feature flags, system health and support.",
+    "purpose": "DigiSol staff console to run tenants, plans, platform app credentials, feature flags and support.",
     "rules": [
       "Access needs hardware-key MFA and a DigiSol network or Cloudflare Access",
       "Impersonation is read-only, time-boxed and audited"

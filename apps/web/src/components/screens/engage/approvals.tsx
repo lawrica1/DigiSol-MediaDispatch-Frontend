@@ -659,7 +659,7 @@ export function ClientReviewLinks({ me }: { me: Me }) {
             </form>
           )}
           {made ? (
-            <div className="mt-3 rounded-md border border-line bg-panel p-2 text-sm">
+            <Card as="div" variant="item" className="mt-3 bg-panel p-2">
               <p>{t('linkOnce', { when: date(made.expiresAt) })}</p>
               <code className="mt-1 block break-all font-mono text-xs">{made.url}</code>
               <Button
@@ -670,7 +670,7 @@ export function ClientReviewLinks({ me }: { me: Me }) {
               >
                 {t('copyLink')}
               </Button>
-            </div>
+            </Card>
           ) : null}
         </Card>
       ) : null}
