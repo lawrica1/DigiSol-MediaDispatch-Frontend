@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Mboa-Foods-e2e-2026!';
 
@@ -92,10 +92,22 @@ export function collectProblems(page: Page): string[] {
   return out;
 }
 
+/** Chooses an option in a shadcn select (the trigger button), by value or by its visible label. */
+export async function pick(select: Locator, option: string | { label: string }) {
+  await select.click();
+  const list = select.page().getByRole('listbox');
+  await (
+    typeof option === 'string'
+      ? list.locator(`[role=option][data-value="${option}"]`)
+      : list.getByRole('option', { name: option.label, exact: true })
+  ).click();
+  await expect(list).toHaveCount(0);
+}
+
 /** Picks a workspace in the header and waits until the page has refreshed with it. */
 export async function switchWorkspace(page: Page, label: string) {
   const refreshed = page.waitForResponse((r) => r.request().headers()['rsc'] === '1', { timeout: 15_000 });
-  await page.getByTestId('workspace-switcher').selectOption({ label });
+  await pick(page.getByTestId('workspace-switcher'), { label });
   await refreshed;
   await page.waitForLoadState('networkidle');
 }

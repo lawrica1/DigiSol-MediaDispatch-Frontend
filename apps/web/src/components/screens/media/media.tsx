@@ -12,9 +12,12 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { uploadFile } from '@/components/studio/data';
 import { allowed, Chips, Notice, useRun } from '@/components/studio/ui';
 import { Empty, Failed, Loading, useDate } from '../states';
@@ -276,13 +279,8 @@ function MediaDetailForm({
   }));
   const r = useRun();
   const canEdit = allowed(me, 'media:upload');
-  const set =
-    (k: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      setForm({
-        ...form,
-        [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value,
-      });
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [k]: e.target.value });
   const save = () =>
     r.run(async () => {
       await api(`/media/library/${a.id}`, {
@@ -326,7 +324,7 @@ function MediaDetailForm({
             <Thumb a={a} />
           )}
           <StatusBadges a={a} />
-          <p className="font-mono text-[11px] text-ink-faint">
+          <p className="tabular-nums text-xs text-ink-faint">
             {a.mime} · {bytes(a.bytes)}
             {a.width ? ` · ${a.width}×${a.height}` : ''}
             {a.durationMs ? ` · ${Math.round(a.durationMs / 1000)} s` : ''}
@@ -357,7 +355,7 @@ function MediaDetailForm({
             />
           </Field>
           <fieldset className="grid gap-2 sm:grid-cols-2">
-            <legend className="mb-1 text-[13px] font-semibold text-navy">{t('usageRights')}</legend>
+            <legend className="mb-1 text-[13px] font-semibold text-foreground">{t('usageRights')}</legend>
             <Field label={t('rightsHolder')} htmlFor="md-holder">
               <Input
                 id="md-holder"
@@ -396,7 +394,11 @@ function MediaDetailForm({
               />
             </Field>
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <Checkbox checked={form.consent} onChange={set('consent')} disabled={!canEdit} />{' '}
+              <Checkbox
+                checked={form.consent}
+                onCheckedChange={(checked) => setForm({ ...form, consent: checked === true })}
+                disabled={!canEdit}
+              />{' '}
               {t('consentCheckbox')}
             </label>
             <Field label={t('rightsNote')} htmlFor="md-note">
@@ -411,14 +413,14 @@ function MediaDetailForm({
           </fieldset>
           <div className="grid gap-2 sm:grid-cols-2">
             <Field label={t('folder')} htmlFor="md-folder">
-              <Select id="md-folder" value={form.folder} onChange={set('folder')} disabled={!canEdit}>
+              <SelectField id="md-folder" value={form.folder} onChange={set('folder')} disabled={!canEdit}>
                 <option value="">{t('topLevel')}</option>
                 {folders.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('tags')} htmlFor="md-tags" hint={t('tagsHint')}>
               <Input id="md-tags" value={form.tags} onChange={set('tags')} disabled={!canEdit} />
@@ -468,18 +470,18 @@ function Grid({
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
       {items.map((a) => (
         <li key={a.id}>
-          <button
-            type="button"
+          <Button
+            variant="outline"
             aria-pressed={selected === a.id}
             onClick={() => onOpen(a.id)}
-            className="flex w-full flex-col gap-1 rounded-md border border-line bg-card p-1.5 text-left hover:border-navy aria-pressed:border-navy aria-pressed:ring-2 aria-pressed:ring-navy"
+            className="h-auto w-full flex-col items-stretch gap-1 p-1.5 text-left font-normal whitespace-normal aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
           >
             <Thumb a={a} />
             <span className="truncate text-xs font-medium" title={a.name}>
               {a.name}
             </span>
             <StatusBadges a={a} />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -528,24 +530,24 @@ function Browser({
             <Input id="ml-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
           </Field>
           <Field label={t('folder')} htmlFor="ml-folder">
-            <Select id="ml-folder" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
+            <SelectField id="ml-folder" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
               <option value="">{t('allFolders')}</option>
               {folders.data?.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name} ({f.count})
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('tag')} htmlFor="ml-tag">
-            <Select id="ml-tag" value={tag} onChange={(e) => setTag(e.target.value)}>
+            <SelectField id="ml-tag" value={tag} onChange={(e) => setTag(e.target.value)}>
               <option value="">{t('any')}</option>
               {tags.data?.map((x) => (
                 <option key={x.name} value={x.name}>
                   {x.name} ({x.count})
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
         </div>
         {types ? (
@@ -704,7 +706,7 @@ export function FoldersTags({ me }: { me: Me }) {
               <li key={x.name}>
                 <Link
                   href={`/media/all-assets?tag=${encodeURIComponent(x.name)}`}
-                  className="inline-flex rounded-full border border-line px-3 py-1 text-xs font-semibold hover:border-navy"
+                  className="inline-flex rounded-md border border-line px-3 py-1 text-xs font-semibold hover:border-navy"
                 >
                   {x.name} · {x.count}
                 </Link>
@@ -836,20 +838,20 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
       {!m.loading && !m.items.length ? <Empty>{t(`emptyView.${view}` as never)}</Empty> : null}
       {m.items.length ? (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('file')}</Th>
-              <Th>{t('licence')}</Th>
-              <Th>{t('rightsHolder')}</Th>
-              <Th>{t('consent')}</Th>
-              <Th>{t('expires')}</Th>
-              <Th>{t('statusCol')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('file')}</TableHead>
+              <TableHead>{t('licence')}</TableHead>
+              <TableHead>{t('rightsHolder')}</TableHead>
+              <TableHead>{t('consent')}</TableHead>
+              <TableHead>{t('expires')}</TableHead>
+              <TableHead>{t('statusCol')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {m.items.map((a) => (
-              <Tr key={a.id}>
-                <Td>
+              <TableRow key={a.id}>
+                <TableCell>
                   <Button
                     type="button"
                     variant="link"
@@ -858,12 +860,14 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
                   >
                     {a.name}
                   </Button>
-                </Td>
-                <Td>{a.rights.licence ?? '—'}</Td>
-                <Td>{a.rights.holder ?? '—'}</Td>
-                <Td>{a.rights.consent ? t('yes') : t('no')}</Td>
-                <Td>{a.rightsExpireAt ? date(a.rightsExpireAt).split(',')[0] : t('noExpiry')}</Td>
-                <Td>
+                </TableCell>
+                <TableCell>{a.rights.licence ?? '—'}</TableCell>
+                <TableCell>{a.rights.holder ?? '—'}</TableCell>
+                <TableCell>{a.rights.consent ? t('yes') : t('no')}</TableCell>
+                <TableCell>
+                  {a.rightsExpireAt ? date(a.rightsExpireAt).split(',')[0] : t('noExpiry')}
+                </TableCell>
+                <TableCell>
                   {a.expired ? (
                     <Badge tone="bad">{t('expiredBlocked')}</Badge>
                   ) : a.expiring ? (
@@ -871,10 +875,10 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
                   ) : (
                     <Badge tone="ok">{t('ok')}</Badge>
                   )}
-                </Td>
-              </Tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       ) : null}
       {m.cursor ? (
@@ -923,7 +927,7 @@ export function Trash({ me }: { me: Me }) {
           confirm ? (
             <span className="flex items-center gap-2">
               <span className="text-sm text-bad">{t('confirmEmpty', { n: m.items.length })}</span>
-              <Button size="sm" variant="danger" disabled={r.busy} onClick={() => void emptyAll()}>
+              <Button size="sm" variant="destructive" disabled={r.busy} onClick={() => void emptyAll()}>
                 {t('deleteForever')}
               </Button>
               <Button size="sm" variant="outline" onClick={() => setConfirm(false)}>
@@ -942,21 +946,21 @@ export function Trash({ me }: { me: Me }) {
       {!m.loading && !m.items.length ? <Empty>{t('emptyView.trash')}</Empty> : null}
       {m.items.length ? (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('file')}</Th>
-              <Th>{t('deleted')}</Th>
-              <Th>{t('daysLeft')}</Th>
-              <Th>{t('actions')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('file')}</TableHead>
+              <TableHead>{t('deleted')}</TableHead>
+              <TableHead>{t('daysLeft')}</TableHead>
+              <TableHead>{t('actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {m.items.map((a) => (
-              <Tr key={a.id}>
-                <Td>{a.name}</Td>
-                <Td>{date(a.deletedAt)}</Td>
-                <Td>{daysLeft(a.deletedAt)}</Td>
-                <Td>
+              <TableRow key={a.id}>
+                <TableCell>{a.name}</TableCell>
+                <TableCell>{date(a.deletedAt)}</TableCell>
+                <TableCell>{daysLeft(a.deletedAt)}</TableCell>
+                <TableCell>
                   {canDelete ? (
                     <span className="flex gap-1">
                       <Button
@@ -991,10 +995,10 @@ export function Trash({ me }: { me: Me }) {
                       </Button>
                     </span>
                   ) : null}
-                </Td>
-              </Tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       ) : null}
     </div>

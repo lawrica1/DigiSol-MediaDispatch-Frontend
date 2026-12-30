@@ -19,7 +19,8 @@ import type { Me } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
 import { Field } from '@/components/ui/label';
 import { FrameView, useWidth } from '@/components/studio/frame-view';
 import { formatOf, useMeta, useTemplate } from '@/components/studio/data';
@@ -162,26 +163,26 @@ export function StartWizard({ me }: { me: Me }) {
           <CardTitle>{t('wiz.goalQ')}</CardTitle>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {GOALS.filter((g) => acts.some((a) => a.id === g.act)).map((g) => (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 key={g.act}
                 aria-pressed={act === g.act}
                 onClick={() => {
                   setAct(g.act);
                   setStep(1);
                 }}
-                className="rounded-lg border border-line bg-card p-3 text-left hover:border-navy aria-pressed:border-navy aria-pressed:bg-navy-soft"
+                className="h-auto flex-col items-start gap-0 p-3 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
               >
-                <b className="block text-sm text-navy">{t(`goal.${g.key}` as never)}</b>
+                <b className="block text-sm text-foreground">{t(`goal.${g.key}` as never)}</b>
                 <span className="text-xs text-ink-soft">
                   {g.act} · {acts.find((a) => a.id === g.act)?.name}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="mt-3 max-w-md">
             <Field label={t('wiz.otherActivity')} htmlFor="wiz-act">
-              <Select
+              <SelectField
                 id="wiz-act"
                 value={act}
                 onChange={(e) => {
@@ -195,7 +196,7 @@ export function StartWizard({ me }: { me: Me }) {
                     {a.id} · {a.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
         </Card>
@@ -205,34 +206,34 @@ export function StartWizard({ me }: { me: Me }) {
           <CardTitle>{t('wiz.unitQ')}</CardTitle>
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             <Field label={meta.kind === 'client' ? t('client') : t('unit')} htmlFor="wiz-unit">
-              <Select id="wiz-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+              <SelectField id="wiz-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {meta.units.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('activity')} htmlFor="wiz-act2">
-              <Select id="wiz-act2" value={act} onChange={(e) => setAct(e.target.value)}>
+              <SelectField id="wiz-act2" value={act} onChange={(e) => setAct(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {acts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.id} · {a.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('offer')} htmlFor="wiz-offer">
-              <Select id="wiz-offer" value={offer} onChange={(e) => setOffer(e.target.value)}>
+              <SelectField id="wiz-offer" value={offer} onChange={(e) => setOffer(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {meta.offers.map((o) => (
                   <option key={o} value={o}>
                     {o}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           <p className="mt-2 text-xs text-ink-soft" aria-live="polite">
@@ -305,8 +306,8 @@ export function StartWizard({ me }: { me: Me }) {
                     width={200}
                     lang={s.langs.includes(lang) ? lang : 'en'}
                   />
-                  <b className="text-sm text-navy">{s.name}</b>
-                  <span className="font-mono text-[11px] text-ink-faint">{s.id}</span>
+                  <b className="text-sm text-foreground">{s.name}</b>
+                  <span className="tabular-nums text-xs text-ink-faint">{s.id}</span>
                   <p className="line-clamp-2 text-xs text-ink-soft">{s.headline}</p>
                   <Button
                     className="mt-auto"
@@ -356,20 +357,20 @@ export function TemplateLibrary({ me }: { me: Me }) {
   const router = useRouter();
   if (error) return <Failed error={error} />;
   if (!meta) return <Loading />;
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setOffset(0);
     setF({ ...f, [k]: e.target.value });
   };
   const sel = (k: keyof typeof f, label: string, opts: { id: string; name: string }[]) => (
     <Field label={label} htmlFor={`lib-${k}`}>
-      <Select id={`lib-${k}`} value={f[k]} onChange={set(k)}>
+      <SelectField id={`lib-${k}`} value={f[k]} onChange={set(k)}>
         <option value="">{t('any')}</option>
         {opts.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </Field>
   );
   const canCreate = allowed(me, 'design:create');
@@ -445,8 +446,8 @@ export function TemplateLibrary({ me }: { me: Me }) {
                       </Badge>
                     ))}
                   </div>
-                  <b className="text-sm text-navy">{s.name}</b>
-                  <span className="font-mono text-[11px] text-ink-faint">
+                  <b className="text-sm text-foreground">{s.name}</b>
+                  <span className="tabular-nums text-xs text-ink-faint">
                     {s.id} · v{s.version} · {t('nFormats', { n: s.formats.length })}
                   </span>
                   <p className="line-clamp-2 text-xs text-ink-soft">{s.headline}</p>
@@ -572,13 +573,13 @@ export function TemplateDetail({ me }: { me: Me }) {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>{data.name}</CardTitle>
-            <span className="font-mono text-xs text-ink-faint">
+            <span className="tabular-nums text-xs text-ink-faint">
               {m.id} · v{m.version}
             </span>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <Field label={t('format')} htmlFor="td-format">
-              <Select
+              <SelectField
                 id="td-format"
                 value={view.f.id}
                 onChange={(e) => {
@@ -591,25 +592,33 @@ export function TemplateDetail({ me }: { me: Me }) {
                     {(x.label as string | undefined) ?? x.id} · {x.W}×{x.H}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('language')} htmlFor="td-lang">
-              <Select id="td-lang" value={view.doc.lang} onChange={(e) => setLang(e.target.value as Lang)}>
+              <SelectField
+                id="td-lang"
+                value={view.doc.lang}
+                onChange={(e) => setLang(e.target.value as Lang)}
+              >
                 {m.langs.map((l) => (
                   <option key={l} value={l}>
                     {LANG_LABEL[l]}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('colourVariant')} htmlFor="td-variant">
-              <Select id="td-variant" value={view.doc.variant} onChange={(e) => setVariant(e.target.value)}>
+              <SelectField
+                id="td-variant"
+                value={view.doc.variant}
+                onChange={(e) => setVariant(e.target.value)}
+              >
                 {(m.kit ? ['kit-light', 'kit-dark'] : ['light', 'navy']).map((v) => (
                   <option key={v} value={v}>
                     {t(`variant.${v}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           {frames > 1 ? (
@@ -703,7 +712,7 @@ export function TemplateDetail({ me }: { me: Me }) {
               {approvals.map(([k, a]) => (
                 <li key={k}>
                   <b>{a.decision ?? k}</b> · <span className="text-ink-soft">{a.by}</span>{' '}
-                  <span className="font-mono text-xs text-ink-faint">{a.date}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{a.date}</span>
                 </li>
               ))}
             </ul>
@@ -751,7 +760,7 @@ export function CampaignKits({ me }: { me: Me }) {
                 >
                   {d.name}
                 </Link>{' '}
-                <span className="font-mono text-xs text-ink-faint">{d.templateCode}</span>
+                <span className="tabular-nums text-xs text-ink-faint">{d.templateCode}</span>
               </li>
             ))}
           </ul>
@@ -774,7 +783,7 @@ export function CampaignKits({ me }: { me: Me }) {
               {k.flights.map((f) => (
                 <li key={`${f.when}-${f.stage}`}>
                   <b>{f.when}</b> · {f.stage}{' '}
-                  <span className="font-mono text-[11px] text-ink-faint">{f.templates.join(', ')}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{f.templates.join(', ')}</span>
                 </li>
               ))}
             </ol>

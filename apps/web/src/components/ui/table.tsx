@@ -1,34 +1,89 @@
-import type { ComponentProps } from 'react';
+'use client';
+
+import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-// `relative` keeps screen-reader-only cells (absolutely positioned) inside the scroll box on narrow screens.
-export function Table({ className, ...props }: ComponentProps<'table'>) {
+function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
-    // Extra top margin when the table directly follows a row of Kpi cards.
-    // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
     <div
+      data-slot="table-container"
+      // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
       tabIndex={0}
-      className="relative w-full overflow-x-auto [:has([data-slot=kpi])+&]:mt-3 rounded-[10px] border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+      className="relative w-full overflow-x-auto rounded-lg border outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/80 [:has([data-slot=kpi])+&]:mt-3"
     >
-      <table className={cn('w-full border-collapse text-sm', className)} {...props} />
+      <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );
 }
-export function Th({ className, ...props }: ComponentProps<'th'>) {
+
+function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
-    <th
-      scope="col"
+    <thead data-slot="table-header" className={cn('bg-muted/50 [&_tr]:border-b', className)} {...props} />
+  );
+}
+
+function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
+  return <tbody data-slot="table-body" className={cn('[&_tr:last-child]:border-0', className)} {...props} />;
+}
+
+function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
+  return (
+    <tfoot
+      data-slot="table-footer"
+      className={cn('border-t bg-muted/50 font-medium [&>tr]:last:border-b-0', className)}
+      {...props}
+    />
+  );
+}
+
+function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
+  return (
+    <tr
+      data-slot="table-row"
       className={cn(
-        'whitespace-nowrap border-b border-line px-3 py-2 text-left text-[12.5px] font-semibold text-navy',
+        'border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted',
         className,
       )}
       {...props}
     />
   );
 }
-export function Td({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('border-b border-line-soft px-3 py-2 align-middle', className)} {...props} />;
+
+function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
+  return (
+    <th
+      scope="col"
+      data-slot="table-head"
+      className={cn(
+        'h-10 px-3 text-left align-middle font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
-export function Tr({ className, ...props }: ComponentProps<'tr'>) {
-  return <tr className={className} {...props} />;
+
+function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+  return (
+    <td
+      data-slot="table-cell"
+      className={cn(
+        'px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
+
+function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {
+  return (
+    <caption
+      data-slot="table-caption"
+      className={cn('mt-4 text-sm text-muted-foreground', className)}
+      {...props}
+    />
+  );
+}
+
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };

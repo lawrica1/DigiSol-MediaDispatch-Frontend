@@ -9,7 +9,9 @@ import type { SessionResult } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Field } from '@/components/ui/label';
+import { Field, Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { AUTH_FIELD, PasswordInput } from './password-input';
 import { pathForStep, safeReturnTo } from './after-sign-in';
 import { Turnstile } from './turnstile';
 import { useSubmit } from './use-submit';
@@ -65,7 +67,7 @@ export function LoginForm() {
           router.replace(pathForStep(r.next, returnTo));
         });
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
     >
       {params.get('signedOut') ? <Alert tone="ok">{t('signedOut')}</Alert> : null}
       {oauthError ? (
@@ -82,39 +84,49 @@ export function LoginForm() {
           name="email"
           type="email"
           autoComplete="username"
+          placeholder={t('emailPlaceholder')}
           required
+          className={AUTH_FIELD}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
       </Field>
-      <Field label={t('password')} htmlFor="password">
-        <Input
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="password">{t('password')}</Label>
+          <Link
+            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            href="/forgot-password"
+          >
+            {t('forgot')}
+          </Link>
+        </div>
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
+          placeholder={t('passwordPlaceholder')}
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-      </Field>
+      </div>
       {needBot ? <Turnstile onToken={onBot} locale={locale} /> : null}
-      <Button type="submit" size="lg" disabled={busy || !email || !password}>
+      <Button type="submit" size="lg" className="h-11 w-full" disabled={busy || !email || !password}>
         {busy ? t('signingIn') : t('signIn')}
       </Button>
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <Link className="font-medium text-info underline-offset-4 hover:underline" href="/forgot-password">
-          {t('forgot')}
-        </Link>
-        <Link className="font-medium text-info underline-offset-4 hover:underline" href="/magic-link">
-          {t('emailMeLink')}
-        </Link>
-      </div>
+      <Button variant="outline" size="lg" className="h-11 w-full" asChild>
+        <Link href="/magic-link">{t('emailMeLink')}</Link>
+      </Button>
       {providers.length ? (
-        <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <p className="text-center text-xs text-ink-faint">{t('orContinueWith')}</p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-3 py-1 text-xs text-muted-foreground">
+            <Separator className="flex-1" />
+            {t('orContinueWith')}
+            <Separator className="flex-1" />
+          </div>
           {providers.map((p) => (
-            <Button key={p} variant="outline" asChild>
+            <Button key={p} variant="outline" size="lg" className="h-11 w-full" asChild>
               <a href={`/api/auth/oauth/${p}/start`}>
                 {t('continueWith', { provider: PROVIDER_LABEL[p] ?? p })}
               </a>

@@ -12,12 +12,15 @@ import type { ApiError } from '@/lib/api';
 import { Link, useRouter } from '@/i18n/navigation';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction, useFmt } from '../engage/shared';
@@ -100,13 +103,13 @@ function TenantActions({ tn, onDone }: { tn: TenantRow; onDone: () => void }) {
         ) : (
           <>
             <Field label={t('status')} htmlFor={`st-${tn.id}`}>
-              <Select id={`st-${tn.id}`} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <SelectField id={`st-${tn.id}`} value={status} onChange={(e) => setStatus(e.target.value)}>
                 {['active', 'read_only', 'suspended'].map((s) => (
                   <option key={s} value={s}>
                     {t(`st.${s}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('reasonAudited')} htmlFor={`rs-${tn.id}`} hint={t('reasonHint')}>
               <Input
@@ -158,13 +161,13 @@ function TenantActions({ tn, onDone }: { tn: TenantRow; onDone: () => void }) {
           />
         </Field>
         <Field label={t('duration')} htmlFor={`mi-${tn.id}`}>
-          <Select id={`mi-${tn.id}`} value={minutes} onChange={(e) => setMinutes(e.target.value)}>
+          <SelectField id={`mi-${tn.id}`} value={minutes} onChange={(e) => setMinutes(e.target.value)}>
             {['5', '15', '30'].map((m) => (
               <option key={m} value={m}>
                 {t('minutes', { n: Number(m) })}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <Button
           type="submit"
@@ -211,7 +214,7 @@ export function Tenants() {
           <Input id="tn-q" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
         </Field>
         <Field label={t('status')} htmlFor="tn-st">
-          <Select
+          <SelectField
             id="tn-st"
             value={applied.status}
             onChange={(e) => setApplied({ ...applied, status: e.target.value })}
@@ -222,7 +225,7 @@ export function Tenants() {
                 {t(`st.${s}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <Button type="submit" variant="outline">
           {t('search')}
@@ -244,24 +247,24 @@ export function Tenants() {
             <Kpi icon={Users} label={t('members')} value={rows.reduce((a, r) => a + r.members, 0)} />
           </div>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('organisation')}</Th>
-                <Th>{t('status')}</Th>
-                <Th>{t('plan')}</Th>
-                <Th>{t('members')}</Th>
-                <Th>{t('workspacesCol')}</Th>
-                <Th>{t('since')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('organisation')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>{t('plan')}</TableHead>
+                <TableHead>{t('members')}</TableHead>
+                <TableHead>{t('workspacesCol')}</TableHead>
+                <TableHead>{t('since')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((r) => (
                 <Fragment key={r.id}>
-                  <Tr>
-                    <Td>
+                  <TableRow>
+                    <TableCell>
                       <span className="font-medium">{r.name}</span>
                       {r.isPlatformOwner ? (
                         <Badge tone="internal" className="ml-2">
@@ -269,18 +272,18 @@ export function Tenants() {
                         </Badge>
                       ) : null}
                       <span className="block font-mono text-xs text-ink-soft">{r.slug}</span>
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <AdmBadge value={r.status} tone={statusTone(r.status)} />
-                    </Td>
-                    <Td className="text-xs">
+                    </TableCell>
+                    <TableCell className="text-xs">
                       {r.plan ?? '·'}
                       {r.subscription ? <span className="block text-ink-soft">{r.subscription}</span> : null}
-                    </Td>
-                    <Td className="tabular-nums">{r.members}</Td>
-                    <Td className="tabular-nums">{r.workspaces}</Td>
-                    <Td className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell className="tabular-nums">{r.members}</TableCell>
+                    <TableCell className="tabular-nums">{r.workspaces}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</TableCell>
+                    <TableCell>
                       <Button
                         size="sm"
                         variant="outline"
@@ -290,18 +293,18 @@ export function Tenants() {
                       >
                         {t('manage')}
                       </Button>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                   {open === r.id ? (
-                    <tr>
-                      <td colSpan={7} className="bg-panel px-3 py-3">
+                    <TableRow>
+                      <TableCell colSpan={7} className="bg-panel px-3 py-3">
                         <TenantActions tn={r} onDone={() => void list.reload()} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : null}
                 </Fragment>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </>
       )}
@@ -315,28 +318,30 @@ export function Tenants() {
           <Empty>{t('noViews')}</Empty>
         ) : (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('started')}</Th>
-                <Th>{t('organisation')}</Th>
-                <Th>{t('by')}</Th>
-                <Th>{t('reason')}</Th>
-                <Th>{t('ended')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('started')}</TableHead>
+                <TableHead>{t('organisation')}</TableHead>
+                <TableHead>{t('by')}</TableHead>
+                <TableHead>{t('reason')}</TableHead>
+                <TableHead>{t('ended')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {imps.data.map((i) => (
-                <Tr key={i.id}>
-                  <Td className="whitespace-nowrap text-xs">{fmt(i.startedAt)}</Td>
-                  <Td>{rows.find((r) => r.id === i.tenantId)?.name ?? i.tenantId.slice(0, 8)}</Td>
-                  <Td>{i.adminName ?? '·'}</Td>
-                  <Td className="text-xs">{i.reason}</Td>
-                  <Td className="whitespace-nowrap text-xs">
+                <TableRow key={i.id}>
+                  <TableCell className="whitespace-nowrap text-xs">{fmt(i.startedAt)}</TableCell>
+                  <TableCell>
+                    {rows.find((r) => r.id === i.tenantId)?.name ?? i.tenantId.slice(0, 8)}
+                  </TableCell>
+                  <TableCell>{i.adminName ?? '·'}</TableCell>
+                  <TableCell className="text-xs">{i.reason}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
                     {i.endedAt ? fmt(i.endedAt) : t('expiresAt', { when: fmt(i.expiresAt) })}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         )}
       </Card>
@@ -428,7 +433,12 @@ function PriceEditor({
         />
       </Field>
       <label className="flex items-center gap-2 pb-2 text-sm" htmlFor={`${id}-on`}>
-        <Checkbox id={`${id}-on`} className="size-5" checked={on} onChange={(e) => setOn(e.target.checked)} />
+        <Checkbox
+          id={`${id}-on`}
+          className="size-5"
+          checked={on}
+          onCheckedChange={(checked) => setOn(checked === true)}
+        />
         {t('onSale')}
       </label>
       <Button type="submit" size="sm" disabled={act.busy}>
@@ -454,7 +464,7 @@ export function PlansPricing() {
           {data.plans.map((p) => (
             <li key={p.id} className="flex flex-col gap-2 py-3">
               <p className="text-sm">
-                <b>{p.name}</b> <span className="font-mono text-xs text-ink-soft">{p.code}</span> ·{' '}
+                <b>{p.name}</b> <span className="tabular-nums text-xs text-ink-soft">{p.code}</span> ·{' '}
                 {p.prices?.XAF != null ? (
                   f.money(p.prices.XAF, 'XAF')
                 ) : (
@@ -479,7 +489,7 @@ export function PlansPricing() {
             <li key={p.id} className="flex flex-col gap-2 py-3">
               <p className="text-sm">
                 <b>{t('packName', { credits: f.num(p.credits), kind: p.kind.toUpperCase() })}</b>{' '}
-                <span className="font-mono text-xs text-ink-soft">{p.code}</span>
+                <span className="tabular-nums text-xs text-ink-soft">{p.code}</span>
                 {p.sample ? (
                   <Badge tone="warn" className="ml-2">
                     {t('samplePrice')}
@@ -519,17 +529,17 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
   const [value, setValue] = useState('');
   const id = `cred-${c.key.replace(/[^a-z0-9]/gi, '-')}`;
   return (
-    <Tr>
-      <Td className="font-mono text-xs">{c.key}</Td>
-      <Td>
+    <TableRow>
+      <TableCell className="font-mono text-xs">{c.key}</TableCell>
+      <TableCell>
         <AdmBadge
           value={c.source}
           tone={c.source === 'missing' ? 'bad' : c.source === 'console' ? 'ok' : 'navy'}
         />
-        {c.last4 ? <span className="ml-2 font-mono text-xs text-ink-soft">…{c.last4}</span> : null}
+        {c.last4 ? <span className="ml-2 tabular-nums text-xs text-ink-soft">…{c.last4}</span> : null}
         {c.updatedAt ? <span className="block text-xs text-ink-soft">{fmt(c.updatedAt)}</span> : null}
-      </Td>
-      <Td>
+      </TableCell>
+      <TableCell>
         <form
           method="post"
           className="flex flex-wrap gap-2"
@@ -571,7 +581,7 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
               aria-label={`${t('clear')} ${c.key}`}
               disabled={act.busy}
               onClick={async () => {
-                if (!window.confirm(t('confirmClear', { key: c.key }))) return;
+                if (!(await confirmAction(t('confirmClear', { key: c.key })))) return;
                 if (
                   (await act.run(`/admin/credentials/${c.key}`, { method: 'DELETE' }, t('credCleared'))) !==
                   null
@@ -584,8 +594,8 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
           ) : null}
         </form>
         <ActionResult error={act.error} done={act.done} />
-      </Td>
-    </Tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -603,18 +613,18 @@ export function PlatformCredentials() {
         <Card key={p}>
           <CardTitle>{PLATFORM_LABEL[p] ?? p}</CardTitle>
           <Table className="mt-2">
-            <thead>
-              <tr>
-                <Th>{t('setting')}</Th>
-                <Th>{t('source')}</Th>
-                <Th>{t('setValue')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('setting')}</TableHead>
+                <TableHead>{t('source')}</TableHead>
+                <TableHead>{t('setValue')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((c) => (
                 <CredRow key={c.key} c={c} onChanged={() => void reload()} />
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </Card>
       ))}
@@ -654,34 +664,34 @@ export function FeatureFlags() {
           <Empty>{t('noFlags')}</Empty>
         ) : (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('flag')}</Th>
-                <Th>{t('appliesTo')}</Th>
-                <Th>{t('state')}</Th>
-                <Th>{t('rollout')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('flag')}</TableHead>
+                <TableHead>{t('appliesTo')}</TableHead>
+                <TableHead>{t('state')}</TableHead>
+                <TableHead>{t('rollout')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {flags.data.map((x) => (
-                <Tr key={x.id}>
-                  <Td>
+                <TableRow key={x.id}>
+                  <TableCell>
                     <span className="font-mono text-xs">{x.key}</span>
                     {x.description ? (
                       <span className="block text-xs text-ink-soft">{x.description}</span>
                     ) : null}
-                  </Td>
-                  <Td className="text-xs">
+                  </TableCell>
+                  <TableCell className="text-xs">
                     {x.tenantId ? (x.tenantName ?? x.tenantId.slice(0, 8)) : t('everyone')}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <Badge tone={x.enabled ? 'ok' : 'bad'}>{x.enabled ? t('on') : t('off')}</Badge>
-                  </Td>
-                  <Td className="tabular-nums">{x.tenantId ? '·' : `${x.rollout}%`}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="tabular-nums">{x.tenantId ? '·' : `${x.rollout}%`}</TableCell>
+                  <TableCell>
                     <div className="flex gap-1">
                       <Button
                         size="sm"
@@ -709,7 +719,7 @@ export function FeatureFlags() {
                         disabled={act.busy}
                         aria-label={`${t('delete')} ${x.key}`}
                         onClick={async () => {
-                          if (!window.confirm(t('confirmDeleteFlag', { key: x.key }))) return;
+                          if (!(await confirmAction(t('confirmDeleteFlag', { key: x.key })))) return;
                           if (
                             (await act.run(`/admin/flags/${x.id}`, { method: 'DELETE' }, t('deleted'))) !==
                             null
@@ -720,10 +730,10 @@ export function FeatureFlags() {
                         {t('delete')}
                       </Button>
                     </div>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         )}
         <ActionResult error={act.error} done={act.done} />
@@ -758,7 +768,7 @@ export function FeatureFlags() {
             />
           </Field>
           <Field label={t('appliesTo')} htmlFor="fl-tenant">
-            <Select
+            <SelectField
               id="fl-tenant"
               value={f.tenantId}
               onChange={(e) => setF({ ...f, tenantId: e.target.value })}
@@ -769,7 +779,7 @@ export function FeatureFlags() {
                   {x.name}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           {!f.tenantId ? (
             <Field label={t('rolloutPercent')} htmlFor="fl-roll" hint={t('rolloutHint')}>
@@ -788,7 +798,7 @@ export function FeatureFlags() {
               id="fl-on"
               className="size-5"
               checked={f.enabled}
-              onChange={(e) => setF({ ...f, enabled: e.target.checked })}
+              onCheckedChange={(checked) => setF({ ...f, enabled: checked === true })}
             />
             {t('enabled')}
           </label>
@@ -847,7 +857,7 @@ export function SystemHealth() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {data.checks.map((c) => (
           <Card key={c.id}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            <p className="text-sm font-medium text-ink-soft">
               {t.has(`chk.${c.id}` as never) ? t(`chk.${c.id}` as never) : c.id}
             </p>
             <p className="mt-1">
@@ -861,26 +871,28 @@ export function SystemHealth() {
       <Card>
         <CardTitle>{t('queues')}</CardTitle>
         <Table className="mt-2">
-          <thead>
-            <tr>
-              <Th>{t('queue')}</Th>
-              <Th>{t('waiting')}</Th>
-              <Th>{t('activeJobs')}</Th>
-              <Th>{t('delayed')}</Th>
-              <Th>{t('failedJobs')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('queue')}</TableHead>
+              <TableHead>{t('waiting')}</TableHead>
+              <TableHead>{t('activeJobs')}</TableHead>
+              <TableHead>{t('delayed')}</TableHead>
+              <TableHead>{t('failedJobs')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.queues.map((q) => (
-              <Tr key={q.name}>
-                <Td className="font-mono text-xs">{q.name}</Td>
-                <Td className="tabular-nums">{n(q.waiting)}</Td>
-                <Td className="tabular-nums">{n(q.active)}</Td>
-                <Td className="tabular-nums">{n(q.delayed)}</Td>
-                <Td className={`tabular-nums ${q.failed ? 'font-semibold text-bad' : ''}`}>{n(q.failed)}</Td>
-              </Tr>
+              <TableRow key={q.name}>
+                <TableCell className="tabular-nums text-xs">{q.name}</TableCell>
+                <TableCell className="tabular-nums">{n(q.waiting)}</TableCell>
+                <TableCell className="tabular-nums">{n(q.active)}</TableCell>
+                <TableCell className="tabular-nums">{n(q.delayed)}</TableCell>
+                <TableCell className={`tabular-nums ${q.failed ? 'font-semibold text-bad' : ''}`}>
+                  {n(q.failed)}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       </Card>
       <Card>
@@ -926,7 +938,7 @@ export function SupportTickets() {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t('status')} htmlFor="at-status">
-        <Select
+        <SelectField
           id="at-status"
           className="max-w-xs"
           value={status}
@@ -938,7 +950,7 @@ export function SupportTickets() {
               {t(`st.${s}` as never)}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </Field>
       {!list.data ? (
         <Loading />
@@ -946,22 +958,22 @@ export function SupportTickets() {
         <Empty>{t('noTickets')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>#</Th>
-              <Th>{t('subjectLine')}</Th>
-              <Th>{t('organisation')}</Th>
-              <Th>{t('priority')}</Th>
-              <Th>{t('status')}</Th>
-              <Th>{t('updated')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>#</TableHead>
+              <TableHead>{t('subjectLine')}</TableHead>
+              <TableHead>{t('organisation')}</TableHead>
+              <TableHead>{t('priority')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              <TableHead>{t('updated')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {list.data.map((x) => (
               <Fragment key={x.id}>
-                <Tr>
-                  <Td className="tabular-nums">{x.number}</Td>
-                  <Td>
+                <TableRow>
+                  <TableCell className="tabular-nums">{x.number}</TableCell>
+                  <TableCell>
                     <Button
                       variant="link"
                       className="h-auto whitespace-normal text-left"
@@ -973,13 +985,13 @@ export function SupportTickets() {
                     <span className="block text-xs text-ink-soft">
                       {t(`cat.${x.category}` as never)} · {t('messagesN', { n: x.messages })}
                     </span>
-                  </Td>
-                  <Td className="text-sm">{x.tenantName ?? '·'}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="text-sm">{x.tenantName ?? '·'}</TableCell>
+                  <TableCell>
                     <label className="sr-only" htmlFor={`pri-${x.id}`}>
                       {t('priority')} #{x.number}
                     </label>
-                    <Select
+                    <SelectField
                       id={`pri-${x.id}`}
                       value={x.priority}
                       disabled={act.busy}
@@ -999,27 +1011,27 @@ export function SupportTickets() {
                           {t(`pri.${p}` as never)}
                         </option>
                       ))}
-                    </Select>
-                  </Td>
-                  <Td>
+                    </SelectField>
+                  </TableCell>
+                  <TableCell>
                     <AdmBadge value={x.status} tone={statusTone(x.status)} />
-                  </Td>
-                  <Td className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</TableCell>
+                </TableRow>
                 {open === x.id ? (
-                  <tr>
-                    <td colSpan={6} className="bg-panel px-3 py-3">
+                  <TableRow>
+                    <TableCell colSpan={6} className="bg-panel px-3 py-3">
                       <TicketThread
                         path={`/admin/tickets/${x.id}`}
                         staff
                         onChanged={() => void list.reload()}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
               </Fragment>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
       <ActionResult error={act.error} done={act.done} />

@@ -43,7 +43,11 @@ export default async function ModuleScreen({ params }: P) {
   return (
     <div className="mx-auto max-w-[1280px]">
       {`${m.id}/${tab}` in BACK_FALLBACK && <BackButton screen={`${m.id}/${tab}`} />}
-      <h1 className={pageTabs ? 'text-2xl font-semibold text-navy' : 'mb-5 text-2xl font-semibold text-navy'}>
+      <h1
+        className={
+          pageTabs ? 'text-2xl font-semibold text-foreground' : 'mb-5 text-2xl font-semibold text-foreground'
+        }
+      >
         {t((isTab && !pageTabs ? `${m.id}.tabs.${tab}` : `${m.id}.name`) as never)}
       </h1>
       {pageTabs && <ModuleTabs module={m.id} tabs={m.tabs.map((x) => x.slug)} active={tab} />}

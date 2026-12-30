@@ -10,9 +10,11 @@ import { PLATFORM_LABEL, useLiveStatus } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import type { Campaign } from './campaigns';
@@ -74,22 +76,22 @@ function PostsTable({ posts, campaigns }: { posts: PostPerf[]; campaigns?: Map<s
   const f = useFmt();
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>{t('post')}</Th>
-          <Th>{t('channel')}</Th>
-          <Th>{t('published')}</Th>
-          {campaigns ? <Th>{t('campaign')}</Th> : null}
-          <Th className="text-right">{t('metric.views')}</Th>
-          <Th className="text-right">{t('metric.engagements')}</Th>
-          <Th className="text-right">{t('metric.clicks')}</Th>
-          <Th className="text-right">{t('engagementRate')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('post')}</TableHead>
+          <TableHead>{t('channel')}</TableHead>
+          <TableHead>{t('published')}</TableHead>
+          {campaigns ? <TableHead>{t('campaign')}</TableHead> : null}
+          <TableHead className="text-right">{t('metric.views')}</TableHead>
+          <TableHead className="text-right">{t('metric.engagements')}</TableHead>
+          <TableHead className="text-right">{t('metric.clicks')}</TableHead>
+          <TableHead className="text-right">{t('engagementRate')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {posts.map((p) => (
-          <Tr key={p.postVersionId}>
-            <Td className="max-w-xs">
+          <TableRow key={p.postVersionId}>
+            <TableCell className="max-w-xs">
               {p.url ? (
                 <a className="hover:underline" href={p.url} target="_blank" rel="noreferrer">
                   {p.title}
@@ -97,21 +99,23 @@ function PostsTable({ posts, campaigns }: { posts: PostPerf[]; campaigns?: Map<s
               ) : (
                 p.title
               )}
-            </Td>
-            <Td className="text-xs">
+            </TableCell>
+            <TableCell className="text-xs">
               {PLATFORM_LABEL[p.platform] ?? p.platform} · {p.channelName}
-            </Td>
-            <Td className="whitespace-nowrap font-mono text-xs">{f.day(p.publishedAt)}</Td>
+            </TableCell>
+            <TableCell className="whitespace-nowrap tabular-nums text-xs">{f.day(p.publishedAt)}</TableCell>
             {campaigns ? (
-              <Td className="text-xs">{p.campaignId ? (campaigns.get(p.campaignId) ?? '–') : '–'}</Td>
+              <TableCell className="text-xs">
+                {p.campaignId ? (campaigns.get(p.campaignId) ?? '–') : '–'}
+              </TableCell>
             ) : null}
-            <Td className="text-right font-mono">{f.num(p.views)}</Td>
-            <Td className="text-right font-mono">{f.num(p.engagements)}</Td>
-            <Td className="text-right font-mono">{f.num(p.clicks)}</Td>
-            <Td className="text-right font-mono">{f.pct(p.rate)}</Td>
-          </Tr>
+            <TableCell className="text-right tabular-nums">{f.num(p.views)}</TableCell>
+            <TableCell className="text-right tabular-nums">{f.num(p.engagements)}</TableCell>
+            <TableCell className="text-right tabular-nums">{f.num(p.clicks)}</TableCell>
+            <TableCell className="text-right tabular-nums">{f.pct(p.rate)}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }
@@ -120,7 +124,7 @@ function WindowNote({ w }: { w: Window }) {
   const t = useTranslations('eng');
   const f = useFmt();
   return (
-    <p className="font-mono text-xs text-ink-faint">
+    <p className="tabular-nums text-xs text-ink-faint">
       {t('window', { from: f.day(w.from), to: f.day(w.to), days: w.days })}
     </p>
   );
@@ -238,33 +242,33 @@ export function ByPlatform() {
             />
           </Card>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('channel')}</Th>
-                <Th className="text-right">{t('metric.views')}</Th>
-                <Th className="text-right">{t('metric.engagements')}</Th>
-                <Th className="text-right">{t('metric.clicks')}</Th>
-                <Th className="text-right">{t('followersGained')}</Th>
-                <Th className="text-right">{t('engagementRate')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('channel')}</TableHead>
+                <TableHead className="text-right">{t('metric.views')}</TableHead>
+                <TableHead className="text-right">{t('metric.engagements')}</TableHead>
+                <TableHead className="text-right">{t('metric.clicks')}</TableHead>
+                <TableHead className="text-right">{t('followersGained')}</TableHead>
+                <TableHead className="text-right">{t('engagementRate')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {d.channels.map((c) => (
-                <Tr key={c.id}>
-                  <Td>
+                <TableRow key={c.id}>
+                  <TableCell>
                     {c.name}{' '}
                     <span className="text-xs text-ink-soft">
                       · {PLATFORM_LABEL[c.platform] ?? c.platform}
                     </span>
-                  </Td>
-                  <Td className="text-right font-mono">{f.num(c.totals.views)}</Td>
-                  <Td className="text-right font-mono">{f.num(c.totals.engagements)}</Td>
-                  <Td className="text-right font-mono">{f.num(c.totals.clicks)}</Td>
-                  <Td className="text-right font-mono">{f.num(c.totals.followersGained)}</Td>
-                  <Td className="text-right font-mono">{f.pct(c.totals.engagementRate)}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(c.totals.views)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(c.totals.engagements)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(c.totals.clicks)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(c.totals.followersGained)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.pct(c.totals.engagementRate)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
           <p className="text-xs text-ink-faint">{t('metaViewsNote')}</p>
         </>
@@ -326,43 +330,47 @@ export function ByCampaign() {
             <Empty>{t('noCampaigns')}</Empty>
           ) : (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('campaign')}</Th>
-                  <Th className="text-right">{t('posts')}</Th>
-                  <Th className="text-right">{t('metric.views')}</Th>
-                  <Th className="text-right">{t('metric.engagements')}</Th>
-                  <Th className="text-right">{t('engagementRate')}</Th>
-                  <Th className="text-right">{t('spent')}</Th>
-                  <Th className="text-right">{t('costPerEngagement')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('campaign')}</TableHead>
+                  <TableHead className="text-right">{t('posts')}</TableHead>
+                  <TableHead className="text-right">{t('metric.views')}</TableHead>
+                  <TableHead className="text-right">{t('metric.engagements')}</TableHead>
+                  <TableHead className="text-right">{t('engagementRate')}</TableHead>
+                  <TableHead className="text-right">{t('spent')}</TableHead>
+                  <TableHead className="text-right">{t('costPerEngagement')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {d.campaigns.map((c) => (
-                  <Tr key={c.id}>
-                    <Td>
+                  <TableRow key={c.id}>
+                    <TableCell>
                       {c.name} <Badge className="ml-1">{t(`cstatus.${c.status}` as never)}</Badge>
-                    </Td>
-                    <Td className="text-right font-mono">{c.posts}</Td>
-                    <Td className="text-right font-mono">{f.num(c.views)}</Td>
-                    <Td className="text-right font-mono">{f.num(c.engagements)}</Td>
-                    <Td className="text-right font-mono">{f.pct(c.engagementRate)}</Td>
-                    <Td className="text-right font-mono text-xs">{f.money(c.spentMinor, c.currency)}</Td>
-                    <Td className="text-right font-mono text-xs">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{c.posts}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(c.views)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(c.engagements)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.pct(c.engagementRate)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-xs">
+                      {f.money(c.spentMinor, c.currency)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs">
                       {f.money(c.costPerEngagementMinor, c.currency)}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-                <Tr>
-                  <Td className="italic text-ink-soft">{t('notInCampaign')}</Td>
-                  <Td />
-                  <Td className="text-right font-mono">{f.num(d.unassigned.views)}</Td>
-                  <Td className="text-right font-mono">{f.num(d.unassigned.engagements)}</Td>
-                  <Td className="text-right font-mono">{f.pct(d.unassigned.engagementRate)}</Td>
-                  <Td />
-                  <Td />
-                </Tr>
-              </tbody>
+                <TableRow>
+                  <TableCell className="italic text-ink-soft">{t('notInCampaign')}</TableCell>
+                  <TableCell />
+                  <TableCell className="text-right tabular-nums">{f.num(d.unassigned.views)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(d.unassigned.engagements)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {f.pct(d.unassigned.engagementRate)}
+                  </TableCell>
+                  <TableCell />
+                  <TableCell />
+                </TableRow>
+              </TableBody>
             </Table>
           )}
         </>
@@ -389,7 +397,7 @@ export function PostPerformance() {
         <PeriodPicker preset={p.preset} onChange={p.setPreset} />
         <div className="flex items-center gap-2">
           <Label htmlFor="pp-platform">{t('platform')}</Label>
-          <Select
+          <SelectField
             id="pp-platform"
             className="h-9 w-auto"
             value={platform}
@@ -401,11 +409,11 @@ export function PostPerformance() {
                 {PLATFORM_LABEL[x]}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="pp-campaign">{t('campaign')}</Label>
-          <Select
+          <SelectField
             id="pp-campaign"
             className="h-9 w-auto"
             value={campaignId}
@@ -417,17 +425,22 @@ export function PostPerformance() {
                 {c.name}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="pp-sort">{t('sortBy')}</Label>
-          <Select id="pp-sort" className="h-9 w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <SelectField
+            id="pp-sort"
+            className="h-9 w-auto"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
             {['rate', 'views', 'engagements', 'clicks', 'recent'].map((s) => (
               <option key={s} value={s}>
                 {t(`sort.${s}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <Button
           size="sm"
@@ -485,7 +498,7 @@ export function Audience() {
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
               <CardTitle>{t('followersGainedPerDay')}</CardTitle>
-              <p className="text-2xl font-semibold text-navy">{f.num(d.followersGained)}</p>
+              <p className="text-2xl font-semibold text-foreground">{f.num(d.followersGained)}</p>
               <LineChart label={t('followersGained')} points={d.growth} />
             </Card>
             <Card>
@@ -585,7 +598,7 @@ export function Competitors({ me }: { me: Me }) {
             />
           </Field>
           <Field label={t('platform')} htmlFor="cp-platform">
-            <Select
+            <SelectField
               id="cp-platform"
               value={v.platform}
               onChange={(e) => setV({ ...v, platform: e.target.value })}
@@ -595,7 +608,7 @@ export function Competitors({ me }: { me: Me }) {
                   {PLATFORM_LABEL[x]}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('handle')} htmlFor="cp-handle">
             <Input
@@ -641,7 +654,7 @@ export function Competitors({ me }: { me: Me }) {
                     return (
                       <li key={l.platform} className="flex justify-between gap-2">
                         <span>{PLATFORM_LABEL[l.platform] ?? l.platform}</span>
-                        <span className="font-mono text-xs">
+                        <span className="tabular-nums text-xs">
                           {t('followersOn', { n: f.num(l.followers), date: f.day(l.date) })}
                           {growth !== null && first!.date !== l.date
                             ? ` · ${f.change(growth)} ${t('since', { date: f.day(first!.date) })}`
@@ -672,7 +685,7 @@ export function Competitors({ me }: { me: Me }) {
                       }
                     }}
                   >
-                    <Select
+                    <SelectField
                       aria-label={t('platform')}
                       className="h-8 w-32"
                       value={s.platform}
@@ -683,7 +696,7 @@ export function Competitors({ me }: { me: Me }) {
                           {PLATFORM_LABEL[x]}
                         </option>
                       ))}
-                    </Select>
+                    </SelectField>
                     <Input
                       aria-label={t('followers')}
                       placeholder={t('followers')}
@@ -860,13 +873,17 @@ export function ReportBuilder({ me }: { me: Me }) {
             />
           </Field>
           <Field label={t('period')} htmlFor="rb-period">
-            <Select id="rb-period" value={v.preset} onChange={(e) => setV({ ...v, preset: e.target.value })}>
+            <SelectField
+              id="rb-period"
+              value={v.preset}
+              onChange={(e) => setV({ ...v, preset: e.target.value })}
+            >
               {['last_7', 'last_28', 'last_month', 'custom'].map((x) => (
                 <option key={x} value={x}>
                   {t(`preset.${x}` as never)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           {v.preset === 'custom' ? (
             <div className="flex gap-2">
@@ -891,7 +908,7 @@ export function ReportBuilder({ me }: { me: Me }) {
             </div>
           ) : (
             <Field label={t('format')} htmlFor="rb-format">
-              <Select
+              <SelectField
                 id="rb-format"
                 value={v.format}
                 onChange={(e) => setV({ ...v, format: e.target.value })}
@@ -899,7 +916,7 @@ export function ReportBuilder({ me }: { me: Me }) {
                 <option value="pdf">PDF</option>
                 <option value="xlsx">Excel (.xlsx)</option>
                 <option value="csv">{t('csvZip')}</option>
-              </Select>
+              </SelectField>
             </Field>
           )}
           <fieldset className="md:col-span-3">
@@ -909,10 +926,10 @@ export function ReportBuilder({ me }: { me: Me }) {
                 <label key={s} className="flex items-center gap-1.5 text-sm">
                   <Checkbox
                     checked={v.sections.includes(s)}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setV({
                         ...v,
-                        sections: e.target.checked ? [...v.sections, s] : v.sections.filter((x) => x !== s),
+                        sections: checked === true ? [...v.sections, s] : v.sections.filter((x) => x !== s),
                       })
                     }
                   />
@@ -923,7 +940,7 @@ export function ReportBuilder({ me }: { me: Me }) {
           </fieldset>
           {v.preset === 'custom' ? (
             <Field label={t('format')} htmlFor="rb-format2">
-              <Select
+              <SelectField
                 id="rb-format2"
                 value={v.format}
                 onChange={(e) => setV({ ...v, format: e.target.value })}
@@ -931,11 +948,11 @@ export function ReportBuilder({ me }: { me: Me }) {
                 <option value="pdf">PDF</option>
                 <option value="xlsx">Excel (.xlsx)</option>
                 <option value="csv">{t('csvZip')}</option>
-              </Select>
+              </SelectField>
             </Field>
           ) : null}
           <Field label={t('campaign')} htmlFor="rb-campaign">
-            <Select
+            <SelectField
               id="rb-campaign"
               value={v.campaignId}
               onChange={(e) => setV({ ...v, campaignId: e.target.value })}
@@ -946,10 +963,10 @@ export function ReportBuilder({ me }: { me: Me }) {
                   {c.name}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('platform')} htmlFor="rb-platform">
-            <Select
+            <SelectField
               id="rb-platform"
               value={v.platform}
               onChange={(e) => setV({ ...v, platform: e.target.value })}
@@ -960,26 +977,34 @@ export function ReportBuilder({ me }: { me: Me }) {
                   {PLATFORM_LABEL[x]}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('reportLanguage')} htmlFor="rb-locale">
-            <Select id="rb-locale" value={v.locale} onChange={(e) => setV({ ...v, locale: e.target.value })}>
+            <SelectField
+              id="rb-locale"
+              value={v.locale}
+              onChange={(e) => setV({ ...v, locale: e.target.value })}
+            >
               <option value="en">English</option>
               <option value="fr">Français</option>
-            </Select>
+            </SelectField>
           </Field>
           {canSave ? (
             <>
               <Field label={t('schedule')} htmlFor="rb-freq">
-                <Select id="rb-freq" value={v.freq} onChange={(e) => setV({ ...v, freq: e.target.value })}>
+                <SelectField
+                  id="rb-freq"
+                  value={v.freq}
+                  onChange={(e) => setV({ ...v, freq: e.target.value })}
+                >
                   <option value="">{t('noSchedule')}</option>
                   <option value="weekly">{t('freq.weekly')}</option>
                   <option value="monthly">{t('freq.monthly')}</option>
-                </Select>
+                </SelectField>
               </Field>
               {v.freq === 'weekly' ? (
                 <Field label={t('weekday')} htmlFor="rb-wd">
-                  <Select
+                  <SelectField
                     id="rb-wd"
                     value={v.weekday}
                     onChange={(e) => setV({ ...v, weekday: e.target.value })}
@@ -991,7 +1016,7 @@ export function ReportBuilder({ me }: { me: Me }) {
                         )}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
               ) : v.freq === 'monthly' ? (
                 <Field label={t('monthDay')} htmlFor="rb-md">
@@ -1065,7 +1090,7 @@ export function ReportBuilder({ me }: { me: Me }) {
                           {t('recipientsN', { n: x.recipients.length })}
                         </>
                       ) : null}
-                      <span className="block font-mono text-[11px] text-ink-faint">
+                      <span className="block tabular-nums text-xs text-ink-faint">
                         {t('nextRun')}: {x.nextRunAt ? date(x.nextRunAt) : '–'}
                       </span>
                     </span>
@@ -1112,31 +1137,33 @@ export function ReportBuilder({ me }: { me: Me }) {
               <p className="mt-2 text-sm text-ink-soft">{t('noReportFiles')}</p>
             ) : (
               <Table className="mt-2">
-                <thead>
-                  <tr>
-                    <Th>{t('when')}</Th>
-                    <Th>{t('report')}</Th>
-                    <Th>{t('format')}</Th>
-                    <Th>{t('status')}</Th>
-                    <Th>{t('actions')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('when')}</TableHead>
+                    <TableHead>{t('report')}</TableHead>
+                    <TableHead>{t('format')}</TableHead>
+                    <TableHead>{t('status')}</TableHead>
+                    <TableHead>{t('actions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {r.data.runs.map((x) => (
-                    <Tr key={x.id}>
-                      <Td className="whitespace-nowrap font-mono text-xs">{date(x.createdAt)}</Td>
-                      <Td className="text-xs">
+                    <TableRow key={x.id}>
+                      <TableCell className="whitespace-nowrap tabular-nums text-xs">
+                        {date(x.createdAt)}
+                      </TableCell>
+                      <TableCell className="text-xs">
                         {x.reportId ? (names.get(x.reportId) ?? '–') : t('oneOff')}{' '}
                         {x.trigger === 'schedule' ? <Badge tone="info">{t('scheduled')}</Badge> : null}
-                      </Td>
-                      <Td>{x.format === 'csv' ? 'CSV (.zip)' : x.format.toUpperCase()}</Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>{x.format === 'csv' ? 'CSV (.zip)' : x.format.toUpperCase()}</TableCell>
+                      <TableCell>
                         <Badge tone={x.status === 'done' ? 'ok' : x.status === 'failed' ? 'bad' : 'info'}>
                           {t(`rstatus.${x.status}` as never)}
                         </Badge>
                         {x.error ? <p className="text-xs text-bad">{x.error}</p> : null}
-                      </Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>
                         {x.status === 'done' ? (
                           <Button
                             size="sm"
@@ -1147,10 +1174,10 @@ export function ReportBuilder({ me }: { me: Me }) {
                             {t('download')}
                           </Button>
                         ) : null}
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
           </Card>

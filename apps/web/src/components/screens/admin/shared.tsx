@@ -3,9 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'navy' | 'info';
 
@@ -48,11 +49,11 @@ export function SecretOnce({ label, secret, onDone }: { label: string; secret: s
         {label}
       </label>
       <div className="mt-1 flex flex-wrap gap-2">
-        <input
+        <Input
           id="secret-once"
           readOnly
           value={secret}
-          className="min-w-0 flex-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-ink"
+          className="h-8 flex-1 bg-card font-mono text-xs md:text-xs"
           onFocus={(e) => e.currentTarget.select()}
         />
         <Button
@@ -101,7 +102,9 @@ export function CheckGroup({
                 id={id}
                 className="size-5"
                 checked={value.includes(o)}
-                onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))}
+                onCheckedChange={(checked) =>
+                  onChange(checked === true ? [...value, o] : value.filter((x) => x !== o))
+                }
               />
               <span className="min-w-0 break-all font-mono text-xs">{labelOf ? labelOf(o) : o}</span>
             </label>

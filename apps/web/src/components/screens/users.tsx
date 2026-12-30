@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/input';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from './states';
 import { useResource } from './use-resource';
 
@@ -52,29 +53,29 @@ export function Users({ me }: { me: Me }) {
       {actionError ? <Alert tone="bad">{actionError}</Alert> : null}
       {notice ? <Alert tone="ok">{notice}</Alert> : null}
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('name')}</Th>
-            <Th>{t('email')}</Th>
-            <Th>{t('role')}</Th>
-            <Th>{t('scope')}</Th>
-            <Th>{t('twoFactor')}</Th>
-            <Th>{t('lastSignIn')}</Th>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('name')}</TableHead>
+            <TableHead>{t('email')}</TableHead>
+            <TableHead>{t('role')}</TableHead>
+            <TableHead>{t('scope')}</TableHead>
+            <TableHead>{t('twoFactor')}</TableHead>
+            <TableHead>{t('lastSignIn')}</TableHead>
             {manage ? (
-              <Th>
+              <TableHead>
                 <span className="sr-only">{t('actions')}</span>
-              </Th>
+              </TableHead>
             ) : null}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {data.map((m) => (
-            <Tr key={m.membershipId}>
-              <Td className="font-medium">{m.name}</Td>
-              <Td>{m.email}</Td>
-              <Td>
+            <TableRow key={m.membershipId}>
+              <TableCell className="font-medium">{m.name}</TableCell>
+              <TableCell>{m.email}</TableCell>
+              <TableCell>
                 {manage && m.userId !== me.id && options.includes(m.role as never) ? (
-                  <Select
+                  <SelectField
                     aria-label={t('roleFor', { name: m.name })}
                     className="h-8 w-auto"
                     value={m.role}
@@ -92,24 +93,24 @@ export function Users({ me }: { me: Me }) {
                         {tr(r)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 ) : (
                   tr(m.role as never)
                 )}
-              </Td>
-              <Td>{m.workspaceName ?? t('wholeOrganisation')}</Td>
-              <Td>
+              </TableCell>
+              <TableCell>{m.workspaceName ?? t('wholeOrganisation')}</TableCell>
+              <TableCell>
                 {m.mfaEnabled ? <Badge tone="ok">{t('on')}</Badge> : <Badge tone="warn">{t('off')}</Badge>}
-              </Td>
-              <Td className="whitespace-nowrap">{fmt(m.lastLoginAt)}</Td>
+              </TableCell>
+              <TableCell className="whitespace-nowrap">{fmt(m.lastLoginAt)}</TableCell>
               {manage ? (
-                <Td className="whitespace-nowrap">
+                <TableCell className="whitespace-nowrap">
                   {m.userId !== me.id && options.includes(m.role as never) ? (
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        if (window.confirm(t('confirmSignOut', { name: m.name })))
+                      onClick={async () => {
+                        if (await confirmAction(t('confirmSignOut', { name: m.name })))
                           void act(async () => {
                             await api(`/members/${m.membershipId}/sign-out`, { method: 'POST' });
                             setNotice(t('signedOut', { name: m.name }));
@@ -123,19 +124,19 @@ export function Users({ me }: { me: Me }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        if (window.confirm(t('confirmRemove', { name: m.name })))
+                      onClick={async () => {
+                        if (await confirmAction(t('confirmRemove', { name: m.name })))
                           void act(() => api(`/members/${m.membershipId}`, { method: 'DELETE' }));
                       }}
                     >
                       {t('remove')}
                     </Button>
                   ) : null}
-                </Td>
+                </TableCell>
               ) : null}
-            </Tr>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   );

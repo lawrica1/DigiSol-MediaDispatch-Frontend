@@ -1,5 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const KINDS = [
   'auth',
@@ -34,10 +35,14 @@ export function ErrorText({
     <div className="text-xs">
       <p className="text-bad">{t(`errorKind.${kind}`)}</p>
       {error.message ? (
-        <details className="mt-0.5 text-ink-faint">
-          <summary className="cursor-pointer">{t('technicalDetail')}</summary>
-          <p className="mt-0.5 break-all font-mono">{error.message}</p>
-        </details>
+        <Collapsible className="mt-0.5 text-ink-faint">
+          <CollapsibleTrigger className="cursor-pointer rounded-sm underline underline-offset-4">
+            {t('technicalDetail')}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-0.5 break-all font-mono">{error.message}</p>
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
     </div>
   );

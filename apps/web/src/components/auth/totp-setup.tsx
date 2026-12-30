@@ -6,8 +6,10 @@ import { api } from '@/lib/api';
 import type { NextStep } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { AUTH_FIELD } from './password-input';
 import { useSubmit } from './use-submit';
 
 /** Authenticator-app setup: QR + secret, confirm one code, then show the 10 recovery codes once. */
@@ -35,7 +37,7 @@ export function TotpSetup({ onDone }: { onDone: (next: NextStep) => void }) {
       <div className="flex flex-col gap-4">
         <Alert tone="warn">{t('recoveryCodesIntro')}</Alert>
         <ol
-          className="grid grid-cols-2 gap-2 rounded-md border border-line bg-panel p-3 font-mono text-sm"
+          className="grid grid-cols-2 gap-2 rounded-md border border-line bg-panel p-3 tabular-nums text-sm"
           aria-label={t('recoveryCodes')}
         >
           {codes.list.map((c) => (
@@ -58,7 +60,7 @@ export function TotpSetup({ onDone }: { onDone: (next: NextStep) => void }) {
         >
           {t('downloadCodes')}
         </Button>
-        <Button type="button" size="lg" onClick={() => onDone(codes.next)}>
+        <Button type="button" size="lg" className="h-11 w-full" onClick={() => onDone(codes.next)}>
           {t('savedCodesContinue')}
         </Button>
       </div>
@@ -118,10 +120,15 @@ export function TotpSetup({ onDone }: { onDone: (next: NextStep) => void }) {
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className="font-mono tracking-widest"
+            className={cn(AUTH_FIELD, 'font-mono tracking-widest')}
           />
         </Field>
-        <Button type="submit" size="lg" disabled={busy || code.length !== 6 || !setup}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-11 w-full"
+          disabled={busy || code.length !== 6 || !setup}
+        >
           {t('turnOn2fa')}
         </Button>
       </form>

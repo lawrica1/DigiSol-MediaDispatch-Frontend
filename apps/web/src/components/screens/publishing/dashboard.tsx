@@ -15,7 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { ErrorText } from './error-text';
 import { useResource } from '../use-resource';
@@ -99,7 +99,7 @@ export function Overview() {
                   ) : (
                     <p className="text-xs text-bad">{t('status.failed')}</p>
                   )}
-                  <p className="font-mono text-[11px] text-ink-faint">{date(f.updatedAt)}</p>
+                  <p className="tabular-nums text-xs text-ink-faint">{date(f.updatedAt)}</p>
                 </li>
               ))}
             </ul>
@@ -114,7 +114,7 @@ export function Overview() {
               {data.today.map((p) => (
                 <li key={p.postId} className="flex flex-col gap-1 py-2 text-sm">
                   <span>
-                    <span className="mr-2 font-mono text-xs text-ink-faint">{date(p.runAt)}</span>
+                    <span className="mr-2 tabular-nums text-xs text-ink-faint">{date(p.runAt)}</span>
                     <OpenPost id={p.postId}>{p.title}</OpenPost>
                   </span>
                   <Platforms list={p.platforms} />
@@ -140,30 +140,30 @@ export function TodaySchedule() {
   if (!data?.today.length) return <Empty>{t('nothingToday')}</Empty>;
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>{t('time')}</Th>
-          <Th>{t('post')}</Th>
-          <Th>{t('statusCol')}</Th>
-          <Th>{t('channels')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('time')}</TableHead>
+          <TableHead>{t('post')}</TableHead>
+          <TableHead>{t('statusCol')}</TableHead>
+          <TableHead>{t('channels')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {data.today.map((p) => (
-          <Tr key={p.postId}>
-            <Td className="font-mono text-xs">{date(p.runAt)}</Td>
-            <Td>
+          <TableRow key={p.postId}>
+            <TableCell className="tabular-nums text-xs">{date(p.runAt)}</TableCell>
+            <TableCell>
               <OpenPost id={p.postId}>{p.title}</OpenPost>
-            </Td>
-            <Td>
+            </TableCell>
+            <TableCell>
               <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
-            </Td>
-            <Td>
+            </TableCell>
+            <TableCell>
               <Platforms list={p.platforms} />
-            </Td>
-          </Tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }

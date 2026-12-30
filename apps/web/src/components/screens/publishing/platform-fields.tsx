@@ -5,7 +5,9 @@ import { PLATFORM_FIELDS, toForm, toSettings, type SettingField } from '@/lib/pl
 import { PLATFORM_LABEL, type Version } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
 import { Field } from '@/components/ui/label';
 import { Failed } from '../states';
 import { useResource } from '../use-resource';
@@ -54,7 +56,7 @@ export function PlatformFields({
             (o) => [o, t(`setOption.${o}` as never)] as const,
           );
     return (
-      <Select
+      <SelectField
         id={id}
         required={!!f.required}
         disabled={disabled || (f.key === 'topic' && lockTopic)}
@@ -67,7 +69,7 @@ export function PlatformFields({
             {label}
           </option>
         ))}
-      </Select>
+      </SelectField>
     );
   };
 
@@ -84,7 +86,7 @@ export function PlatformFields({
         });
       }}
     >
-      <b className="text-sm text-navy">{t('setTitle', { platform })}</b>
+      <b className="text-sm text-foreground">{t('setTitle', { platform })}</b>
       {lockTopic ? <Alert tone="info">{t('setTopicLocked')}</Alert> : null}
       {boards.error ? <Failed error={boards.error} /> : null}
       {fields
@@ -100,7 +102,7 @@ export function PlatformFields({
                 required={!!f.required}
                 disabled={disabled}
                 checked={form[f.key] === true}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, [f.key]: checked === true })}
               />
               <span>{label}</span>
             </label>

@@ -13,11 +13,14 @@ import { switchWorkspace } from '@/lib/cookies';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
+import { confirmAction } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { slugify } from '../workspaces';
@@ -156,42 +159,42 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
   if (!rows.length) return <Empty>{t('noWorkspaces')}</Empty>;
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>{t('workspace')}</Th>
-          <Th>{t('published30')}</Th>
-          <Th>{t('scheduledCol')}</Th>
-          <Th>{t('pendingApprovals')}</Th>
-          <Th>{t('openConversations')}</Th>
-          <Th>{t('hoursMonth')}</Th>
-          <Th>{t('spendMonth')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('workspace')}</TableHead>
+          <TableHead>{t('published30')}</TableHead>
+          <TableHead>{t('scheduledCol')}</TableHead>
+          <TableHead>{t('pendingApprovals')}</TableHead>
+          <TableHead>{t('openConversations')}</TableHead>
+          <TableHead>{t('hoursMonth')}</TableHead>
+          <TableHead>{t('spendMonth')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {rows.map((w) => (
-          <Tr key={w.id}>
-            <Td>
+          <TableRow key={w.id}>
+            <TableCell>
               <span className="font-medium">{w.name}</span> <TypeBadge type={w.type} />
               <p className="text-xs text-ink-soft">
                 {w.type === 'client'
                   ? (w.clientName ?? '–')
                   : [w.division, w.costCentre].filter(Boolean).join(' · ') || '–'}
               </p>
-            </Td>
-            <Td className="font-mono">{f.num(w.published30d)}</Td>
-            <Td className="font-mono">{f.num(w.scheduled)}</Td>
-            <Td className="font-mono">{f.num(w.pendingApprovals)}</Td>
-            <Td className="font-mono">{f.num(w.openConversations)}</Td>
-            <Td className="font-mono">
+            </TableCell>
+            <TableCell className="tabular-nums">{f.num(w.published30d)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.scheduled)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.pendingApprovals)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.openConversations)}</TableCell>
+            <TableCell className="tabular-nums">
               {f.num(w.hoursThisMonth, 1)}
               {w.contract ? (
                 <span className="text-ink-soft"> / {f.num(w.contract.hoursIncluded)}</span>
               ) : null}
-            </Td>
-            <Td className="font-mono text-xs">{money(w.spendThisMonth)}</Td>
-          </Tr>
+            </TableCell>
+            <TableCell className="tabular-nums text-xs">{money(w.spendThisMonth)}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }
@@ -429,20 +432,20 @@ export function ClientAccounts({ me }: { me: Me }) {
               {w.contract ? (
                 <>
                   <dt className="text-ink-soft">{t('retainer')}</dt>
-                  <dd className="font-mono">{f.money(w.contract.retainerMinor, w.contract.currency)}</dd>
+                  <dd className="tabular-nums">{f.money(w.contract.retainerMinor, w.contract.currency)}</dd>
                 </>
               ) : null}
               <dt className="text-ink-soft">{t('hoursMonth')}</dt>
-              <dd className="font-mono">
+              <dd className="tabular-nums">
                 {f.num(w.hoursThisMonth, 1)}
                 {w.contract ? ` / ${f.num(w.contract.hoursIncluded)}` : ''}
               </dd>
               <dt className="text-ink-soft">{t('spendMonth')}</dt>
-              <dd className="font-mono text-xs">{money(w.spendThisMonth)}</dd>
+              <dd className="tabular-nums text-xs">{money(w.spendThisMonth)}</dd>
               <dt className="text-ink-soft">{t('published30')}</dt>
-              <dd className="font-mono">{f.num(w.published30d)}</dd>
+              <dd className="tabular-nums">{f.num(w.published30d)}</dd>
               <dt className="text-ink-soft">{t('pendingApprovals')}</dt>
-              <dd className="font-mono">{f.num(w.pendingApprovals)}</dd>
+              <dd className="tabular-nums">{f.num(w.pendingApprovals)}</dd>
             </dl>
             <div className="mt-3 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => open(w.id)}>
@@ -570,7 +573,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                 {tp('back')}
               </Button>
               <Field label={t('clientWorkspace')} htmlFor="k-ws">
-                <Select
+                <SelectField
                   id="k-ws"
                   required
                   value={form.workspaceId}
@@ -582,7 +585,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                       {clientLabel(w.clientName, w.name)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('name')} htmlFor="k-name">
                 <Input
@@ -618,7 +621,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                     value={form.retainer}
                     onChange={(e) => setForm({ ...form, retainer: e.target.value })}
                   />
-                  <Select
+                  <SelectField
                     aria-label={t('currency')}
                     className="w-24"
                     value={form.currency}
@@ -627,11 +630,11 @@ export function ContractsBilling({ me }: { me: Me }) {
                     {CURRENCIES.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </div>
               </Field>
               <Field label={t('cycleLabel')} htmlFor="k-cycle">
-                <Select
+                <SelectField
                   id="k-cycle"
                   value={form.cycle}
                   onChange={(e) => setForm({ ...form, cycle: e.target.value as Contract['cycle'] })}
@@ -641,7 +644,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                       {t(`cycle.${c}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('hoursIncluded')} htmlFor="k-hours">
                 <Input
@@ -653,7 +656,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                 />
               </Field>
               <Field label={t('status')} htmlFor="k-status">
-                <Select
+                <SelectField
                   id="k-status"
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as Contract['status'] })}
@@ -663,7 +666,7 @@ export function ContractsBilling({ me }: { me: Me }) {
                       {t(`kstatus.${s}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('notes')} htmlFor="k-notes" hint={t('optional')}>
                 <Input
@@ -695,36 +698,36 @@ export function ContractsBilling({ me }: { me: Me }) {
           {res.data && !res.data.length ? <Empty>{t('noContracts')}</Empty> : null}
           {res.data?.length ? (
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('contract')}</Th>
-                  <Th>{t('dates')}</Th>
-                  <Th>{t('retainer')}</Th>
-                  <Th>{t('hoursUsed')}</Th>
-                  <Th>{t('status')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('contract')}</TableHead>
+                  <TableHead>{t('dates')}</TableHead>
+                  <TableHead>{t('retainer')}</TableHead>
+                  <TableHead>{t('hoursUsed')}</TableHead>
+                  <TableHead>{t('status')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.map((c) => (
-                  <Tr key={c.id}>
-                    <Td>
+                  <TableRow key={c.id}>
+                    <TableCell>
                       <span className="font-medium">{c.name}</span>
                       <p className="text-xs text-ink-soft">{clientLabel(c.clientName, c.workspaceName)}</p>
                       {c.notes ? (
                         <p className="text-xs text-ink-soft [overflow-wrap:anywhere]">{c.notes}</p>
                       ) : null}
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
                       {f.day(c.startDate)} – {c.endDate ? f.day(c.endDate) : t('open')}
-                    </Td>
-                    <Td className="font-mono">
+                    </TableCell>
+                    <TableCell className="tabular-nums">
                       {f.money(c.retainerMinor, c.currency)}
                       <p className="text-xs text-ink-soft">{t(`cycle.${c.cycle}` as never)}</p>
-                    </Td>
-                    <Td className="font-mono">
+                    </TableCell>
+                    <TableCell className="tabular-nums">
                       {f.num(c.hoursUsedThisMonth, 1)} / {f.num(c.hoursIncluded)}
                       {c.overHours ? (
                         <p>
@@ -733,20 +736,20 @@ export function ContractsBilling({ me }: { me: Me }) {
                           </Badge>
                         </p>
                       ) : null}
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <Badge tone={c.status === 'active' ? 'ok' : c.status === 'ended' ? 'navy' : 'warn'}>
                         {t(`kstatus.${c.status}` as never)}
                       </Badge>
-                    </Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Button size="sm" variant="ghost" onClick={() => edit(c)}>
                         {t('edit')}
                       </Button>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : null}
         </Card>
@@ -839,7 +842,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
     }
   };
   const delTime = async (x: TimeRow) => {
-    if (!window.confirm(t('confirmDeleteTime', { activity: x.activity, date: f.day(x.date) }))) return;
+    if (!(await confirmAction(t('confirmDeleteTime', { activity: x.activity, date: f.day(x.date) })))) return;
     if ((await act.run(`/clients/time/${x.id}`, { method: 'DELETE' }, t('deleted'))) !== null) res.reload();
   };
   const negative = toMinor(sf.amount || '0', sf.currency) < 0;
@@ -856,7 +859,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
             onChange={(e) => e.target.value && setMonth(e.target.value)}
           />
           <Label htmlFor="ts-ws">{t('workspace')}</Label>
-          <Select
+          <SelectField
             id="ts-ws"
             className="h-9 w-auto max-w-full"
             value={filter}
@@ -868,7 +871,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                 {w.name}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <ActionResult error={act.error} done={act.done} />
         {form === null ? (
@@ -898,7 +901,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                 {tp('back')}
               </Button>
               <Field label={t('workspace')} htmlFor="t-ws">
-                <Select
+                <SelectField
                   id="t-ws"
                   required
                   value={tf.workspaceId}
@@ -910,7 +913,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                       {w.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('date')} htmlFor="t-date">
@@ -946,7 +949,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                 <Checkbox
                   checked={tf.billable && !internal}
                   disabled={internal}
-                  onChange={(e) => setTf({ ...tf, billable: e.target.checked })}
+                  onCheckedChange={(checked) => setTf({ ...tf, billable: checked === true })}
                 />
                 {t('billable')}
               </label>
@@ -973,7 +976,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                 {tp('back')}
               </Button>
               <Field label={t('workspace')} htmlFor="s-ws">
-                <Select
+                <SelectField
                   id="s-ws"
                   required
                   value={sf.workspaceId}
@@ -985,7 +988,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                       {w.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('date')} htmlFor="s-date">
@@ -999,7 +1002,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                   />
                 </Field>
                 <Field label={t('platform')} htmlFor="s-platform">
-                  <Select
+                  <SelectField
                     id="s-platform"
                     value={sf.platform}
                     onChange={(e) => setSf({ ...sf, platform: e.target.value })}
@@ -1009,7 +1012,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                         {PLATFORM_LABEL[p] ?? p}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
               </div>
               <Field label={t('amount')} htmlFor="s-amount" hint={t('correctionHint')}>
@@ -1021,7 +1024,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                     value={sf.amount}
                     onChange={(e) => setSf({ ...sf, amount: e.target.value })}
                   />
-                  <Select
+                  <SelectField
                     aria-label={t('currency')}
                     className="w-24"
                     value={sf.currency}
@@ -1030,7 +1033,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                     {CURRENCIES.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </div>
               </Field>
               <Field label={t('note')} htmlFor="s-note" hint={negative ? t('noteRequired') : t('optional')}>
@@ -1060,26 +1063,26 @@ export function TimeAdSpend({ me }: { me: Me }) {
               <Empty>{t('nothingThisMonth')}</Empty>
             ) : (
               <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('hours')}</Th>
-                    <Th>{t('billableHours')}</Th>
-                    <Th>{t('adSpend')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('hours')}</TableHead>
+                    <TableHead>{t('billableHours')}</TableHead>
+                    <TableHead>{t('adSpend')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {res.data.byWorkspace.map((w) => (
-                    <Tr key={w.id}>
-                      <Td>
+                    <TableRow key={w.id}>
+                      <TableCell>
                         {w.name} <TypeBadge type={w.type} />
-                      </Td>
-                      <Td className="font-mono">{f.num(hours(w.minutes), 1)}</Td>
-                      <Td className="font-mono">{f.num(hours(w.billableMinutes), 1)}</Td>
-                      <Td className="font-mono text-xs">{money(w.spend)}</Td>
-                    </Tr>
+                      </TableCell>
+                      <TableCell className="tabular-nums">{f.num(hours(w.minutes), 1)}</TableCell>
+                      <TableCell className="tabular-nums">{f.num(hours(w.billableMinutes), 1)}</TableCell>
+                      <TableCell className="tabular-nums text-xs">{money(w.spend)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
           </Card>
@@ -1088,38 +1091,38 @@ export function TimeAdSpend({ me }: { me: Me }) {
           <Card>
             <CardTitle>{t('timeEntries')}</CardTitle>
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('date')}</Th>
-                  <Th>{t('workspace')}</Th>
-                  <Th>{t('person')}</Th>
-                  <Th>{t('activity')}</Th>
-                  <Th>{t('hours')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>{t('workspace')}</TableHead>
+                  <TableHead>{t('person')}</TableHead>
+                  <TableHead>{t('activity')}</TableHead>
+                  <TableHead>{t('hours')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.time.map((x) => (
-                  <Tr key={x.id}>
-                    <Td className="whitespace-nowrap text-xs">{f.day(x.date)}</Td>
-                    <Td>{x.workspaceName}</Td>
-                    <Td>{x.userName}</Td>
-                    <Td>
+                  <TableRow key={x.id}>
+                    <TableCell className="whitespace-nowrap text-xs">{f.day(x.date)}</TableCell>
+                    <TableCell>{x.workspaceName}</TableCell>
+                    <TableCell>{x.userName}</TableCell>
+                    <TableCell>
                       {x.activity} {!x.billable ? <Badge tone="navy">{t('nonBillable')}</Badge> : null}
-                    </Td>
-                    <Td className="font-mono">{f.num(hours(x.minutes), 1)}</Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="tabular-nums">{f.num(hours(x.minutes), 1)}</TableCell>
+                    <TableCell className="text-right">
                       {x.mine ? (
                         <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => void delTime(x)}>
                           {t('delete')}
                         </Button>
                       ) : null}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
         ) : null}
@@ -1127,31 +1130,33 @@ export function TimeAdSpend({ me }: { me: Me }) {
           <Card>
             <CardTitle>{t('spendEntries')}</CardTitle>
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('date')}</Th>
-                  <Th>{t('workspace')}</Th>
-                  <Th>{t('platform')}</Th>
-                  <Th>{t('amount')}</Th>
-                  <Th>{t('source')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>{t('workspace')}</TableHead>
+                  <TableHead>{t('platform')}</TableHead>
+                  <TableHead>{t('amount')}</TableHead>
+                  <TableHead>{t('source')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.spend.map((x) => (
-                  <Tr key={x.id}>
-                    <Td className="whitespace-nowrap text-xs">{f.day(x.date)}</Td>
-                    <Td>{x.workspaceName}</Td>
-                    <Td>{PLATFORM_LABEL[x.platform as keyof typeof PLATFORM_LABEL] ?? x.platform}</Td>
-                    <Td className={`font-mono ${x.amountMinor < 0 ? 'text-bad' : ''}`}>
+                  <TableRow key={x.id}>
+                    <TableCell className="whitespace-nowrap text-xs">{f.day(x.date)}</TableCell>
+                    <TableCell>{x.workspaceName}</TableCell>
+                    <TableCell>
+                      {PLATFORM_LABEL[x.platform as keyof typeof PLATFORM_LABEL] ?? x.platform}
+                    </TableCell>
+                    <TableCell className={`tabular-nums ${x.amountMinor < 0 ? 'text-bad' : ''}`}>
                       {f.money(x.amountMinor, x.currency)}
                       {x.note ? <p className="font-sans text-xs text-ink-soft">{x.note}</p> : null}
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       {t.has(`ssource.${x.source}` as never) ? t(`ssource.${x.source}` as never) : x.source}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
         ) : null}
@@ -1266,7 +1271,7 @@ export function ClientReports({ me }: { me: Me }) {
                   {tp('back')}
                 </Button>
                 <Field label={t('clientWorkspace')} htmlFor="cr-ws">
-                  <Select
+                  <SelectField
                     id="cr-ws"
                     required
                     value={form.workspaceId}
@@ -1278,10 +1283,10 @@ export function ClientReports({ me }: { me: Me }) {
                         {clientLabel(w.clientName, w.name)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
                 <Field label={t('period')} htmlFor="cr-period">
-                  <Select
+                  <SelectField
                     id="cr-period"
                     value={form.preset}
                     onChange={(e) => setForm({ ...form, preset: e.target.value })}
@@ -1291,10 +1296,10 @@ export function ClientReports({ me }: { me: Me }) {
                         {t(`preset.${x}` as never)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
                 <Field label={t('format')} htmlFor="cr-format">
-                  <Select
+                  <SelectField
                     id="cr-format"
                     value={form.format}
                     onChange={(e) => setForm({ ...form, format: e.target.value })}
@@ -1302,7 +1307,7 @@ export function ClientReports({ me }: { me: Me }) {
                     <option value="pdf">PDF</option>
                     <option value="xlsx">Excel (.xlsx)</option>
                     <option value="csv">{t('csvZip')}</option>
-                  </Select>
+                  </SelectField>
                 </Field>
                 <div className="flex flex-wrap gap-2 md:col-span-3">
                   <Button type="submit" disabled={act.busy}>
@@ -1334,29 +1339,29 @@ export function ClientReports({ me }: { me: Me }) {
               <Empty>{t('noClientReports')}</Empty>
             ) : (
               <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('report')}</Th>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('format')}</Th>
-                    <Th>{t('recipients')}</Th>
-                    <Th>{t('nextRun')}</Th>
-                    <Th>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('report')}</TableHead>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('format')}</TableHead>
+                    <TableHead>{t('recipients')}</TableHead>
+                    <TableHead>{t('nextRun')}</TableHead>
+                    <TableHead>
                       <span className="sr-only">{t('actions')}</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {res.data.reports.map((r) => (
-                    <Tr key={r.id}>
-                      <Td className="font-medium">{r.name}</Td>
-                      <Td>{r.workspaceName}</Td>
-                      <Td className="uppercase">{r.format}</Td>
-                      <Td className="font-mono">{f.num(r.recipients)}</Td>
-                      <Td className="whitespace-nowrap text-xs">
+                    <TableRow key={r.id}>
+                      <TableCell className="font-medium">{r.name}</TableCell>
+                      <TableCell>{r.workspaceName}</TableCell>
+                      <TableCell className="uppercase">{r.format}</TableCell>
+                      <TableCell className="tabular-nums">{f.num(r.recipients)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
                         {r.scheduleCron ? stamp(r.nextRunAt) : t('onDemand')}
-                      </Td>
-                      <Td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <Button
                           size="sm"
                           variant="outline"
@@ -1368,10 +1373,10 @@ export function ClientReports({ me }: { me: Me }) {
                         <Button size="sm" variant="ghost" onClick={() => open(r.workspaceId)}>
                           {t('openWorkspace')}
                         </Button>
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
           </Card>
@@ -1381,31 +1386,33 @@ export function ClientReports({ me }: { me: Me }) {
               <Empty>{t('noRuns')}</Empty>
             ) : (
               <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('when')}</Th>
-                    <Th>{t('report')}</Th>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('format')}</Th>
-                    <Th>{t('status')}</Th>
-                    <Th>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('when')}</TableHead>
+                    <TableHead>{t('report')}</TableHead>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('format')}</TableHead>
+                    <TableHead>{t('status')}</TableHead>
+                    <TableHead>
                       <span className="sr-only">{t('actions')}</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {res.data.runs.map((r) => (
-                    <Tr key={r.id}>
-                      <Td className="whitespace-nowrap text-xs">{stamp(r.finishedAt ?? r.createdAt)}</Td>
-                      <Td>{r.reportId ? (names.get(r.reportId) ?? '–') : t('oneOff')}</Td>
-                      <Td>{r.workspaceName}</Td>
-                      <Td className="uppercase">{r.format}</Td>
-                      <Td>
+                    <TableRow key={r.id}>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {stamp(r.finishedAt ?? r.createdAt)}
+                      </TableCell>
+                      <TableCell>{r.reportId ? (names.get(r.reportId) ?? '–') : t('oneOff')}</TableCell>
+                      <TableCell>{r.workspaceName}</TableCell>
+                      <TableCell className="uppercase">{r.format}</TableCell>
+                      <TableCell>
                         <Badge tone={r.status === 'done' ? 'ok' : r.status === 'failed' ? 'bad' : 'navy'}>
                           {t(`rstatus.${r.status}` as never)}
                         </Badge>
-                      </Td>
-                      <Td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {r.status === 'done' ? (
                           <Button
                             size="sm"
@@ -1416,10 +1423,10 @@ export function ClientReports({ me }: { me: Me }) {
                             {t('download')}
                           </Button>
                         ) : null}
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
             <p className="mt-2 text-xs text-ink-faint">{t('clientFilesNote')}</p>

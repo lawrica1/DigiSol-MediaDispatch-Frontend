@@ -10,6 +10,7 @@ import {
   TrendingUp,
   ListTodo,
   FileSearch,
+  ChevronDown,
   CircleX,
   TriangleAlert,
   Sparkles,
@@ -21,12 +22,16 @@ import type { Me } from '@/lib/types';
 import { api, type ApiError } from '@/lib/api';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, LineChart, PLATFORMS, useAction, useFmt, useSelected } from '../engage/shared';
@@ -103,7 +108,7 @@ function SitePicker({
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor="seo-site">{t('website')}</Label>
-      <Select
+      <SelectField
         id="seo-site"
         className="h-9 w-auto"
         value={site?.id ?? ''}
@@ -114,7 +119,7 @@ function SitePicker({
             {s.url}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </div>
   );
 }
@@ -178,10 +183,10 @@ function AddSite({ onAdded }: { onAdded: (id: string) => void }) {
           <Input id="ns-comp" value={competitors} onChange={(e) => setCompetitors(e.target.value)} />
         </Field>
         <Field label={t('language')} htmlFor="ns-lang">
-          <Select id="ns-lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <SelectField id="ns-lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="fr">Français</option>
             <option value="en">English</option>
-          </Select>
+          </SelectField>
         </Field>
         <div className="md:col-span-4">
           <Button type="submit" disabled={act.busy}>
@@ -305,24 +310,26 @@ export function SeoOverview({ me }: { me: Me }) {
             <CardTitle>{t('biggestMoves')}</CardTitle>
             {o.movers.length ? (
               <Table>
-                <thead>
-                  <Tr>
-                    <Th>{t('keyword')}</Th>
-                    <Th className="text-right">{t('position')}</Th>
-                    <Th className="text-right">{t('change')}</Th>
-                  </Tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('keyword')}</TableHead>
+                    <TableHead className="text-right">{t('position')}</TableHead>
+                    <TableHead className="text-right">{t('change')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {o.movers.map((m) => (
-                    <Tr key={m.keyword}>
-                      <Td>{m.keyword}</Td>
-                      <Td className="text-right font-mono">{m.position ?? '–'}</Td>
-                      <Td className={`text-right font-mono ${m.change! > 0 ? 'text-ok' : 'text-bad'}`}>
+                    <TableRow key={m.keyword}>
+                      <TableCell>{m.keyword}</TableCell>
+                      <TableCell className="text-right tabular-nums">{m.position ?? '–'}</TableCell>
+                      <TableCell
+                        className={`text-right tabular-nums ${m.change! > 0 ? 'text-ok' : 'text-bad'}`}
+                      >
                         {m.change! > 0 ? `▲ ${m.change}` : `▼ ${Math.abs(m.change!)}`}
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             ) : (
               <Empty>{t('noMoves')}</Empty>
@@ -405,23 +412,31 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
             <ul className="mt-2 flex flex-col gap-2">
               {d.groups.map((g) => (
                 <li key={g.code}>
-                  <details className="rounded-md border border-line p-2 text-sm">
-                    <summary className="flex cursor-pointer items-center gap-2">
+                  <Collapsible className="rounded-md border p-2 text-sm">
+                    <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 rounded-sm text-left">
                       <Badge tone={sevTone(g.severity)}>{t(`sev.${g.severity}` as never)}</Badge>
                       <span className="flex-1">
                         {t.has(`issue.${g.code}` as never) ? t(`issue.${g.code}` as never) : g.code}
                       </span>
-                      <span className="font-mono text-xs text-ink-soft">{t('pagesN', { n: g.count })}</span>
-                    </summary>
-                    <ul className="mt-2 flex flex-col gap-1 pl-2 text-xs">
-                      {g.items.map((i, n) => (
-                        <li key={n} className="[overflow-wrap:anywhere]">
-                          <span className="font-mono">{i.url}</span>
-                          {i.detail ? <span className="text-ink-soft"> · {i.detail}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+                      <span className="tabular-nums text-xs text-ink-soft">
+                        {t('pagesN', { n: g.count })}
+                      </span>
+                      <ChevronDown
+                        aria-hidden
+                        className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+                      />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <ul className="mt-2 flex flex-col gap-1 pl-2 text-xs">
+                        {g.items.map((i, n) => (
+                          <li key={n} className="[overflow-wrap:anywhere]">
+                            <span className="font-mono">{i.url}</span>
+                            {i.detail ? <span className="text-ink-soft"> · {i.detail}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
                 </li>
               ))}
             </ul>
@@ -434,22 +449,22 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {list.data.map((c) => (
               <li key={c.id}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   disabled={c.status !== 'done'}
                   onClick={() => setCrawlId(c.id)}
                   aria-current={c.id === shownId ? 'true' : undefined}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-panel disabled:cursor-default`}
+                  className="h-auto w-full justify-between px-2 py-1 text-left font-normal aria-[current=true]:bg-accent"
                 >
                   <span>{f.day(c.finishedAt ?? c.createdAt)}</span>
                   <span className="flex items-center gap-2">
-                    {c.score !== null ? <span className="font-mono text-xs">{c.score}</span> : null}
+                    {c.score !== null ? <span className="tabular-nums text-xs">{c.score}</span> : null}
                     <StatusBadge
                       status={`crawl_${c.status}`}
                       tone={c.status === 'done' ? 'ok' : c.status === 'failed' ? 'bad' : 'warn'}
                     />
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -519,14 +534,14 @@ function ResearchBody({ site, me }: { site: Site; me: Me }) {
               />
             </Field>
             <Field label={t('language')} htmlFor="kr-lang">
-              <Select
+              <SelectField
                 id="kr-lang"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as 'fr' | 'en')}
               >
                 <option value="fr">Français</option>
                 <option value="en">English</option>
-              </Select>
+              </SelectField>
             </Field>
             <div>
               <Button type="submit" disabled={act.busy}>
@@ -546,50 +561,50 @@ function ResearchBody({ site, me }: { site: Site; me: Me }) {
           <Loading />
         ) : kws.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('keyword')}</Th>
-                <Th className="text-right">{t('monthlySearches')}</Th>
-                <Th>{t('competition')}</Th>
-                <Th className="text-right">{t('cpc')}</Th>
-                <Th>{t('trend')}</Th>
-                <Th>{t('tracked')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('keyword')}</TableHead>
+                <TableHead className="text-right">{t('monthlySearches')}</TableHead>
+                <TableHead>{t('competition')}</TableHead>
+                <TableHead className="text-right">{t('cpc')}</TableHead>
+                <TableHead>{t('trend')}</TableHead>
+                <TableHead>{t('tracked')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {kws.data.map((k) => (
-                <Tr key={k.id}>
-                  <Td>
+                <TableRow key={k.id}>
+                  <TableCell>
                     {k.keyword}{' '}
                     {k.source === 'sandbox' ? (
                       <span className="text-xs text-ink-faint">({t('sample')})</span>
                     ) : null}
-                  </Td>
-                  <Td className="text-right font-mono">{f.num(k.volume)}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(k.volume)}</TableCell>
+                  <TableCell>
                     {k.competition
                       ? t.has(`comp.${k.competition.toLowerCase()}` as never)
                         ? t(`comp.${k.competition.toLowerCase()}` as never)
                         : k.competition
                       : '–'}
-                  </Td>
-                  <Td className="text-right font-mono">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {k.cpcUsd === null ? '–' : `$${k.cpcUsd.toFixed(2)}`}
-                  </Td>
-                  <Td className="font-mono text-xs">{trendText(k.trend)}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="tabular-nums text-xs">{trendText(k.trend)}</TableCell>
+                  <TableCell>
                     <label className="flex items-center gap-2 text-sm">
                       <Checkbox
                         checked={k.tracked}
                         disabled={!manage || act.busy}
-                        onChange={() => void track(k)}
+                        onCheckedChange={() => void track(k)}
                         aria-label={t('trackNamed', { k: k.keyword })}
                       />
                     </label>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noKeywords')}</Empty>
@@ -650,7 +665,7 @@ export function SocialSearchOptimizer() {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('platform')} htmlFor="ss-platform">
-              <Select
+              <SelectField
                 id="ss-platform"
                 value={form.platform}
                 onChange={(e) => setForm({ ...form, platform: e.target.value })}
@@ -660,7 +675,7 @@ export function SocialSearchOptimizer() {
                     {PLATFORM_LABEL[p] ?? p}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('targetKeyword')} htmlFor="ss-kw">
               <Input
@@ -700,7 +715,7 @@ export function SocialSearchOptimizer() {
         <CardTitle>{t('findability')}</CardTitle>
         {r ? (
           <div className="mt-2 flex flex-col gap-3">
-            <p className="text-3xl font-semibold text-navy">
+            <p className="text-3xl font-semibold text-foreground">
               {r.score}
               <span className="text-base text-ink-soft">/100</span>
             </p>
@@ -760,13 +775,18 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor="rk-days">{t('period')}</Label>
-        <Select id="rk-days" className="h-9 w-auto" value={days} onChange={(e) => setDays(e.target.value)}>
+        <SelectField
+          id="rk-days"
+          className="h-9 w-auto"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+        >
           {['7', '30', '90'].map((d) => (
             <option key={d} value={d}>
               {t('lastDays', { n: d })}
             </option>
           ))}
-        </Select>
+        </SelectField>
         {can(me.roles, 'seo:manage') ? (
           <Button
             variant="outline"
@@ -786,29 +806,29 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
           <CardTitle>{t('trackedKeywords')}</CardTitle>
           {res.data.keywords.length ? (
             <Table>
-              <thead>
-                <Tr>
-                  <Th>{t('keyword')}</Th>
-                  <Th className="text-right">{t('position')}</Th>
-                  <Th className="text-right">{t('best')}</Th>
-                  <Th className="text-right">{t('change')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('keyword')}</TableHead>
+                  <TableHead className="text-right">{t('position')}</TableHead>
+                  <TableHead className="text-right">{t('best')}</TableHead>
+                  <TableHead className="text-right">{t('change')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </Tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.keywords.map((k) => (
-                  <Tr key={k.id}>
-                    <Td>{k.keyword}</Td>
-                    <Td className="text-right font-mono">{k.position ?? t('notIn100')}</Td>
-                    <Td className="text-right font-mono">{k.best ?? '–'}</Td>
-                    <Td
-                      className={`text-right font-mono ${(k.change ?? 0) > 0 ? 'text-ok' : (k.change ?? 0) < 0 ? 'text-bad' : ''}`}
+                  <TableRow key={k.id}>
+                    <TableCell>{k.keyword}</TableCell>
+                    <TableCell className="text-right tabular-nums">{k.position ?? t('notIn100')}</TableCell>
+                    <TableCell className="text-right tabular-nums">{k.best ?? '–'}</TableCell>
+                    <TableCell
+                      className={`text-right tabular-nums ${(k.change ?? 0) > 0 ? 'text-ok' : (k.change ?? 0) < 0 ? 'text-bad' : ''}`}
                     >
                       {k.change ? (k.change > 0 ? `▲ ${k.change}` : `▼ ${Math.abs(k.change)}`) : '–'}
-                    </Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -817,10 +837,10 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
                       >
                         {t('history')}
                       </Button>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : (
             <Empty>{t('noTracked')}</Empty>
@@ -917,7 +937,7 @@ export function LocalSeo() {
                   <b>
                     {r.name} {r.city ? <span className="font-normal text-ink-soft">· {r.city}</span> : null}
                   </b>
-                  <span className="font-mono">{r.score}/100</span>
+                  <span className="tabular-nums">{r.score}/100</span>
                 </div>
                 <ul className="mt-2 grid grid-cols-2 gap-1 text-xs">
                   {r.checks.map((c) => (
@@ -1056,7 +1076,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
               <Input id="av-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} required />
             </Field>
             <Field label={t('language')} htmlFor="av-lang">
-              <Select
+              <SelectField
                 id="av-lang"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as 'fr' | 'en' | 'pcm')}
@@ -1064,7 +1084,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
                 <option value="fr">Français</option>
                 <option value="en">English</option>
                 <option value="pcm">{t('lang.pcm')}</option>
-              </Select>
+              </SelectField>
             </Field>
             <div>
               <Button type="submit" disabled={act.busy}>
@@ -1105,28 +1125,28 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
           <Loading />
         ) : res.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('question')}</Th>
-                <Th>{site.brand}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('question')}</TableHead>
+                <TableHead>{site.brand}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.map((v) => (
-                <Tr key={v.id}>
-                  <Td>{f.day(v.checkedAt)}</Td>
-                  <Td>{v.question}</Td>
-                  <Td>
+                <TableRow key={v.id}>
+                  <TableCell>{f.day(v.checkedAt)}</TableCell>
+                  <TableCell>{v.question}</TableCell>
+                  <TableCell>
                     {v.brandPosition ? (
                       <Badge tone="ok">{t('namedAt', { n: v.brandPosition })}</Badge>
                     ) : (
                       <Badge tone="warn">{t('notNamed')}</Badge>
                     )}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noChecks')}</Empty>
@@ -1193,7 +1213,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
           <CardTitle>{t('tasks')}</CardTitle>
           <div className="flex items-center gap-2">
             <Label htmlFor="tk-show">{t('show')}</Label>
-            <Select
+            <SelectField
               id="tk-show"
               className="h-9 w-auto"
               value={show}
@@ -1201,38 +1221,38 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
             >
               <option value="active">{t('activeTasks')}</option>
               <option value="all">{t('all')}</option>
-            </Select>
+            </SelectField>
           </div>
         </div>
         {rows.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('task')}</Th>
-                <Th>{t('priority')}</Th>
-                <Th>{t('due')}</Th>
-                <Th>{t('statusLabel')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('task')}</TableHead>
+                <TableHead>{t('priority')}</TableHead>
+                <TableHead>{t('due')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((x) => (
-                <Tr key={x.id}>
-                  <Td>
+                <TableRow key={x.id}>
+                  <TableCell>
                     {x.title}
                     {x.url ? (
                       <span className="block font-mono text-xs text-ink-soft [overflow-wrap:anywhere]">
                         {x.url}
                       </span>
                     ) : null}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <Badge tone={x.priority === 'high' ? 'bad' : x.priority === 'medium' ? 'warn' : 'navy'}>
                       {t(`prio.${x.priority}` as never)}
                     </Badge>
-                  </Td>
-                  <Td>{x.dueDate ? f.day(x.dueDate) : '–'}</Td>
-                  <Td>
-                    <Select
+                  </TableCell>
+                  <TableCell>{x.dueDate ? f.day(x.dueDate) : '–'}</TableCell>
+                  <TableCell>
+                    <SelectField
                       aria-label={t('statusOf', { task: x.title.slice(0, 40) })}
                       className="h-8"
                       value={x.status}
@@ -1244,11 +1264,11 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
                           {t(`taskStatus.${s}` as never)}
                         </option>
                       ))}
-                    </Select>
-                  </Td>
-                </Tr>
+                    </SelectField>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noTasks')}</Empty>
@@ -1277,7 +1297,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
               />
             </Field>
             <Field label={t('priority')} htmlFor="tk-prio">
-              <Select
+              <SelectField
                 id="tk-prio"
                 value={n.priority}
                 onChange={(e) => setN({ ...n, priority: e.target.value as Task['priority'] })}
@@ -1287,7 +1307,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
                     {t(`prio.${p}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('due')} htmlFor="tk-due">
               <Input
@@ -1382,26 +1402,26 @@ function ReportBody({ site }: { site: Site }) {
           <h4 className="mt-4 text-sm font-semibold">{t('keywordsThisMonth')}</h4>
           {res.data.keywords.length ? (
             <Table>
-              <thead>
-                <Tr>
-                  <Th>{t('keyword')}</Th>
-                  <Th className="text-right">{t('start')}</Th>
-                  <Th className="text-right">{t('end')}</Th>
-                  <Th className="text-right">{t('change')}</Th>
-                </Tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('keyword')}</TableHead>
+                  <TableHead className="text-right">{t('start')}</TableHead>
+                  <TableHead className="text-right">{t('end')}</TableHead>
+                  <TableHead className="text-right">{t('change')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.keywords.map((k) => (
-                  <Tr key={k.keyword}>
-                    <Td>{k.keyword}</Td>
-                    <Td className="text-right font-mono">{k.start ?? '–'}</Td>
-                    <Td className="text-right font-mono">{k.end ?? '–'}</Td>
-                    <Td className="text-right font-mono">
+                  <TableRow key={k.keyword}>
+                    <TableCell>{k.keyword}</TableCell>
+                    <TableCell className="text-right tabular-nums">{k.start ?? '–'}</TableCell>
+                    <TableCell className="text-right tabular-nums">{k.end ?? '–'}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {k.change ? (k.change > 0 ? `▲ ${k.change}` : `▼ ${Math.abs(k.change)}`) : '–'}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : (
             <Empty>{t('noTracked')}</Empty>

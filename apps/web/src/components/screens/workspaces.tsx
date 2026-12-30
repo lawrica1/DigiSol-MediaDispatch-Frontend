@@ -6,12 +6,14 @@ import { useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { Me, Workspace } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from './states';
 import { useResource } from './use-resource';
 
@@ -60,37 +62,37 @@ export function Workspaces({ me }: { me: Me }) {
         {msg ? <Alert tone={msg.tone}>{msg.text}</Alert> : null}
         {data?.length ? (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('name')}</Th>
-                <Th>{t('type')}</Th>
-                <Th>{t('divisionOrClient')}</Th>
-                <Th>{t('timezone')}</Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('name')}</TableHead>
+                <TableHead>{t('type')}</TableHead>
+                <TableHead>{t('divisionOrClient')}</TableHead>
+                <TableHead>{t('timezone')}</TableHead>
                 {can(effective, 'workspace:manage') ? (
-                  <Th>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
+                  </TableHead>
                 ) : null}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((w) => (
-                <Tr key={w.id}>
-                  <Td className="font-medium">{w.name}</Td>
-                  <Td>
+                <TableRow key={w.id}>
+                  <TableCell className="font-medium">{w.name}</TableCell>
+                  <TableCell>
                     <Badge tone={w.type === 'internal' ? 'internal' : 'client'}>
                       {w.type === 'internal' ? ts('internal') : ts('client')}
                     </Badge>
-                  </Td>
-                  <Td>{w.type === 'internal' ? (w.division ?? '·') : (w.clientName ?? '·')}</Td>
-                  <Td className="font-mono text-xs">{w.timezone}</Td>
+                  </TableCell>
+                  <TableCell>{w.type === 'internal' ? (w.division ?? '·') : (w.clientName ?? '·')}</TableCell>
+                  <TableCell className="tabular-nums text-xs">{w.timezone}</TableCell>
                   {can(effective, 'workspace:manage') ? (
-                    <Td>
+                    <TableCell>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          if (window.confirm(t('confirmTrash', { name: w.name })))
+                        onClick={async () => {
+                          if (await confirmAction(t('confirmTrash', { name: w.name })))
                             void act(
                               () => api(`/workspaces/${w.id}`, { method: 'DELETE' }),
                               t('movedToTrash', { name: w.name }),
@@ -99,11 +101,11 @@ export function Workspaces({ me }: { me: Me }) {
                       >
                         {t('moveToTrash')}
                       </Button>
-                    </Td>
+                    </TableCell>
                   ) : null}
-                </Tr>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noWorkspaces')}</Empty>
@@ -151,14 +153,14 @@ export function Workspaces({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('type')} htmlFor="ws-type" hint={t('typeHint')}>
-              <Select
+              <SelectField
                 id="ws-type"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as 'internal' | 'client' })}
               >
                 <option value="internal">{ts('internal')}</option>
                 <option value="client">{ts('client')}</option>
-              </Select>
+              </SelectField>
             </Field>
             {form.type === 'internal' ? (
               <Field label={t('division')} htmlFor="ws-division">

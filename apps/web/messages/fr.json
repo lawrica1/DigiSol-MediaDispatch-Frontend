@@ -19,6 +19,14 @@
   "client_reviewer": "Relecteur client"
  },
  "auth": {
+  "welcomeBack": "Bon retour",
+  "welcomeSubtitle": "Connectez-vous à votre compte pour continuer",
+  "emailPlaceholder": "vous@exemple.com",
+  "passwordPlaceholder": "Saisissez votre mot de passe",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "panelTitle": "MediaDispatch par DigiSol Group",
+  "panelText": "La publication sociale pour tous vos clients et tous vos canaux.",
   "loginTitle": "Connexion",
   "loginSubtitle": "Bon retour sur MediaDispatch.",
   "signupTitle": "Créer votre compte",
@@ -94,6 +102,9 @@
   "wrongCredentials": "E-mail ou mot de passe incorrect."
  },
  "shell": {
+  "confirmTitle": "Confirmer cette action ?",
+  "cancel": "Annuler",
+  "continue": "Continuer",
   "skipToContent": "Aller au contenu",
   "modules": "Modules",
   "sections": "Sections",
@@ -301,7 +312,7 @@
   "noVersions": "Choisissez au moins un canal dans Publication principale.",
   "notConfigured": "Non configuré",
   "notThereRetry": "Elle n'y est pas : réessayer",
-  "nothingFailed": "Aucun échec. Bravo.",
+  "nothingFailed": "Aucune publication en échec.",
   "nothingToday": "Rien de programmé aujourd'hui.",
   "openPreflight": "Ouvrir le contrôle",
   "platform": "Plateforme",
