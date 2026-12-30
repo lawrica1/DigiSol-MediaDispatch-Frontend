@@ -17,9 +17,11 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select, Textarea } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { useMeta } from '@/components/studio/data';
 import { PhotoPicker } from '@/components/studio/photo-picker';
 import { allowed, Notice, useRun } from '@/components/studio/ui';
@@ -79,7 +81,7 @@ function KitShell({
       <Field label={t('newKitName')} htmlFor="bk-new">
         <Input id="bk-new" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Button type="submit" disabled={r.busy || !name.trim()}>
+      <Button className="ml-auto" type="submit" disabled={r.busy || !name.trim()}>
         {t('createKit')}
       </Button>
     </form>
@@ -102,14 +104,14 @@ function KitShell({
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t('brandKit')} htmlFor="bk-sel">
-            <Select id="bk-sel" value={kit.id} onChange={(e) => choose(e.target.value)}>
+            <SelectField id="bk-sel" value={kit.id} onChange={(e) => choose(e.target.value)}>
               {kits.data.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.name}
                   {k.isDefault ? ` (${t('default')})` : ''}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           {kit.isDefault ? <Badge tone="ok">{t('defaultKit')}</Badge> : null}
           {!kit.hasLogo ? <Badge tone="warn">{t('noLogoYet')}</Badge> : null}
@@ -134,7 +136,7 @@ function KitShell({
                 <span className="text-sm text-bad">{t('confirmDeleteKit', { name: kit.name })}</span>
                 <Button
                   size="sm"
-                  variant="danger"
+                  variant="destructive"
                   onClick={() =>
                     void r.run(async () => {
                       await api(`/brand-kits/${kit.id}`, { method: 'DELETE' });
@@ -227,7 +229,7 @@ export function Logos({ me }: { me: Me }) {
               <p className="mt-2 text-sm text-ink-soft">{t('noKitFiles')}</p>
             )}
             {canManage ? (
-              <div className="mt-3 flex flex-wrap items-end gap-2">
+              <div className="mt-3 flex flex-wrap items-end justify-end gap-2">
                 {ROLES.map((role) => (
                   <Button key={role} size="sm" variant="outline" onClick={() => setPicking(role)}>
                     {t('addRole', { role: t(`assetRole.${role}` as never) })}
@@ -381,12 +383,12 @@ export function Colours({ me }: { me: Me }) {
                 </Field>
                 <Field label={t('hex')} htmlFor="bc-hex">
                   <span className="flex gap-2">
-                    <input
+                    <Input
                       aria-label={t('pickColour')}
                       type="color"
                       value={c.hex}
                       onChange={(e) => setC({ ...c, hex: e.target.value })}
-                      className="h-10 w-12 rounded border border-line"
+                      className="w-12 shrink-0 p-1"
                     />
                     <Input
                       id="bc-hex"
@@ -397,7 +399,7 @@ export function Colours({ me }: { me: Me }) {
                   </span>
                 </Field>
                 <Field label={t('colourUse')} htmlFor="bc-role">
-                  <Select
+                  <SelectField
                     id="bc-role"
                     value={c.role}
                     onChange={(e) => setC({ ...c, role: e.target.value as KitColour['role'] })}
@@ -407,9 +409,9 @@ export function Colours({ me }: { me: Me }) {
                         {t(`colourRole.${x}`)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
-                <Button type="submit" className="self-end" disabled={kit.colours.length >= 24}>
+                <Button type="submit" className="ml-auto self-end" disabled={kit.colours.length >= 24}>
                   {t('addColour')}
                 </Button>
               </form>
@@ -419,18 +421,18 @@ export function Colours({ me }: { me: Me }) {
             <CardTitle>{t('contrastPairs')}</CardTitle>
             {kit.pairs.length ? (
               <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('sample')}</Th>
-                    <Th>{t('textOnBackground')}</Th>
-                    <Th>{t('ratio')}</Th>
-                    <Th>WCAG</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('sample')}</TableHead>
+                    <TableHead>{t('textOnBackground')}</TableHead>
+                    <TableHead>{t('ratio')}</TableHead>
+                    <TableHead>WCAG</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {kit.pairs.map((p) => (
-                    <Tr key={`${p.fg}-${p.bg}`}>
-                      <Td>
+                    <TableRow key={`${p.fg}-${p.bg}`}>
+                      <TableCell>
                         {/* A swatch, drawn as an image: failing pairs are shown on purpose, and the ratio is in the next columns. */}
                         <svg
                           width="40"
@@ -444,12 +446,12 @@ export function Colours({ me }: { me: Me }) {
                             Aa
                           </text>
                         </svg>
-                      </Td>
-                      <Td className="font-mono text-xs">
+                      </TableCell>
+                      <TableCell className="tabular-nums text-xs">
                         {name(kit, p.fg)} / {name(kit, p.bg)}
-                      </Td>
-                      <Td>{p.ratio.toFixed(2)} : 1</Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>{p.ratio.toFixed(2)} : 1</TableCell>
+                      <TableCell>
                         {p.aa ? (
                           <Badge tone="ok">AA</Badge>
                         ) : p.aaLarge ? (
@@ -457,10 +459,10 @@ export function Colours({ me }: { me: Me }) {
                         ) : (
                           <Badge tone="bad">{t('failNotText')}</Badge>
                         )}
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             ) : (
               <p className="mt-2 text-sm text-ink-soft">{t('addTwoColours')}</p>
@@ -490,21 +492,21 @@ export function Fonts({ me }: { me: Me }) {
           <CardTitle>{t('fonts')}</CardTitle>
           {kit.fonts.length ? (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('fontUse')}</Th>
-                  <Th>{t('fontFamily')}</Th>
-                  <Th>{t('weights')}</Th>
-                  <Th>{t('actions')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('fontUse')}</TableHead>
+                  <TableHead>{t('fontFamily')}</TableHead>
+                  <TableHead>{t('weights')}</TableHead>
+                  <TableHead>{t('actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {kit.fonts.map((x, i) => (
-                  <Tr key={`${x.family}-${i}`}>
-                    <Td>{t(`fontRole.${x.role}`)}</Td>
-                    <Td>{x.family}</Td>
-                    <Td>{x.weights.join(', ')}</Td>
-                    <Td>
+                  <TableRow key={`${x.family}-${i}`}>
+                    <TableCell>{t(`fontRole.${x.role}`)}</TableCell>
+                    <TableCell>{x.family}</TableCell>
+                    <TableCell>{x.weights.join(', ')}</TableCell>
+                    <TableCell>
                       {canManage ? (
                         <Button
                           size="sm"
@@ -515,10 +517,10 @@ export function Fonts({ me }: { me: Me }) {
                           {t('remove')}
                         </Button>
                       ) : null}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : (
             <p className="mt-2 text-sm text-ink-soft">{t('noFonts')}</p>
@@ -553,7 +555,7 @@ export function Fonts({ me }: { me: Me }) {
                 />
               </Field>
               <Field label={t('fontUse')} htmlFor="bf-role">
-                <Select
+                <SelectField
                   id="bf-role"
                   value={f.role}
                   onChange={(e) => setF({ ...f, role: e.target.value as KitFont['role'] })}
@@ -563,7 +565,7 @@ export function Fonts({ me }: { me: Me }) {
                       {t(`fontRole.${x}`)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('weights')} htmlFor="bf-w" hint={t('weightsHint')}>
                 <Input
@@ -572,7 +574,7 @@ export function Fonts({ me }: { me: Me }) {
                   onChange={(e) => setF({ ...f, weights: e.target.value })}
                 />
               </Field>
-              <Button type="submit" className="self-end" disabled={kit.fonts.length >= 6}>
+              <Button type="submit" className="ml-auto self-end" disabled={kit.fonts.length >= 6}>
                 {t('addFont')}
               </Button>
             </form>
@@ -745,42 +747,42 @@ function RulesForm({
         ) : null}
       </form>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('rule')}</Th>
-            <Th>{t('type')}</Th>
-            <Th>{t('enforcedIn')}</Th>
-          </tr>
-        </thead>
-        <tbody>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('rule')}</TableHead>
+            <TableHead>{t('type')}</TableHead>
+            <TableHead>{t('enforcedIn')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {kit.voice.doList.map((x) => (
-            <Tr key={`do-${x}`}>
-              <Td>{x}</Td>
-              <Td>
+            <TableRow key={`do-${x}`}>
+              <TableCell>{x}</TableCell>
+              <TableCell>
                 <Badge tone="ok">{t('do')}</Badge>
-              </Td>
-              <Td>{t('guidance')}</Td>
-            </Tr>
+              </TableCell>
+              <TableCell>{t('guidance')}</TableCell>
+            </TableRow>
           ))}
           {kit.voice.dontList.map((x) => (
-            <Tr key={`dont-${x}`}>
-              <Td>{x}</Td>
-              <Td>
+            <TableRow key={`dont-${x}`}>
+              <TableCell>{x}</TableCell>
+              <TableCell>
                 <Badge tone="bad">{t('dont')}</Badge>
-              </Td>
-              <Td>{t('guidance')}</Td>
-            </Tr>
+              </TableCell>
+              <TableCell>{t('guidance')}</TableCell>
+            </TableRow>
           ))}
           {kit.bannedWords.map((x) => (
-            <Tr key={`ban-${x}`}>
-              <Td>{t('neverSay', { word: x })}</Td>
-              <Td>
+            <TableRow key={`ban-${x}`}>
+              <TableCell>{t('neverSay', { word: x })}</TableCell>
+              <TableCell>
                 <Badge tone="bad">{t('dont')}</Badge>
-              </Td>
-              <Td>{t('enforcedBrandCheck')}</Td>
-            </Tr>
+              </TableCell>
+              <TableCell>{t('enforcedBrandCheck')}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </Card>
   );
@@ -821,38 +823,38 @@ export function KitTemplates({ me }: { me: Me }) {
             ) : null}
             {designs.data?.length ? (
               <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('design')}</Th>
-                    <Th>{t('template')}</Th>
-                    <Th>{t('campaign')}</Th>
-                    <Th>{t('statusCol')}</Th>
-                    <Th>{t('edited')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('design')}</TableHead>
+                    <TableHead>{t('template')}</TableHead>
+                    <TableHead>{t('campaign')}</TableHead>
+                    <TableHead>{t('statusCol')}</TableHead>
+                    <TableHead>{t('edited')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {designs.data.map((d) => (
-                    <Tr key={d.id}>
-                      <Td>
+                    <TableRow key={d.id}>
+                      <TableCell>
                         <Link
                           className="text-info underline"
-                          href={`/studio/canvas-editor?design=${d.id}`}
+                          href={`/studio/canvas-editor?design=${d.id}&from=/brand/templates`}
                           onClick={() => setCurrent('design', d.id)}
                         >
                           {d.name}
                         </Link>
-                      </Td>
-                      <Td className="font-mono text-xs">{d.templateCode}</Td>
-                      <Td>{d.campaign ?? '—'}</Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell className="tabular-nums text-xs">{d.templateCode}</TableCell>
+                      <TableCell>{d.campaign ?? '—'}</TableCell>
+                      <TableCell>
                         <Badge tone={d.status === 'exported' ? 'ok' : 'navy'}>
                           {t(`designStatus.${d.status}` as never)}
                         </Badge>
-                      </Td>
-                      <Td>{date(d.updatedAt)}</Td>
-                    </Tr>
+                      </TableCell>
+                      <TableCell>{date(d.updatedAt)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             ) : null}
           </Card>

@@ -4,17 +4,20 @@
  * deletion requests under Cameroon Law 2024/017 (export within 30 days; organisation deletion after a 7-day
  * cooling-off; a certificate with a SHA-256 fingerprint for every deletion).
  */
+import { ShieldBan, Globe, TriangleAlert } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Me, Workspace } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction } from '../engage/shared';
@@ -47,7 +50,7 @@ export function LoginActivity() {
       <p className="text-sm text-ink-soft">{t('loginsIntro')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t('show')} htmlFor="login-result">
-          <Select
+          <SelectField
             id="login-result"
             value={result}
             onChange={(e) => setResult(e.target.value as typeof result)}
@@ -55,7 +58,7 @@ export function LoginActivity() {
             <option value="all">{t('allSignIns')}</option>
             <option value="ok">{t('successfulOnly')}</option>
             <option value="failed">{t('failedOnly')}</option>
-          </Select>
+          </SelectField>
         </Field>
         {data && result === 'all' ? (
           <p className="pb-2 text-sm text-ink-soft">{t('failedCount', { n: failed, total: data.length })}</p>
@@ -69,43 +72,43 @@ export function LoginActivity() {
         <Empty>{t('noLogins')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('when')}</Th>
-              <Th>{t('result')}</Th>
-              <Th>{t('person')}</Th>
-              <Th>{t('method')}</Th>
-              <Th>{t('ipAddress')}</Th>
-              <Th>{t('device')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('when')}</TableHead>
+              <TableHead>{t('result')}</TableHead>
+              <TableHead>{t('person')}</TableHead>
+              <TableHead>{t('method')}</TableHead>
+              <TableHead>{t('ipAddress')}</TableHead>
+              <TableHead>{t('device')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.map((r) => (
-              <Tr key={r.id}>
-                <Td className="whitespace-nowrap">{fmt(r.createdAt)}</Td>
-                <Td>
+              <TableRow key={r.id}>
+                <TableCell className="whitespace-nowrap">{fmt(r.createdAt)}</TableCell>
+                <TableCell>
                   <Badge tone={r.ok ? 'ok' : 'bad'}>
                     {t.has(`ev.${r.action}` as never) ? t(`ev.${r.action}` as never) : r.action}
                   </Badge>
-                </Td>
-                <Td>
+                </TableCell>
+                <TableCell>
                   {r.person ?? '·'}
                   {r.email ? <span className="block text-xs text-ink-soft">{r.email}</span> : null}
-                </Td>
-                <Td className="text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {r.method
                     ? t.has(`mfa.${r.method}` as never)
                       ? t(`mfa.${r.method}` as never)
                       : r.method
                     : '·'}
-                </Td>
-                <Td className="font-mono text-xs">{r.ip ?? '·'}</Td>
-                <Td className="max-w-[18rem] truncate text-xs" title={r.device ?? ''}>
+                </TableCell>
+                <TableCell className="font-mono text-xs">{r.ip ?? '·'}</TableCell>
+                <TableCell className="max-w-[18rem] truncate text-xs" title={r.device ?? ''}>
                   {r.device ?? t('unknownDevice')}
-                </Td>
-              </Tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </div>
@@ -142,10 +145,15 @@ export function BotThreatEvents() {
         <Empty>{t('noThreats')}</Empty>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label={t('refusals')} value={String([...kinds.values()].reduce((a, b) => a + b, 0))} />
-            <Kpi label={t('addresses')} value={String(ips)} />
+          <div className="grid gap-4 sm:grid-cols-3">
             <Kpi
+              icon={ShieldBan}
+              label={t('refusals')}
+              value={[...kinds.values()].reduce((a, b) => a + b, 0)}
+            />
+            <Kpi icon={Globe} label={t('addresses')} value={ips} />
+            <Kpi
+              icon={TriangleAlert}
               label={t('topReason')}
               value={(() => {
                 const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -158,30 +166,30 @@ export function BotThreatEvents() {
             />
           </div>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('reason')}</Th>
-                <Th>{t('ipAddress')}</Th>
-                <Th>{t('path')}</Th>
-                <Th>{t('times')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('reason')}</TableHead>
+                <TableHead>{t('ipAddress')}</TableHead>
+                <TableHead>{t('path')}</TableHead>
+                <TableHead>{t('times')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((r) => (
-                <Tr key={r.id}>
-                  <Td className="whitespace-nowrap">{fmt(r.createdAt)}</Td>
-                  <Td>
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap">{fmt(r.createdAt)}</TableCell>
+                  <TableCell>
                     <Badge tone={r.kind === 'rate_limited' ? 'warn' : 'bad'}>
                       {t.has(`threat.${r.kind}` as never) ? t(`threat.${r.kind}` as never) : r.kind}
                     </Badge>
-                  </Td>
-                  <Td className="font-mono text-xs">{r.ip ?? '·'}</Td>
-                  <Td className="font-mono text-xs">{r.path ?? '·'}</Td>
-                  <Td className="tabular-nums">{r.count}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{r.ip ?? '·'}</TableCell>
+                  <TableCell className="font-mono text-xs">{r.path ?? '·'}</TableCell>
+                  <TableCell className="tabular-nums">{r.count}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
           <p className="text-xs text-ink-faint">{t('threatsEdge')}</p>
         </>
@@ -258,24 +266,24 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
           <Empty>{kind === 'org' ? t('noKeys') : t('noTokens')}</Empty>
         ) : (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('name')}</Th>
-                <Th>{t('key')}</Th>
-                <Th>{t('scopes')}</Th>
-                <Th>{t('lastUsed')}</Th>
-                <Th>{t('expires')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('name')}</TableHead>
+                <TableHead>{t('key')}</TableHead>
+                <TableHead>{t('scopes')}</TableHead>
+                <TableHead>{t('lastUsed')}</TableHead>
+                <TableHead>{t('expires')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {live.map((k) => (
-                <Tr key={k.id}>
-                  <Td className="font-medium">{k.name}</Td>
-                  <Td className="font-mono text-xs">{k.prefix}…</Td>
-                  <Td className="text-xs">
+                <TableRow key={k.id}>
+                  <TableCell className="font-medium">{k.name}</TableCell>
+                  <TableCell className="tabular-nums text-xs">{k.prefix}…</TableCell>
+                  <TableCell className="text-xs">
                     <span className="font-mono">{k.scopes.join(', ')}</span>
                     {k.workspaceId ? (
                       <span className="block text-ink-soft">
@@ -286,34 +294,34 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
                         })}
                       </span>
                     ) : null}
-                  </Td>
-                  <Td className="whitespace-nowrap text-xs">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
                     {fmt(k.lastUsedAt)}
                     {k.lastUsedIp ? (
                       <span className="block font-mono text-ink-soft">{k.lastUsedIp}</span>
                     ) : null}
-                  </Td>
-                  <Td className="whitespace-nowrap text-xs">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
                     {k.expiresAt ? fmt(k.expiresAt) : t('noExpiry')}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <Button
                       size="sm"
                       variant="outline"
                       aria-label={`${t('revoke')} ${k.name}`}
                       disabled={act.busy}
                       onClick={async () => {
-                        if (!window.confirm(t('confirmRevoke', { name: k.name }))) return;
+                        if (!(await confirmAction(t('confirmRevoke', { name: k.name })))) return;
                         if ((await act.run(`${base}/${k.id}`, { method: 'DELETE' }, t('revoked'))) !== null)
                           await keys.reload();
                       }}
                     >
                       {t('revoke')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         )}
         <ActionResult error={act.error} done={act.done} />
@@ -340,7 +348,7 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
           </Field>
           {kind === 'org' ? (
             <Field label={t('workspace')} htmlFor="org-ws">
-              <Select
+              <SelectField
                 id="org-ws"
                 value={form.workspaceId}
                 onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
@@ -351,11 +359,11 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
                     {w.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           ) : null}
           <Field label={t('expiresIn')} htmlFor={`${kind}-exp`}>
-            <Select
+            <SelectField
               id={`${kind}-exp`}
               value={form.expiresInDays}
               onChange={(e) => setForm({ ...form, expiresInDays: e.target.value })}
@@ -366,7 +374,7 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
                   {t('days', { n: Number(d) })}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           {scopes.data ? (
             <CheckGroup
@@ -380,7 +388,11 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
             <Loading />
           )}
           <p className="text-xs text-ink-faint">{kind === 'org' ? t('keyScopeNote') : t('tokenScopeNote')}</p>
-          <Button type="submit" disabled={act.busy || !form.scopes.length || form.name.trim().length < 2}>
+          <Button
+            className="ml-auto"
+            type="submit"
+            disabled={act.busy || !form.scopes.length || form.name.trim().length < 2}
+          >
             {kind === 'org' ? t('createKey') : t('createToken')}
           </Button>
           {me.impersonation ? <Alert tone="warn">{t('readOnlyView')}</Alert> : null}
@@ -496,28 +508,28 @@ export function DataExportDeletion({ me }: { me: Me }) {
           <Empty>{t('noRequests')}</Empty>
         ) : (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('requested')}</Th>
-                <Th>{t('request')}</Th>
-                <Th>{t('subject')}</Th>
-                <Th>{t('status')}</Th>
-                <Th>{t('dueBy')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('requested')}</TableHead>
+                <TableHead>{t('request')}</TableHead>
+                <TableHead>{t('subject')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>{t('dueBy')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {requests.data.map((r) => (
-                <Tr key={r.id}>
-                  <Td className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</Td>
-                  <Td>{t(`dr.${r.kind}`)}</Td>
-                  <Td>
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</TableCell>
+                  <TableCell>{t(`dr.${r.kind}`)}</TableCell>
+                  <TableCell>
                     <span className="block text-xs text-ink-soft">{t(`subj.${r.subjectType}`)}</span>
                     {r.subjectLabel}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <AdmBadge value={r.status} tone={statusTone(r.status)} />
                     {r.status === 'cooling_off' && r.notBefore ? (
                       <span className="block text-xs text-ink-soft">
@@ -525,11 +537,11 @@ export function DataExportDeletion({ me }: { me: Me }) {
                       </span>
                     ) : null}
                     {r.error ? <span className="block text-xs text-bad">{r.error}</span> : null}
-                  </Td>
-                  <Td className="whitespace-nowrap text-xs">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
                     {r.completedAt ? fmt(r.completedAt) : fmt(r.dueAt)}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <div className="flex flex-wrap gap-1">
                       {r.hasDownload ? (
                         <Button
@@ -573,16 +585,16 @@ export function DataExportDeletion({ me }: { me: Me }) {
                     </div>
                     {r.certificateSha256 ? (
                       <span
-                        className="mt-1 block max-w-[14rem] truncate font-mono text-[10px] text-ink-faint"
+                        className="mt-1 block max-w-[14rem] truncate tabular-nums text-xs text-ink-faint"
                         title={r.certificateSha256}
                       >
                         SHA-256 {r.certificateSha256}
                       </span>
                     ) : null}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         )}
         <ActionResult error={act.error} done={act.done} />
@@ -598,17 +610,17 @@ export function DataExportDeletion({ me }: { me: Me }) {
           }}
         >
           <Field label={t('request')} htmlFor="dr-kind">
-            <Select
+            <SelectField
               id="dr-kind"
               value={f.kind}
               onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}
             >
               <option value="export">{t('dr.export')}</option>
               <option value="deletion">{t('dr.deletion')}</option>
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('subject')} htmlFor="dr-subject">
-            <Select
+            <SelectField
               id="dr-subject"
               value={f.subjectType}
               onChange={(e) =>
@@ -618,11 +630,11 @@ export function DataExportDeletion({ me }: { me: Me }) {
               <option value="tenant">{t('subj.tenant')}</option>
               <option value="user">{t('subj.user')}</option>
               <option value="contact">{t('subj.contact')}</option>
-            </Select>
+            </SelectField>
           </Field>
           {f.subjectType === 'user' ? (
             <Field label={t('subj.user')} htmlFor="dr-user">
-              <Select
+              <SelectField
                 id="dr-user"
                 value={f.subjectId}
                 onChange={(e) => setF({ ...f, subjectId: e.target.value })}
@@ -633,13 +645,13 @@ export function DataExportDeletion({ me }: { me: Me }) {
                     {m.name} · {m.email}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           ) : null}
           {f.subjectType === 'contact' ? (
             <>
               <Field label={t('contactList')} htmlFor="dr-list">
-                <Select
+                <SelectField
                   id="dr-list"
                   value={f.listId}
                   onChange={(e) => setF({ ...f, listId: e.target.value, subjectId: '' })}
@@ -650,10 +662,10 @@ export function DataExportDeletion({ me }: { me: Me }) {
                       {l.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('subj.contact')} htmlFor="dr-contact">
-                <Select
+                <SelectField
                   id="dr-contact"
                   value={f.subjectId}
                   onChange={(e) => setF({ ...f, subjectId: e.target.value })}
@@ -665,7 +677,7 @@ export function DataExportDeletion({ me }: { me: Me }) {
                       {[c.name, c.phone].filter(Boolean).join(' · ')}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
             </>
           ) : null}
@@ -704,7 +716,11 @@ export function DataExportDeletion({ me }: { me: Me }) {
               </Field>
             )
           ) : null}
-          <Button type="submit" variant={f.kind === 'deletion' ? 'danger' : 'primary'} disabled={!canSubmit}>
+          <Button
+            type="submit"
+            variant={f.kind === 'deletion' ? 'destructive' : 'default'}
+            disabled={!canSubmit}
+          >
             {f.kind === 'deletion' ? t('requestDeletion') : t('requestExport')}
           </Button>
         </form>

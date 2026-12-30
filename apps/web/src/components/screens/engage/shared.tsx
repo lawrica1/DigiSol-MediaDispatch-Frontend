@@ -3,8 +3,20 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type ApiOptions } from '@/lib/api';
+import { short as shortNum } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
-import { Select } from '@/components/ui/input';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Progress as ProgressBar } from '@/components/ui/progress';
+import { SelectField } from '@/components/ui/select-field';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
 
 export const PLATFORMS = [
@@ -32,8 +44,10 @@ export interface Totals {
 export function useFmt() {
   const locale = useLocale();
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
-  const num = (n: number | null | undefined) =>
-    n == null ? '–' : new Intl.NumberFormat(tag).format(Math.round(n));
+  const num = (n: number | null | undefined, digits = 0) =>
+    n == null
+      ? '–'
+      : new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(digits ? n : Math.round(n));
   const pct = (n: number | null | undefined, digits = 1) =>
     n == null
       ? '–'
@@ -47,6 +61,8 @@ export function useFmt() {
       maximumFractionDigits: zeroDecimal ? 0 : 2,
     }).format(zeroDecimal ? minor : minor / 100);
   };
+  /** Short figure for stat cards: 10K. */
+  const short = (n: number | null | undefined) => (n == null ? '–' : shortNum(n, locale));
   const day = (d: string | null | undefined) =>
     d
       ? new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' }).format(
@@ -54,7 +70,7 @@ export function useFmt() {
         )
       : '–';
   const change = (n: number | null | undefined) => (n == null ? undefined : `${n >= 0 ? '+' : ''}${pct(n)}`);
-  return { num, pct, money, day, change, tag };
+  return { num, pct, money, short, day, change, tag };
 }
 
 /** Minor units from what a person typed (XAF has no decimals). */
@@ -189,7 +205,7 @@ export function PeriodPicker({
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={id}>{t('period')}</Label>
-      <Select
+      <SelectField
         id={id}
         className="h-9 w-auto"
         value={preset}
@@ -198,7 +214,7 @@ export function PeriodPicker({
         <option value="7">{t('lastDays', { n: 7 })}</option>
         <option value="28">{t('lastDays', { n: 28 })}</option>
         <option value="90">{t('lastDays', { n: 90 })}</option>
-      </Select>
+      </SelectField>
     </div>
   );
 }
@@ -297,7 +313,7 @@ export function LineChart({ points, label }: { points: { day: string; value: num
           {f.day(points.at(-1)!.day)}
         </text>
       </svg>
-      <p className="h-4 font-mono text-[11px] text-ink-soft" aria-live="polite">
+      <p className="h-4 tabular-nums text-xs text-ink-soft" aria-live="polite">
         {h ? `${f.day(h.day)} · ${label}: ${f.num(h.value)}` : ''}
       </p>
       <DataTable label={label} rows={points.map((p) => [f.day(p.day), f.num(p.value)])} />
@@ -327,7 +343,7 @@ export function BarList({
               title={`${r.name}: ${f.num(r.value)}`}
             />
           </span>
-          <span className="font-mono text-xs text-ink-soft">
+          <span className="tabular-nums text-xs text-ink-soft">
             {f.num(r.value)}
             {r.note ? ` · ${r.note}` : ''}
           </span>
@@ -340,26 +356,30 @@ export function BarList({
 function DataTable({ label, rows }: { label: string; rows: [string, string][] }) {
   const t = useTranslations('eng');
   return (
-    <details className="mt-1 text-xs">
-      <summary className="cursor-pointer text-info">{t('showTable')}</summary>
-      <table className="mt-1 w-full max-w-sm text-left">
-        <caption className="sr-only">{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('date')}</th>
-            <th scope="col">{label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([a, b]) => (
-            <tr key={a}>
-              <td>{a}</td>
-              <td className="font-mono">{b}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
+    <Collapsible className="mt-1 text-xs">
+      <CollapsibleTrigger className="cursor-pointer rounded-sm text-info underline-offset-4 hover:underline">
+        {t('showTable')}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-1 max-w-sm">
+        <Table className="text-xs">
+          <TableCaption className="sr-only">{label}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t('date')}</TableHead>
+              <TableHead scope="col">{label}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(([a, b]) => (
+              <TableRow key={a}>
+                <TableCell>{a}</TableCell>
+                <TableCell className="tabular-nums">{b}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -368,18 +388,9 @@ export function Progress({ value, label }: { value: number; label: string }) {
   const f = useFmt();
   const v = Math.max(0, Math.min(1, value));
   return (
-    <div
-      className="flex items-center gap-2"
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(v * 100)}
-    >
-      <span className="h-2 w-full rounded bg-panel">
-        <span className="block h-2 rounded bg-navy" style={{ width: `${v * 100}%` }} />
-      </span>
-      <span className="w-12 text-right font-mono text-xs text-ink-soft">{f.pct(value, 0)}</span>
+    <div className="flex items-center gap-2">
+      <ProgressBar aria-label={label} value={Math.round(v * 100)} />
+      <span className="w-12 text-right tabular-nums text-xs text-ink-soft">{f.pct(value, 0)}</span>
     </div>
   );
 }

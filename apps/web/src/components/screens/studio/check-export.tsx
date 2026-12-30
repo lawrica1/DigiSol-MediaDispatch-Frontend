@@ -1,4 +1,5 @@
 'use client';
+import { OctagonAlert, Contrast, Frame, LayoutTemplate } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -27,9 +28,12 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { usePhotoUrls } from '@/components/studio/data';
 import { loadRenderer } from '@/components/studio/frame-view';
 import { RenderResult, useRenderJob } from '@/components/studio/render-job';
@@ -131,23 +135,27 @@ export function BrandCheck({ me }: { me: Me }) {
   const m = d.template.master;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
+          icon={OctagonAlert}
           label={t('blockingItems')}
           value={data ? String(dedupe(blocking).length) : '…'}
           note={blocking.length ? t('mustFix') : t('readyToExport')}
         />
         <Kpi
+          icon={Contrast}
           label={t('lowestContrast')}
           value={audit && audit.min < 99 ? `${audit.min.toFixed(2)} : 1` : '…'}
           note={t('aaTarget')}
         />
         <Kpi
+          icon={Frame}
           label={t('framesChecked')}
           value={audit ? String(audit.frames) : '…'}
           note={langs.map((l) => l.toUpperCase()).join(' · ')}
         />
         <Kpi
+          icon={LayoutTemplate}
           label={t('templateAudit')}
           value={t('nFails', { n: m.fails })}
           note={t('nRenders', { n: m.renders })}
@@ -167,7 +175,7 @@ export function BrandCheck({ me }: { me: Me }) {
               {r.busy ? t('checking') : t('runAgain')}
             </Button>
             <Button size="sm" variant="outline" asChild>
-              <Link href="/studio/canvas-editor">{t('fixInEditor')}</Link>
+              <Link href="/studio/canvas-editor?from=/studio/brand-check">{t('fixInEditor')}</Link>
             </Button>
           </div>
         </div>
@@ -335,15 +343,17 @@ export function ExportResize({ me }: { me: Me }) {
               </Field>
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={pack} onChange={(e) => setPack(e.target.checked)} /> {t('lbPack')}
+              <Checkbox checked={pack} onCheckedChange={(checked) => setPack(checked === true)} />{' '}
+              {t('lbPack')}
             </label>
             {hasVideo ? (
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={burn} onChange={(e) => setBurn(e.target.checked)} /> {t('burnCaptions')}
+                  <Checkbox checked={burn} onCheckedChange={(checked) => setBurn(checked === true)} />{' '}
+                  {t('burnCaptions')}
                 </label>
                 <Field label={t('music')} htmlFor="ex-music">
-                  <Select
+                  <SelectField
                     id="ex-music"
                     value={music}
                     onChange={(e) => setMusic(e.target.value as typeof music)}
@@ -353,7 +363,7 @@ export function ExportResize({ me }: { me: Me }) {
                         {t(`musicName.${x}`)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
               </div>
             ) : null}
@@ -371,31 +381,31 @@ export function ExportResize({ me }: { me: Me }) {
         <Card>
           <CardTitle>{t('sizeEstimate')}</CardTitle>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('format')}</Th>
-                <Th>{t('preset')}</Th>
-                <Th>{t('fileType')}</Th>
-                <Th>{t('upTo')}</Th>
-                <Th>{t('at1mbps')}</Th>
-                <Th>{t('dataCost')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('format')}</TableHead>
+                <TableHead>{t('preset')}</TableHead>
+                <TableHead>{t('fileType')}</TableHead>
+                <TableHead>{t('upTo')}</TableHead>
+                <TableHead>{t('at1mbps')}</TableHead>
+                <TableHead>{t('dataCost')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((x) => {
                 const panel = x.e.maxKb ? downloadPanel(x.e.maxKb) : null;
                 return (
-                  <Tr key={`${x.id}-${x.p}`}>
-                    <Td className="font-mono text-xs">{x.id}</Td>
-                    <Td>{t(`presetName.${x.p}`)}</Td>
-                    <Td className="uppercase">{x.e.ext}</Td>
-                    <Td>{panel ? `${panel.sizeMb} MB` : t('fullQuality')}</Td>
-                    <Td>{panel ? `${panel.seconds['1']} s` : '—'}</Td>
-                    <Td>{panel ? xaf(panel.costXaf, locale) : '—'}</Td>
-                  </Tr>
+                  <TableRow key={`${x.id}-${x.p}`}>
+                    <TableCell className="tabular-nums text-xs">{x.id}</TableCell>
+                    <TableCell>{t(`presetName.${x.p}`)}</TableCell>
+                    <TableCell className="uppercase">{x.e.ext}</TableCell>
+                    <TableCell>{panel ? `${panel.sizeMb} MB` : t('fullQuality')}</TableCell>
+                    <TableCell>{panel ? `${panel.seconds['1']} s` : '—'}</TableCell>
+                    <TableCell>{panel ? xaf(panel.costXaf, locale) : '—'}</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
+            </TableBody>
           </Table>
           <p className="mt-2 text-xs text-ink-soft">{t('estimateNote')}</p>
         </Card>
@@ -404,7 +414,10 @@ export function ExportResize({ me }: { me: Me }) {
         <Card>
           <CardTitle>{t('exportBlocked')}</CardTitle>
           <CheckList checks={blocked.filter((c) => c.blocks)} />
-          <Link className="mt-2 inline-block text-sm text-info underline" href="/studio/canvas-editor">
+          <Link
+            className="mt-2 inline-block text-sm text-info underline"
+            href="/studio/canvas-editor?from=/studio/export-resize"
+          >
             {t('fixInEditor')}
           </Link>
         </Card>
@@ -539,17 +552,17 @@ export function AiGenerate({ me }: { me: Me }) {
             </Field>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label={t('model')} htmlFor="ai-provider">
-                <Select
+                <SelectField
                   id="ai-provider"
                   value={provider}
                   onChange={(e) => setProvider(e.target.value as typeof provider)}
                 >
                   <option value="sandbox">{t('providerSandbox')}</option>
                   <option value="flux">{t('providerFlux')}</option>
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('shape')} htmlFor="ai-aspect">
-                <Select
+                <SelectField
                   id="ai-aspect"
                   value={aspect}
                   onChange={(e) => setAspect(e.target.value as typeof aspect)}
@@ -559,16 +572,16 @@ export function AiGenerate({ me }: { me: Me }) {
                       {a}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('variations')} htmlFor="ai-count">
-                <Select id="ai-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                <SelectField id="ai-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
                   {[1, 2, 3, 4].map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
             </div>
             <Field label={t('saveToFolder')} htmlFor="ai-campaign">

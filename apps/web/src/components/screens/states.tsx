@@ -1,14 +1,18 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/lib/api';
 
 export function Loading() {
   const t = useTranslations('screens');
   return (
-    <p role="status" className="py-6 text-sm text-ink-soft">
-      {t('loading')}
-    </p>
+    <div role="status" className="flex flex-col gap-3 py-4">
+      <span className="sr-only">{t('loading')}</span>
+      <Skeleton className="h-6 w-1/3" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-2/3" />
+    </div>
   );
 }
 export function Failed({ error }: { error: ApiError }) {

@@ -11,12 +11,15 @@ import { usePathname, useRouter } from '@/i18n/navigation';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select, Textarea } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction } from '../engage/shared';
@@ -84,7 +87,7 @@ function WorkspaceForm({
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('timezone')} htmlFor="ws-tz" hint={t('wsTimezoneHint')}>
-          <Select
+          <SelectField
             id="ws-tz"
             value={f.timezone}
             disabled={!canEdit}
@@ -95,10 +98,10 @@ function WorkspaceForm({
                 {z}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <Field label={t('postLanguage')} htmlFor="ws-locale" hint={t('postLanguageHint')}>
-          <Select
+          <SelectField
             id="ws-locale"
             value={f.locale}
             disabled={!canEdit}
@@ -106,7 +109,7 @@ function WorkspaceForm({
           >
             <option value="fr">Français</option>
             <option value="en">English</option>
-          </Select>
+          </SelectField>
         </Field>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -125,7 +128,7 @@ function WorkspaceForm({
         {data.costCentre ? (
           <>
             <dt className="text-ink-soft">{t('costCentre')}</dt>
-            <dd className="font-mono text-xs">{data.costCentre}</dd>
+            <dd className="tabular-nums text-xs">{data.costCentre}</dd>
           </>
         ) : null}
         {data.clientName ? (
@@ -232,14 +235,14 @@ export function TicketThread({
           <div className="flex flex-wrap items-end gap-2">
             {staff ? (
               <Field label={t('thenSetStatus')} htmlFor={`next-${d.id}`}>
-                <Select id={`next-${d.id}`} value={next} onChange={(e) => setNext(e.target.value)}>
+                <SelectField id={`next-${d.id}`} value={next} onChange={(e) => setNext(e.target.value)}>
                   <option value="">{t('keepStatus')}</option>
                   {['waiting_on_customer', 'open', 'closed'].map((s) => (
                     <option key={s} value={s}>
                       {t(`st.${s}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
             ) : null}
             <Button type="submit" disabled={act.busy || !body.trim()}>
@@ -289,19 +292,19 @@ function SupportCard() {
             <Empty>{t('noTickets')}</Empty>
           ) : (
             <Table>
-              <thead>
-                <tr>
-                  <Th>#</Th>
-                  <Th>{t('subjectLine')}</Th>
-                  <Th>{t('status')}</Th>
-                  <Th>{t('updated')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>{t('subjectLine')}</TableHead>
+                  <TableHead>{t('status')}</TableHead>
+                  <TableHead>{t('updated')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {tickets.data.map((x) => (
-                  <Tr key={x.id}>
-                    <Td className="tabular-nums">{x.number}</Td>
-                    <Td>
+                  <TableRow key={x.id}>
+                    <TableCell className="tabular-nums">{x.number}</TableCell>
+                    <TableCell>
                       <Button
                         variant="link"
                         className="h-auto whitespace-normal text-left"
@@ -310,14 +313,14 @@ function SupportCard() {
                       >
                         {x.subject}
                       </Button>
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <AdmBadge value={x.status} tone={statusTone(x.status)} />
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</Td>
-                  </Tr>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           )}
           {open ? (
@@ -358,7 +361,7 @@ function SupportCard() {
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label={t('category')} htmlFor="tk-cat">
-              <Select
+              <SelectField
                 id="tk-cat"
                 value={f.category}
                 onChange={(e) => setF({ ...f, category: e.target.value })}
@@ -368,10 +371,10 @@ function SupportCard() {
                     {t(`cat.${c}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('priority')} htmlFor="tk-pri">
-              <Select
+              <SelectField
                 id="tk-pri"
                 value={f.priority}
                 onChange={(e) => setF({ ...f, priority: e.target.value })}
@@ -381,7 +384,7 @@ function SupportCard() {
                     {t(`pri.${c}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           <Field label={t('describe')} htmlFor="tk-body">
@@ -501,26 +504,30 @@ export function LanguageRegion({ me }: { me: Me }) {
         }}
       >
         <Field label={t('appLanguage')} htmlFor="lr-locale" hint={t('appLanguageHint')}>
-          <Select
+          <SelectField
             id="lr-locale"
             value={f.locale}
             onChange={(e) => setF({ ...f, locale: e.target.value as 'en' | 'fr' })}
           >
             <option value="en">English</option>
             <option value="fr">Français</option>
-          </Select>
+          </SelectField>
         </Field>
         <Field label={t('timezone')} htmlFor="lr-tz">
-          <Select id="lr-tz" value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })}>
+          <SelectField
+            id="lr-tz"
+            value={f.timezone}
+            onChange={(e) => setF({ ...f, timezone: e.target.value })}
+          >
             {[...new Set([f.timezone, ...ZONES])].map((z) => (
               <option key={z} value={z}>
                 {z}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <Field label={t('dateFormat')} htmlFor="lr-df">
-          <Select
+          <SelectField
             id="lr-df"
             value={f.dateFormat}
             onChange={(e) => setF({ ...f, dateFormat: e.target.value as keyof typeof FORMATS })}
@@ -530,7 +537,7 @@ export function LanguageRegion({ me }: { me: Me }) {
                 {v}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <p className="rounded-md bg-panel px-3 py-2 text-sm" aria-live="polite">
           {t('preview')}: <b suppressHydrationWarning>{`${date} ${p('hour')}:${p('minute')}`}</b> ·{' '}
@@ -572,28 +579,28 @@ export function IntegrationsTab({ me }: { me: Me }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-soft">{t('integrationsIntro')}</p>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('service')}</Th>
-            <Th>{t('modeCol')}</Th>
-            <Th>{t('details')}</Th>
-          </tr>
-        </thead>
-        <tbody>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('service')}</TableHead>
+            <TableHead>{t('modeCol')}</TableHead>
+            <TableHead>{t('details')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {data.services.map((s) => (
-            <Tr key={s.id}>
-              <Td className="font-medium">{t(`svc.${s.id}` as never)}</Td>
-              <Td>
+            <TableRow key={s.id}>
+              <TableCell className="font-medium">{t(`svc.${s.id}` as never)}</TableCell>
+              <TableCell>
                 <Badge tone={s.mode === 'live' ? 'ok' : 'warn'}>{t(`mode.${s.mode}`)}</Badge>
-              </Td>
-              <Td className="text-xs text-ink-soft">
+              </TableCell>
+              <TableCell className="text-xs text-ink-soft">
                 {s.platforms
                   ? s.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(', ')
                   : t(`svcNote.${s.id}` as never)}
-              </Td>
-            </Tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       <Card>
         <CardTitle>{t('connectedChannels')}</CardTitle>
@@ -671,23 +678,23 @@ function Deliveries({ hook }: { hook: Hook }) {
   return (
     <>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('when')}</Th>
-            <Th>{t('event')}</Th>
-            <Th>{t('status')}</Th>
-            <Th>{t('response')}</Th>
-            <Th>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('when')}</TableHead>
+            <TableHead>{t('event')}</TableHead>
+            <TableHead>{t('status')}</TableHead>
+            <TableHead>{t('response')}</TableHead>
+            <TableHead>
               <span className="sr-only">{t('actions')}</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {d.data.map((x) => (
-            <Tr key={x.id}>
-              <Td className="whitespace-nowrap text-xs">{fmt(x.createdAt)}</Td>
-              <Td className="font-mono text-xs">{x.eventType}</Td>
-              <Td>
+            <TableRow key={x.id}>
+              <TableCell className="whitespace-nowrap text-xs">{fmt(x.createdAt)}</TableCell>
+              <TableCell className="tabular-nums text-xs">{x.eventType}</TableCell>
+              <TableCell>
                 <AdmBadge value={x.status} tone={statusTone(x.status)} />
                 <span className="block text-xs text-ink-soft">{t('attempts', { n: x.attempts })}</span>
                 {x.status === 'failed' && x.nextAttemptAt ? (
@@ -695,13 +702,13 @@ function Deliveries({ hook }: { hook: Hook }) {
                     {t('nextTry', { when: fmt(x.nextAttemptAt) })}
                   </span>
                 ) : null}
-              </Td>
-              <Td className="text-xs">
-                {x.responseStatus ? <span className="font-mono">HTTP {x.responseStatus}</span> : null}
+              </TableCell>
+              <TableCell className="text-xs">
+                {x.responseStatus ? <span className="tabular-nums">HTTP {x.responseStatus}</span> : null}
                 {x.durationMs != null ? <span className="text-ink-soft"> · {x.durationMs} ms</span> : null}
                 {x.error ? <span className="block text-bad">{x.error}</span> : null}
-              </Td>
-              <Td>
+              </TableCell>
+              <TableCell>
                 {x.status === 'failed' || x.status === 'gave_up' ? (
                   <Button
                     size="sm"
@@ -722,10 +729,10 @@ function Deliveries({ hook }: { hook: Hook }) {
                     {t('retryNow')}
                   </Button>
                 ) : null}
-              </Td>
-            </Tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       <ActionResult error={act.error} done={act.done} />
     </>
@@ -758,32 +765,32 @@ export function Webhooks({ me }: { me: Me }) {
           <Empty>{t('noWebhooks')}</Empty>
         ) : (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('endpoint')}</Th>
-                <Th>{t('events')}</Th>
-                <Th>{t('last7Days')}</Th>
-                <Th>{t('status')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('endpoint')}</TableHead>
+                <TableHead>{t('events')}</TableHead>
+                <TableHead>{t('last7Days')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {hooks.data.map((h) => (
                 <Fragment key={h.id}>
-                  <Tr>
-                    <Td>
+                  <TableRow>
+                    <TableCell>
                       <span className="block max-w-[16rem] truncate font-mono text-xs" title={h.url}>
                         {h.url}
                       </span>
                       {h.description ? (
                         <span className="block text-xs text-ink-soft">{h.description}</span>
                       ) : null}
-                    </Td>
-                    <Td className="font-mono text-[11px]">{h.events.join(', ')}</Td>
-                    <Td className="text-xs tabular-nums">{t('deliveryCounts', h.last7Days)}</Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell className="tabular-nums text-xs">{h.events.join(', ')}</TableCell>
+                    <TableCell className="text-xs tabular-nums">{t('deliveryCounts', h.last7Days)}</TableCell>
+                    <TableCell>
                       <AdmBadge
                         value={h.active ? 'active' : 'paused'}
                         tone={h.active ? (h.failingSince ? 'warn' : 'ok') : 'bad'}
@@ -791,8 +798,8 @@ export function Webhooks({ me }: { me: Me }) {
                       {h.disabledReason ? (
                         <span className="block text-xs text-bad">{h.disabledReason}</span>
                       ) : null}
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex flex-wrap gap-1">
                         <Button
                           size="sm"
@@ -845,7 +852,7 @@ export function Webhooks({ me }: { me: Me }) {
                           disabled={act.busy}
                           aria-label={`${t('rotateSecret')} ${h.url}`}
                           onClick={async () => {
-                            if (!window.confirm(t('confirmRotate'))) return;
+                            if (!(await confirmAction(t('confirmRotate')))) return;
                             const r = await act.run<{ secret: string }>(
                               `/webhooks-out/${h.id}/rotate-secret`,
                               { method: 'POST' },
@@ -861,7 +868,7 @@ export function Webhooks({ me }: { me: Me }) {
                           disabled={act.busy}
                           aria-label={`${t('delete')} ${h.url}`}
                           onClick={async () => {
-                            if (!window.confirm(t('confirmDeleteHook'))) return;
+                            if (!(await confirmAction(t('confirmDeleteHook')))) return;
                             if (
                               (await act.run(`/webhooks-out/${h.id}`, { method: 'DELETE' }, t('deleted'))) !==
                               null
@@ -872,18 +879,18 @@ export function Webhooks({ me }: { me: Me }) {
                           {t('delete')}
                         </Button>
                       </div>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                   {open === h.id ? (
-                    <tr>
-                      <td colSpan={5} className="bg-panel px-3 py-3">
+                    <TableRow>
+                      <TableCell colSpan={5} className="bg-panel px-3 py-3">
                         <Deliveries hook={h} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : null}
                 </Fragment>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         )}
         <ActionResult error={act.error} done={act.done} />
@@ -939,7 +946,7 @@ export function Webhooks({ me }: { me: Me }) {
           ) : (
             <Loading />
           )}
-          <Button type="submit" disabled={act.busy || !f.events.length || !f.url}>
+          <Button className="ml-auto" type="submit" disabled={act.busy || !f.events.length || !f.url}>
             {t('addEndpoint')}
           </Button>
           <p className="text-xs text-ink-faint">{t('signingNote')}</p>

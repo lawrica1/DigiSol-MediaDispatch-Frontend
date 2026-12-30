@@ -1,5 +1,6 @@
 'use client';
 /** Unified Inbox (3.4): conversations by kind, reply rules per platform, saved replies, assignments and SLA. */
+import { Timer } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
@@ -8,9 +9,12 @@ import { PLATFORM_LABEL, useLiveStatus } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction, useFmt, useSelected } from './shared';
@@ -142,7 +146,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
       >
         <div className="flex items-center gap-2">
           <Label htmlFor="ib-status">{t('status')}</Label>
-          <Select
+          <SelectField
             id="ib-status"
             className="h-9 w-auto"
             value={status}
@@ -154,11 +158,11 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
                 {t(`tstatus.${s}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="ib-assignee">{t('assignedTo')}</Label>
-          <Select
+          <SelectField
             id="ib-assignee"
             className="h-9 w-auto"
             value={assignee}
@@ -167,7 +171,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
             <option value="">{t('anyone')}</option>
             <option value="me">{t('me')}</option>
             <option value="none">{t('nobody')}</option>
-          </Select>
+          </SelectField>
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="ib-q" className="sr-only">
@@ -196,13 +200,14 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
               <Empty>{t('inboxEmpty')}</Empty>
             ) : (
               <ul
-                className="flex flex-col divide-y divide-line rounded-[10px] border border-line bg-card"
+                className="flex flex-col divide-y divide-line rounded-[10px] border border-line"
                 aria-label={t('conversations')}
               >
                 {rows.map((r) => (
                   <li key={r.id}>
-                    <button
-                      className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left text-sm hover:bg-sky-soft ${selected === r.id ? 'bg-navy-soft' : ''}`}
+                    <Button
+                      variant="ghost"
+                      className={`h-auto w-full flex-col items-stretch gap-0.5 rounded-none px-3 py-2 text-left font-normal ${selected === r.id ? 'bg-accent' : ''}`}
                       aria-current={selected === r.id ? 'true' : undefined}
                       onClick={() => {
                         setOpened(r.id);
@@ -211,9 +216,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <b className="truncate">{r.subject ?? r.preview?.authorName ?? '–'}</b>
-                        <span className="font-mono text-[10.5px] text-ink-faint">
-                          {date(r.lastMessageAt)}
-                        </span>
+                        <span className="tabular-nums text-xs text-ink-faint">{date(r.lastMessageAt)}</span>
                       </span>
                       <span className="truncate text-xs text-ink-soft">
                         {r.preview?.direction === 'outbound' ? `${t('you')}: ` : ''}
@@ -233,7 +236,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
                           <span className="text-[11px] text-ink-soft">→ {r.assigneeName}</span>
                         ) : null}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -326,7 +329,7 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
       <div className="flex flex-wrap items-end gap-2 text-sm">
         <div className="flex flex-col gap-1">
           <Label htmlFor="th-status">{t('status')}</Label>
-          <Select
+          <SelectField
             id="th-status"
             className="h-8 w-32"
             value={d.status}
@@ -337,11 +340,11 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
                 {t(`tstatus.${s}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="th-prio">{t('priority')}</Label>
-          <Select
+          <SelectField
             id="th-prio"
             className="h-8 w-32"
             value={d.priority}
@@ -352,12 +355,12 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
                 {t(`prio.${p}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="th-assign">{t('assignedTo')}</Label>
           {members.data && can(me.roles, 'inbox:assign') ? (
-            <Select
+            <SelectField
               id="th-assign"
               className="h-8 w-48"
               value={d.assigneeId ?? ''}
@@ -369,7 +372,7 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
                   {m.name}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           ) : (
             <div className="flex items-center gap-2">
               <span id="th-assign" className="text-sm">
@@ -400,7 +403,7 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
           >
             <p className="text-[11px] text-ink-soft">
               <b>{m.authorName ?? (m.direction === 'outbound' ? t('you') : '–')}</b> ·{' '}
-              <span className="font-mono">{date(m.sentAt)}</span>
+              <span className="tabular-nums">{date(m.sentAt)}</span>
               {m.direction === 'outbound' ? <> · {t(`mstatus.${m.status}` as never)}</> : null}
               {m.template ? <> · {t('templateUsed', { name: m.template.split(':')[0]! })}</> : null}
               {m.costMinor ? <> · {f.money(m.costMinor)}</> : null}
@@ -484,14 +487,14 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
                 />
               </Field>
               <Field label={t('templateLanguage')} htmlFor="rp-lang">
-                <Select
+                <SelectField
                   id="rp-lang"
                   value={tpl.language}
                   onChange={(e) => setTpl({ ...tpl, language: e.target.value })}
                 >
                   <option value="fr">Français</option>
                   <option value="en">English</option>
-                </Select>
+                </SelectField>
               </Field>
             </div>
           ) : null}
@@ -518,7 +521,7 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
               {cost !== null ? t('sendAndPay', { cost: f.money(cost) }) : t('sendReply')}
             </Button>
             <label className="flex items-center gap-1.5 text-sm">
-              <Checkbox checked={close} onChange={(e) => setClose(e.target.checked)} />
+              <Checkbox checked={close} onCheckedChange={(checked) => setClose(checked === true)} />
               {t('closeAfterReply')}
             </label>
           </div>
@@ -575,24 +578,24 @@ export function SavedReplies({ me }: { me: Me }) {
         <Empty>{t('noSavedReplies')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('title')}</Th>
-              <Th>{t('shortcut')}</Th>
-              <Th>{t('language')}</Th>
-              <Th>{t('text')}</Th>
-              {allowed ? <Th>{t('actions')}</Th> : null}
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('title')}</TableHead>
+              <TableHead>{t('shortcut')}</TableHead>
+              <TableHead>{t('language')}</TableHead>
+              <TableHead>{t('text')}</TableHead>
+              {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {r.data.map((s) => (
-              <Tr key={s.id}>
-                <Td className="font-semibold">{s.title}</Td>
-                <Td className="font-mono text-xs">{s.shortcut ?? '–'}</Td>
-                <Td>{t(`lang.${s.locale}` as never)}</Td>
-                <Td className="max-w-md text-xs text-ink-soft">{s.body}</Td>
+              <TableRow key={s.id}>
+                <TableCell className="font-semibold">{s.title}</TableCell>
+                <TableCell className="tabular-nums text-xs">{s.shortcut ?? '–'}</TableCell>
+                <TableCell>{t(`lang.${s.locale}` as never)}</TableCell>
+                <TableCell className="max-w-md text-xs text-ink-soft">{s.body}</TableCell>
                 {allowed ? (
-                  <Td className="flex gap-1">
+                  <TableCell className="flex gap-1">
                     <Button
                       size="sm"
                       variant="outline"
@@ -622,11 +625,11 @@ export function SavedReplies({ me }: { me: Me }) {
                     >
                       {t('delete')}
                     </Button>
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
       {allowed ? (
@@ -652,13 +655,17 @@ export function SavedReplies({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('language')} htmlFor="sr-lang">
-              <Select id="sr-lang" value={v.locale} onChange={(e) => setV({ ...v, locale: e.target.value })}>
+              <SelectField
+                id="sr-lang"
+                value={v.locale}
+                onChange={(e) => setV({ ...v, locale: e.target.value })}
+              >
                 {['fr', 'en', 'pcm'].map((l) => (
                   <option key={l} value={l}>
                     {t(`lang.${l}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <div className="md:col-span-3">
               <Field label={t('text')} htmlFor="sr-body">
@@ -679,10 +686,10 @@ export function SavedReplies({ me }: { me: Me }) {
                   <label key={k} className="flex items-center gap-1.5 text-sm">
                     <Checkbox
                       checked={v.kinds.includes(k)}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         setV({
                           ...v,
-                          kinds: e.target.checked ? [...v.kinds, k] : v.kinds.filter((x) => x !== k),
+                          kinds: checked === true ? [...v.kinds, k] : v.kinds.filter((x) => x !== k),
                         })
                       }
                     />
@@ -731,9 +738,10 @@ export function AssignmentsSla() {
   if (!sla.data) return <Loading />;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(['urgent', 'high', 'normal', 'low'] as const).map((p) => (
           <Kpi
+            icon={Timer}
             key={p}
             label={t('slaTarget', { p: t(`prio.${p}`) })}
             value={t('hoursN', { n: sla.data!.targets[p]?.hours ?? 0 })}
@@ -741,32 +749,32 @@ export function AssignmentsSla() {
         ))}
       </div>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('person')}</Th>
-            <Th className="text-right">{t('openCol')}</Th>
-            <Th className="text-right">{t('sla.breached')}</Th>
-            <Th className="text-right">{t('sla.due_soon')}</Th>
-            <Th className="text-right">{t('medianFirstReply')}</Th>
-            <Th className="text-right">{t('replied7d')}</Th>
-          </tr>
-        </thead>
-        <tbody>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('person')}</TableHead>
+            <TableHead className="text-right">{t('openCol')}</TableHead>
+            <TableHead className="text-right">{t('sla.breached')}</TableHead>
+            <TableHead className="text-right">{t('sla.due_soon')}</TableHead>
+            <TableHead className="text-right">{t('medianFirstReply')}</TableHead>
+            <TableHead className="text-right">{t('replied7d')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {sla.data.people.map((p) => (
-            <Tr key={p.userId ?? 'none'}>
-              <Td>{p.name ?? t('unassigned')}</Td>
-              <Td className="text-right font-mono">{p.open}</Td>
-              <Td className="text-right font-mono">
+            <TableRow key={p.userId ?? 'none'}>
+              <TableCell>{p.name ?? t('unassigned')}</TableCell>
+              <TableCell className="text-right tabular-nums">{p.open}</TableCell>
+              <TableCell className="text-right tabular-nums">
                 {p.breached ? <Badge tone="bad">{p.breached}</Badge> : 0}
-              </Td>
-              <Td className="text-right font-mono">{p.dueSoon}</Td>
-              <Td className="text-right font-mono">
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{p.dueSoon}</TableCell>
+              <TableCell className="text-right tabular-nums">
                 {p.medianFirstReplyMin == null ? '–' : t('minutesN', { n: p.medianFirstReplyMin })}
-              </Td>
-              <Td className="text-right font-mono">{p.replied7d}</Td>
-            </Tr>
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{p.replied7d}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       <Card>
         <CardTitle>{t('pastResponseTime')}</CardTitle>
@@ -781,7 +789,7 @@ export function AssignmentsSla() {
                   {r.assigneeName ?? t('unassigned')}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-bad">
+                  <span className="tabular-nums text-xs text-bad">
                     {t('dueWas', { when: date(r.slaDueAt) })}
                   </span>
                   <a

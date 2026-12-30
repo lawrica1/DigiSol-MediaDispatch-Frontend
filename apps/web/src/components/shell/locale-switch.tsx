@@ -15,7 +15,7 @@ export function LocaleSwitch() {
     <Button
       variant="outline"
       size="sm"
-      className="h-auto px-2 py-1 font-mono text-ink-soft"
+      className="h-auto px-2 py-1 tabular-nums text-ink-soft"
       aria-label={`${other.toUpperCase()} · ${t('switchLanguage')}`}
       title={t('switchLanguage')}
       onClick={() => router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { locale: other })}

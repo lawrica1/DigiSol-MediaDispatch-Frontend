@@ -22,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       footer={
         <>
           {t('haveAccount')}{' '}
-          <Link className="font-semibold text-info underline" href="/login">
+          <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/login">
             {t('signIn')}
           </Link>
         </>

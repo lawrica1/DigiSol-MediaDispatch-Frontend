@@ -4,6 +4,7 @@
  * drawn map of Cameroon plus a table), geographic campaign targets, an aggregated heatmap by region, and contact lists
  * with consent evidence and SMS broadcasts (consented contacts only, quiet hours, STOP/ARRET).
  */
+import { MapPin, Tags } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -12,9 +13,12 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction, useFmt } from '../engage/shared';
@@ -194,31 +198,35 @@ export function LocationTagging({ me }: { me: Me }) {
   const tagged = posts.data.filter((p) => p.locationId).length;
   return (
     <div className="mt-4 flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label={t('places')} value={f.num(places.data.length)} />
-        <Kpi label={t('postsTagged')} value={`${f.num(tagged)} / ${f.num(posts.data.length)}`} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Kpi icon={MapPin} label={t('places')} value={places.data.length} />
+        <Kpi
+          icon={Tags}
+          label={t('postsTagged')}
+          value={`${f.short(tagged)} / ${f.short(posts.data.length)}`}
+        />
       </div>
       <Card>
         <CardTitle>{t('recentPosts')}</CardTitle>
         <p className="text-xs text-ink-soft">{t('tagHelp')}</p>
         {posts.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('post')}</Th>
-                <Th>{t('statusLabel')}</Th>
-                <Th>{t('place')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('post')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+                <TableHead>{t('place')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {posts.data.map((p) => (
-                <Tr key={p.id}>
-                  <Td className="max-w-[24rem] truncate">{p.title}</Td>
-                  <Td>
+                <TableRow key={p.id}>
+                  <TableCell className="max-w-[24rem] truncate">{p.title}</TableCell>
+                  <TableCell>
                     <StatusBadge status={p.status} />
-                  </Td>
-                  <Td>
-                    <Select
+                  </TableCell>
+                  <TableCell>
+                    <SelectField
                       aria-label={t('placeFor', { post: p.title.slice(0, 40) })}
                       className="h-8"
                       value={p.locationId ?? ''}
@@ -231,11 +239,11 @@ export function LocationTagging({ me }: { me: Me }) {
                           {l.name}
                         </option>
                       ))}
-                    </Select>
-                  </Td>
-                </Tr>
+                    </SelectField>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noPosts')}</Empty>
@@ -337,32 +345,32 @@ export function StoreBranchLocator({ me }: { me: Me }) {
           <CardTitle>{t('places')}</CardTitle>
           {res.data.length ? (
             <Table>
-              <thead>
-                <Tr>
-                  <Th>{t('name')}</Th>
-                  <Th>{t('kindLabel')}</Th>
-                  <Th>{t('cityRegion')}</Th>
-                  <Th>{t('phone')}</Th>
-                  <Th>{t('public')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('name')}</TableHead>
+                  <TableHead>{t('kindLabel')}</TableHead>
+                  <TableHead>{t('cityRegion')}</TableHead>
+                  <TableHead>{t('phone')}</TableHead>
+                  <TableHead>{t('public')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </Tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.map((l) => (
-                  <Tr key={l.id}>
-                    <Td>
+                  <TableRow key={l.id}>
+                    <TableCell>
                       <b>{l.name}</b>
                       <span className="block text-xs text-ink-soft">{l.address}</span>
-                    </Td>
-                    <Td>{t(`placeKind.${l.kind}` as never)}</Td>
-                    <Td>{[l.city, l.region].filter(Boolean).join(' · ') || '–'}</Td>
-                    <Td className="font-mono text-xs">{l.phone ?? '–'}</Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>{t(`placeKind.${l.kind}` as never)}</TableCell>
+                    <TableCell>{[l.city, l.region].filter(Boolean).join(' · ') || '–'}</TableCell>
+                    <TableCell className="tabular-nums text-xs">{l.phone ?? '–'}</TableCell>
+                    <TableCell>
                       {l.public ? <Badge tone="ok">{t('yes')}</Badge> : <Badge tone="navy">{t('no')}</Badge>}
-                    </Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       {manage ? (
                         <span className="flex justify-end gap-1">
                           <Button
@@ -398,10 +406,10 @@ export function StoreBranchLocator({ me }: { me: Me }) {
                           </Button>
                         </span>
                       ) : null}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : (
             <Empty>{t('noPlaces')}</Empty>
@@ -422,7 +430,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('kindLabel')} htmlFor="pl-kind">
-              <Select
+              <SelectField
                 id="pl-kind"
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as Place['kind'] })}
@@ -432,7 +440,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
                     {t(`placeKind.${k}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('phone')} htmlFor="pl-phone">
               <Input
@@ -459,7 +467,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('region')} htmlFor="pl-region">
-              <Select
+              <SelectField
                 id="pl-region"
                 value={form.region}
                 onChange={(e) => setForm({ ...form, region: e.target.value })}
@@ -470,7 +478,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
                     {r}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <fieldset className="md:col-span-3">
               <legend className="mb-1 text-sm font-semibold">{t('openingHours')}</legend>
@@ -497,7 +505,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
               >
                 {t('findOnMap')}
               </Button>
-              <span className="font-mono text-xs text-ink-soft">
+              <span className="tabular-nums text-xs text-ink-soft">
                 {form.lat !== null && form.lng !== null
                   ? `${form.lat.toFixed(4)}, ${form.lng.toFixed(4)}`
                   : t('noPosition')}
@@ -505,7 +513,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={form.public}
-                  onChange={(e) => setForm({ ...form, public: e.target.checked })}
+                  onCheckedChange={(checked) => setForm({ ...form, public: checked === true })}
                 />
                 {t('showPublicly')}
               </label>
@@ -606,34 +614,36 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
         <CardTitle>{t('campaigns')}</CardTitle>
         {res.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('campaign')}</Th>
-                <Th>{t('area')}</Th>
-                <Th className="text-right">{t('contactsInArea')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('campaign')}</TableHead>
+                <TableHead>{t('area')}</TableHead>
+                <TableHead className="text-right">{t('contactsInArea')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </Tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.map((c) => (
-                <Tr key={c.id} className={c.id === sel ? 'bg-navy-soft' : undefined}>
-                  <Td>
+                <TableRow key={c.id}>
+                  <TableCell>
                     <b>{c.name}</b>
                     <span className="block text-xs text-ink-soft">
                       {f.day(c.startDate)} – {f.day(c.endDate)}
                     </span>
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     {c.target ? (
                       [...c.target.regions, ...c.target.cities].join(', ') || t('everywhere')
                     ) : (
                       <span className="text-ink-faint">{t('notTargeted')}</span>
                     )}
-                  </Td>
-                  <Td className="text-right font-mono">{c.target ? f.num(c.target.contactsInArea) : '–'}</Td>
-                  <Td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {c.target ? f.num(c.target.contactsInArea) : '–'}
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button
                       size="sm"
                       variant="outline"
@@ -642,10 +652,10 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
                     >
                       {manage ? t('setArea') : t('view')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noCampaigns')}</Empty>
@@ -662,7 +672,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
                   <label key={r} className="flex items-center gap-2">
                     <Checkbox
                       checked={form.regions.includes(r)}
-                      onChange={() => setForm({ ...form, regions: toggle(form.regions, r) })}
+                      onCheckedChange={() => setForm({ ...form, regions: toggle(form.regions, r) })}
                     />
                     {r}
                   </label>
@@ -679,7 +689,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('aroundPlace')} htmlFor="gt-loc">
-                <Select
+                <SelectField
                   id="gt-loc"
                   value={form.locationId}
                   onChange={(e) => setForm({ ...form, locationId: e.target.value })}
@@ -691,7 +701,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
                       {l.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('radiusKm')} htmlFor="gt-radius">
                 <Input
@@ -712,7 +722,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
                   <label key={l} className="flex items-center gap-2">
                     <Checkbox
                       checked={form.languages.includes(l)}
-                      onChange={() => setForm({ ...form, languages: toggle(form.languages, l) })}
+                      onCheckedChange={() => setForm({ ...form, languages: toggle(form.languages, l) })}
                     />
                     {l === 'fr' ? 'Français' : 'English'}
                   </label>
@@ -775,13 +785,18 @@ export function EngagementHeatmap() {
     <div className="mt-4 flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <Label htmlFor="heat-days">{t('period')}</Label>
-        <Select id="heat-days" className="h-9 w-auto" value={days} onChange={(e) => setDays(e.target.value)}>
+        <SelectField
+          id="heat-days"
+          className="h-9 w-auto"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+        >
           {['30', '90', '365'].map((d) => (
             <option key={d} value={d}>
               {t('lastDays', { n: d })}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </div>
       <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
         <Card>
@@ -792,30 +807,30 @@ export function EngagementHeatmap() {
         <Card>
           <CardTitle>{t('byRegion')}</CardTitle>
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('region')}</Th>
-                <Th className="text-right">{t('contacts')}</Th>
-                <Th className="text-right">{t('smsConsent')}</Th>
-                <Th className="text-right">{t('smsDelivered')}</Th>
-                <Th className="text-right">{t('places')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('region')}</TableHead>
+                <TableHead className="text-right">{t('contacts')}</TableHead>
+                <TableHead className="text-right">{t('smsConsent')}</TableHead>
+                <TableHead className="text-right">{t('smsDelivered')}</TableHead>
+                <TableHead className="text-right">{t('places')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[...h.regions]
                 .sort((a, b) => b.contacts - a.contacts)
                 .map((r) => (
-                  <Tr key={r.region}>
-                    <Td>
+                  <TableRow key={r.region}>
+                    <TableCell>
                       {r.region} <span className="text-xs text-ink-faint">({r.capital})</span>
-                    </Td>
-                    <Td className="text-right font-mono">{f.num(r.contacts)}</Td>
-                    <Td className="text-right font-mono">{f.num(r.consented)}</Td>
-                    <Td className="text-right font-mono">{f.num(r.smsDelivered)}</Td>
-                    <Td className="text-right font-mono">{f.num(r.places)}</Td>
-                  </Tr>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(r.contacts)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(r.consented)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(r.smsDelivered)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(r.places)}</TableCell>
+                  </TableRow>
                 ))}
-            </tbody>
+            </TableBody>
           </Table>
           {h.contactsWithoutRegion ? (
             <p className="mt-2 text-xs text-ink-soft">
@@ -833,6 +848,7 @@ interface List {
   name: string;
   members: number;
   smsConsented: number;
+  whatsappConsented: number;
 }
 interface Member {
   id: string;
@@ -841,6 +857,7 @@ interface Member {
   locale: string;
   region: string | null;
   sms: 'none' | 'granted' | 'opted_out';
+  whatsapp: 'none' | 'granted' | 'opted_out';
   consentSource: string | null;
   consentAt: string | null;
 }
@@ -881,7 +898,16 @@ export function ContactLists({ me }: { me: Me }) {
   const manage = can(me.roles, 'contact:manage');
   const act = useAction();
   const [newList, setNewList] = useState('');
-  const [c, setC] = useState({ name: '', phone: '', locale: 'fr', region: '', source: '', note: '' });
+  const [c, setC] = useState({
+    name: '',
+    phone: '',
+    locale: 'fr',
+    region: '',
+    source: '',
+    note: '',
+    bySms: true,
+    byWa: false,
+  });
   const [sms, setSms] = useState({ body: '', locale: 'fr', when: '' });
   const [quote, setQuote] = useState<Quote | null>(null);
   if (lists.error) return <Failed error={lists.error} />;
@@ -906,21 +932,23 @@ export function ContactLists({ me }: { me: Me }) {
   };
   const addContact = async (e: React.FormEvent) => {
     e.preventDefault();
+    const consent = c.source ? { source: c.source, note: c.note || undefined } : undefined;
     const body = {
       name: c.name || undefined,
       phone: c.phone,
       locale: c.locale,
       region: c.region || undefined,
       listId: listId ?? undefined,
-      smsConsent: c.source ? { source: c.source, note: c.note || undefined } : undefined,
+      smsConsent: c.bySms ? consent : undefined,
+      whatsappConsent: c.byWa ? consent : undefined,
     };
     if (await act.run('/contacts', { method: 'POST', body }, t('contactSaved'))) {
-      setC({ name: '', phone: '', locale: c.locale, region: '', source: '', note: '' });
+      setC({ ...c, byWa: false, name: '', phone: '', region: '', source: '', note: '' });
       reloadAll();
     }
   };
-  const optOut = async (id: string) => {
-    if ((await act.run(`/contacts/${id}/sms-opt-out`, { method: 'POST' }, t('optedOut'))) !== null)
+  const optOut = async (id: string, channel: 'sms' | 'whatsapp') => {
+    if ((await act.run(`/contacts/${id}/${channel}-opt-out`, { method: 'POST' }, t('optedOut'))) !== null)
       reloadAll();
   };
   const getQuote = async () => {
@@ -958,17 +986,19 @@ export function ContactLists({ me }: { me: Me }) {
           <ul className="mt-2 flex flex-col gap-1">
             {lists.data.map((l) => (
               <li key={l.id}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => setListId(l.id)}
                   aria-current={l.id === listId ? 'true' : undefined}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-panel ${l.id === listId ? 'bg-navy-soft font-semibold text-navy' : ''}`}
+                  className={`h-auto w-full justify-between px-2 py-1.5 text-left whitespace-normal ${l.id === listId ? 'font-semibold text-foreground' : ''}`}
                 >
                   <span>{l.name}</span>
-                  <span className="font-mono text-xs text-ink-soft">
+                  <span className="tabular-nums text-xs text-ink-soft">
                     {t('listCounts', { members: f.num(l.members), consented: f.num(l.smsConsented) })}
+                    {' · '}
+                    {t('waConsented', { n: f.num(l.whatsappConsented) })}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -983,7 +1013,7 @@ export function ContactLists({ me }: { me: Me }) {
                   required
                 />
               </Field>
-              <Button type="submit" variant="outline" disabled={act.busy}>
+              <Button className="ml-auto" type="submit" variant="outline" disabled={act.busy}>
                 {t('create')}
               </Button>
             </form>
@@ -1002,49 +1032,64 @@ export function ContactLists({ me }: { me: Me }) {
           ) : members.data.length ? (
             <div className="max-h-96 overflow-auto">
               <Table>
-                <thead>
-                  <Tr>
-                    <Th>{t('name')}</Th>
-                    <Th>{t('phone')}</Th>
-                    <Th>{t('region')}</Th>
-                    <Th>{t('sms')}</Th>
-                    <Th>{t('consentSource')}</Th>
-                    <Th>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('name')}</TableHead>
+                    <TableHead>{t('phone')}</TableHead>
+                    <TableHead>{t('region')}</TableHead>
+                    <TableHead>{t('sms')}</TableHead>
+                    <TableHead>WhatsApp</TableHead>
+                    <TableHead>{t('consentSource')}</TableHead>
+                    <TableHead>
                       <span className="sr-only">{t('actions')}</span>
-                    </Th>
-                  </Tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {members.data.map((m) => (
-                    <Tr key={m.id}>
-                      <Td>{m.name ?? '–'}</Td>
-                      <Td className="font-mono text-xs">{m.phone ?? '–'}</Td>
-                      <Td>{m.region ?? '–'}</Td>
-                      <Td>
+                    <TableRow key={m.id}>
+                      <TableCell>{m.name ?? '–'}</TableCell>
+                      <TableCell className="tabular-nums text-xs">{m.phone ?? '–'}</TableCell>
+                      <TableCell>{m.region ?? '–'}</TableCell>
+                      <TableCell>
                         <StatusBadge status={`sms_${m.sms}`} tone={smsTone(m.sms)} />
-                      </Td>
-                      <Td className="text-xs">
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={`sms_${m.whatsapp}`} tone={smsTone(m.whatsapp)} />
+                      </TableCell>
+                      <TableCell className="text-xs">
                         {m.consentSource ?? '–'}
                         {m.consentAt ? (
                           <span className="block text-ink-faint">{f.day(m.consentAt)}</span>
                         ) : null}
-                      </Td>
-                      <Td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {manage && m.sms === 'granted' ? (
                           <Button
                             size="sm"
                             variant="ghost"
                             disabled={act.busy}
-                            onClick={() => void optOut(m.id)}
+                            onClick={() => void optOut(m.id, 'sms')}
                             aria-label={t('optOutNamed', { name: m.name ?? m.phone ?? '' })}
                           >
-                            {t('optOut')}
+                            {t('optOutSms')}
                           </Button>
                         ) : null}
-                      </Td>
-                    </Tr>
+                        {manage && m.whatsapp === 'granted' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={act.busy}
+                            onClick={() => void optOut(m.id, 'whatsapp')}
+                            aria-label={t('whatsappOptOutNamed', { name: m.name ?? m.phone ?? '' })}
+                          >
+                            {t('optOutWhatsapp')}
+                          </Button>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             </div>
           ) : (
@@ -1080,14 +1125,14 @@ export function ContactLists({ me }: { me: Me }) {
                 />
               </Field>
               <Field label={t('language')} htmlFor="ct-locale">
-                <Select
+                <SelectField
                   id="ct-locale"
                   value={c.locale}
                   onChange={(e) => setC({ ...c, locale: e.target.value })}
                 >
                   <option value="fr">Français</option>
                   <option value="en">English</option>
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('region')} htmlFor="ct-region">
                 <Input
@@ -1103,6 +1148,7 @@ export function ContactLists({ me }: { me: Me }) {
                   value={c.source}
                   onChange={(e) => setC({ ...c, source: e.target.value })}
                   maxLength={80}
+                  required={c.byWa}
                 />
               </Field>
               <Field label={t('consentNote')} htmlFor="ct-note">
@@ -1113,6 +1159,23 @@ export function ContactLists({ me }: { me: Me }) {
                   maxLength={300}
                 />
               </Field>
+              <fieldset className="flex items-center gap-4 text-sm sm:col-span-2">
+                <legend className="mb-1 text-sm font-medium">{t('consentFor')}</legend>
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={c.bySms}
+                    onCheckedChange={(checked) => setC({ ...c, bySms: checked === true })}
+                  />
+                  {t('sms')}
+                </label>
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={c.byWa}
+                    onCheckedChange={(checked) => setC({ ...c, byWa: checked === true })}
+                  />
+                  WhatsApp
+                </label>
+              </fieldset>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={act.busy || !listId}>
                   {t('saveContact')}
@@ -1138,7 +1201,7 @@ export function ContactLists({ me }: { me: Me }) {
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('language')} htmlFor="sms-locale" hint={t('optOutLine')}>
-                  <Select
+                  <SelectField
                     id="sms-locale"
                     value={sms.locale}
                     onChange={(e) => {
@@ -1148,7 +1211,7 @@ export function ContactLists({ me }: { me: Me }) {
                   >
                     <option value="fr">Français (ARRET)</option>
                     <option value="en">English (STOP)</option>
-                  </Select>
+                  </SelectField>
                 </Field>
                 <Field label={t('sendLater')} htmlFor="sms-when">
                   <Input
@@ -1212,28 +1275,28 @@ export function ContactLists({ me }: { me: Me }) {
           <Loading />
         ) : casts.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('list')}</Th>
-                <Th>{t('message')}</Th>
-                <Th>{t('statusLabel')}</Th>
-                <Th className="text-right">{t('delivered')}</Th>
-                <Th className="text-right">{t('creditsLabel')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('list')}</TableHead>
+                <TableHead>{t('message')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+                <TableHead className="text-right">{t('delivered')}</TableHead>
+                <TableHead className="text-right">{t('creditsLabel')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </Tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {casts.data.map((b) => (
-                <Tr key={b.id}>
-                  <Td>{f.day(b.scheduledFor ?? b.createdAt)}</Td>
-                  <Td>{b.listName ?? '–'}</Td>
-                  <Td className="max-w-[20rem] truncate" title={b.body}>
+                <TableRow key={b.id}>
+                  <TableCell>{f.day(b.scheduledFor ?? b.createdAt)}</TableCell>
+                  <TableCell>{b.listName ?? '–'}</TableCell>
+                  <TableCell className="max-w-[20rem] truncate" title={b.body}>
                     {b.body}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge
                       status={b.status}
                       tone={
@@ -1244,22 +1307,22 @@ export function ContactLists({ me }: { me: Me }) {
                             : 'warn'
                       }
                     />
-                  </Td>
-                  <Td className="text-right font-mono">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {f.num(b.counts.delivered ?? 0)} /{' '}
                     {f.num((b.counts.eligible ?? 0) || (b.counts.total ?? 0))}
-                  </Td>
-                  <Td className="text-right font-mono">{f.num(b.credits)}</Td>
-                  <Td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(b.credits)}</TableCell>
+                  <TableCell className="text-right">
                     {manage && ['queued', 'sending'].includes(b.status) ? (
                       <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => void cancel(b.id)}>
                         {t('cancel')}
                       </Button>
                     ) : null}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noBroadcasts')}</Empty>

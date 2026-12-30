@@ -3,21 +3,27 @@
  * Clients & Portfolio (3.4): internal and client work side by side, never mixed in totals.
  * Contracts, time and ad spend (append-only), and the report files of client workspaces.
  */
+import { LayoutGrid, Send, ClipboardCheck, MessagesSquare, Clock } from 'lucide-react';
 import { can } from '@md/core';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { switchWorkspace } from '@/lib/cookies';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
+import { confirmAction } from '@/components/ui/confirm';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
+import { slugify } from '../workspaces';
 import { ActionResult, isoDay, PLATFORMS, toMinor, useAction, useFmt } from './shared';
 
 type Money = { currency: string; amountMinor: number };
@@ -64,7 +70,7 @@ interface Contract {
   cycle: 'monthly' | 'quarterly' | 'one_off';
   hoursIncluded: number;
   hoursUsedThisMonth: number;
-  overHours: number;
+  overHours: boolean;
   status: 'draft' | 'active' | 'ended';
   notes: string | null;
 }
@@ -123,20 +129,26 @@ function TypeBadge({ type }: { type: string }) {
   return <Badge tone={type === 'client' ? 'client' : 'internal'}>{t(`wtype.${type}` as never)}</Badge>;
 }
 
-function SideKpis({ title, s }: { title: string; s: Side }) {
+/** Totals for one side, as plain tiles; `type` adds the Internal/Client badge where both sides are shown. */
+function SideKpis({ s, type }: { s: Side; type?: 'internal' | 'client' }) {
   const t = useTranslations('eng');
-  const f = useFmt();
+  const tiles = (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <Kpi icon={LayoutGrid} label={t('workspaces')} value={s.workspaces} />
+      <Kpi icon={Send} label={t('published30')} value={s.published30d} />
+      <Kpi icon={ClipboardCheck} label={t('pendingApprovals')} value={s.pendingApprovals} />
+      <Kpi icon={MessagesSquare} label={t('openConversations')} value={s.openConversations} />
+      <Kpi icon={Clock} label={t('hoursMonth')} value={s.hoursThisMonth} />
+    </div>
+  );
+  if (!type) return tiles;
   return (
-    <Card>
-      <CardTitle>{title}</CardTitle>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label={t('workspaces')} value={f.num(s.workspaces)} />
-        <Kpi label={t('published30')} value={f.num(s.published30d)} />
-        <Kpi label={t('pendingApprovals')} value={f.num(s.pendingApprovals)} />
-        <Kpi label={t('openConversations')} value={f.num(s.openConversations)} />
-        <Kpi label={t('hoursMonth')} value={f.num(s.hoursThisMonth)} />
+    <div className="flex flex-col gap-2">
+      <div>
+        <TypeBadge type={type} />
       </div>
-    </Card>
+      {tiles}
+    </div>
   );
 }
 
@@ -146,43 +158,43 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
   const money = useMoneyList();
   if (!rows.length) return <Empty>{t('noWorkspaces')}</Empty>;
   return (
-    <Table className="mt-3">
-      <thead>
-        <tr>
-          <Th>{t('workspace')}</Th>
-          <Th>{t('published30')}</Th>
-          <Th>{t('scheduledCol')}</Th>
-          <Th>{t('pendingApprovals')}</Th>
-          <Th>{t('openConversations')}</Th>
-          <Th>{t('hoursMonth')}</Th>
-          <Th>{t('spendMonth')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('workspace')}</TableHead>
+          <TableHead>{t('published30')}</TableHead>
+          <TableHead>{t('scheduledCol')}</TableHead>
+          <TableHead>{t('pendingApprovals')}</TableHead>
+          <TableHead>{t('openConversations')}</TableHead>
+          <TableHead>{t('hoursMonth')}</TableHead>
+          <TableHead>{t('spendMonth')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {rows.map((w) => (
-          <Tr key={w.id}>
-            <Td>
+          <TableRow key={w.id}>
+            <TableCell>
               <span className="font-medium">{w.name}</span> <TypeBadge type={w.type} />
               <p className="text-xs text-ink-soft">
                 {w.type === 'client'
                   ? (w.clientName ?? '–')
                   : [w.division, w.costCentre].filter(Boolean).join(' · ') || '–'}
               </p>
-            </Td>
-            <Td className="font-mono">{f.num(w.published30d)}</Td>
-            <Td className="font-mono">{f.num(w.scheduled)}</Td>
-            <Td className="font-mono">{f.num(w.pendingApprovals)}</Td>
-            <Td className="font-mono">{f.num(w.openConversations)}</Td>
-            <Td className="font-mono">
-              {f.num(w.hoursThisMonth)}
+            </TableCell>
+            <TableCell className="tabular-nums">{f.num(w.published30d)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.scheduled)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.pendingApprovals)}</TableCell>
+            <TableCell className="tabular-nums">{f.num(w.openConversations)}</TableCell>
+            <TableCell className="tabular-nums">
+              {f.num(w.hoursThisMonth, 1)}
               {w.contract ? (
                 <span className="text-ink-soft"> / {f.num(w.contract.hoursIncluded)}</span>
               ) : null}
-            </Td>
-            <Td className="font-mono text-xs">{money(w.spendThisMonth)}</Td>
-          </Tr>
+            </TableCell>
+            <TableCell className="tabular-nums text-xs">{money(w.spendThisMonth)}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }
@@ -198,12 +210,9 @@ export function PortfolioOverview({ me }: { me: Me }) {
       {res.data ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink-soft">{t('portfolioIntro')}</p>
-          <SideKpis title={t('internalWork')} s={res.data.internal} />
-          <SideKpis title={t('clientWork')} s={res.data.client} />
-          <Card>
-            <CardTitle>{t('allWorkspacesTitle')}</CardTitle>
-            <WorkspaceTable rows={res.data.workspaces} />
-          </Card>
+          <SideKpis type="internal" s={res.data.internal} />
+          <SideKpis type="client" s={res.data.client} />
+          <WorkspaceTable rows={res.data.workspaces} />
         </div>
       ) : null}
     </Guard>
@@ -212,7 +221,6 @@ export function PortfolioOverview({ me }: { me: Me }) {
 
 /** Clients › Internal Work: DigiSol's own workspaces by division and cost centre. */
 export function InternalWork({ me }: { me: Me }) {
-  const t = useTranslations('eng');
   const res = useResource<Portfolio>(can(me.roles, 'client:manage') ? '/clients/portfolio' : null);
   return (
     <Guard me={me}>
@@ -220,20 +228,26 @@ export function InternalWork({ me }: { me: Me }) {
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
-          <SideKpis title={t('internalWork')} s={res.data.internal} />
-          <Card>
-            <CardTitle>{t('internalWorkspaces')}</CardTitle>
-            <WorkspaceTable rows={res.data.workspaces.filter((w) => w.type === 'internal')} />
-          </Card>
+          <SideKpis s={res.data.internal} />
+          <WorkspaceTable rows={res.data.workspaces.filter((w) => w.type === 'internal')} />
         </div>
       ) : null}
     </Guard>
   );
 }
 
+/** Client and workspace name: two workspaces may belong to one client. */
+const clientLabel = (client: string | null, workspace: string) =>
+  [...new Set([client, workspace])].filter(Boolean).join(' · ');
+
+const NEW = 'new';
+/** The slug is internal, so a time suffix keeps it unique without asking the user for one. */
+const newSlug = (name: string) => `${slugify(name).slice(0, 30) || 'client'}-${Date.now().toString(36)}`;
+
 /** Clients › Client Accounts: client workspaces with their active contract and use this month. */
 export function ClientAccounts({ me }: { me: Me }) {
   const t = useTranslations('eng');
+  const tp = useTranslations('pub');
   const f = useFmt();
   const money = useMoneyList();
   const router = useRouter();
@@ -263,17 +277,118 @@ export function ClientAccounts({ me }: { me: Me }) {
       clientPhone: form.phone.trim() || null,
       clientAddress: form.address.trim() || null,
     };
-    if ((await act.run(`/workspaces/${form.id}`, { method: 'PATCH', body }, t('saved'))) !== null) {
+    const ok =
+      form.id === NEW
+        ? await act.run(
+            '/workspaces',
+            { method: 'POST', body: { ...body, type: 'client', slug: newSlug(body.name) } },
+            t('saved'),
+          )
+        : await act.run(`/workspaces/${form.id}`, { method: 'PATCH', body }, t('saved'));
+    if (ok !== null) {
       setForm(null);
       res.reload();
+      router.refresh(); // the workspace switcher lists clients too
     }
   };
+  const close = () => {
+    setForm(null);
+    act.setError(null);
+  };
+  const clientForm = (form: ClientForm) => (
+    <form
+      method="post"
+      aria-label={t(form.id === NEW ? 'addClient' : 'editClient')}
+      className="mt-3 grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={close}>
+        <ArrowLeft aria-hidden />
+        {tp('back')}
+      </Button>
+      <Field label={t('clientName')} htmlFor={`c-client-${form.id}`}>
+        <Input
+          id={`c-client-${form.id}`}
+          required
+          maxLength={160}
+          value={form.clientName}
+          onChange={(e) => setForm({ ...form, clientName: e.target.value })}
+        />
+      </Field>
+      <Field label={t('workspace')} htmlFor={`c-name-${form.id}`}>
+        <Input
+          id={`c-name-${form.id}`}
+          required
+          minLength={2}
+          maxLength={120}
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+      </Field>
+      <Field label={t('contactEmail')} htmlFor={`c-email-${form.id}`} hint={t('optional')}>
+        <Input
+          id={`c-email-${form.id}`}
+          type="email"
+          autoComplete="off"
+          maxLength={254}
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+      </Field>
+      <Field label={t('phone')} htmlFor={`c-phone-${form.id}`} hint={t('optional')}>
+        <Input
+          id={`c-phone-${form.id}`}
+          type="tel"
+          autoComplete="off"
+          maxLength={30}
+          value={form.phone}
+          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        />
+      </Field>
+      <Field label={t('address')} htmlFor={`c-address-${form.id}`} hint={t('optional')}>
+        <Input
+          id={`c-address-${form.id}`}
+          autoComplete="off"
+          maxLength={500}
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+        />
+      </Field>
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={act.busy}>
+          {t('save')}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={close}>
+          {t('cancel')}
+        </Button>
+      </div>
+    </form>
+  );
   return (
     <Guard me={me}>
       {res.loading && !res.data ? <Loading /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data && !rows.length ? <Empty>{t('noClients')}</Empty> : null}
-      <ActionResult error={act.error} done={act.done} />
+      <div className="mb-4 flex flex-col gap-4 empty:hidden">
+        <ActionResult error={act.error} done={act.done} />
+        {form?.id === NEW ? (
+          <Card>
+            <CardTitle>{t('addClient')}</CardTitle>
+            {clientForm(form)}
+          </Card>
+        ) : res.data ? (
+          <Button
+            size="sm"
+            className="self-end"
+            onClick={() => setForm({ id: NEW, clientName: '', name: '', email: '', phone: '', address: '' })}
+          >
+            {t('addClient')}
+          </Button>
+        ) : null}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         {rows.map((w) => (
           <Card key={w.id}>
@@ -284,74 +399,7 @@ export function ClientAccounts({ me }: { me: Me }) {
               </div>
               <TypeBadge type="client" />
             </div>
-            {form?.id === w.id ? (
-              <form
-                method="post"
-                aria-label={t('editClient')}
-                className="mt-3 grid gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void save();
-                }}
-              >
-                <Field label={t('clientName')} htmlFor={`c-client-${w.id}`}>
-                  <Input
-                    id={`c-client-${w.id}`}
-                    required
-                    maxLength={160}
-                    value={form.clientName}
-                    onChange={(e) => setForm({ ...form, clientName: e.target.value })}
-                  />
-                </Field>
-                <Field label={t('workspace')} htmlFor={`c-name-${w.id}`}>
-                  <Input
-                    id={`c-name-${w.id}`}
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  />
-                </Field>
-                <Field label={t('contactEmail')} htmlFor={`c-email-${w.id}`} hint={t('optional')}>
-                  <Input
-                    id={`c-email-${w.id}`}
-                    type="email"
-                    autoComplete="off"
-                    maxLength={254}
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  />
-                </Field>
-                <Field label={t('phone')} htmlFor={`c-phone-${w.id}`} hint={t('optional')}>
-                  <Input
-                    id={`c-phone-${w.id}`}
-                    type="tel"
-                    autoComplete="off"
-                    maxLength={30}
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  />
-                </Field>
-                <Field label={t('address')} htmlFor={`c-address-${w.id}`} hint={t('optional')}>
-                  <Input
-                    id={`c-address-${w.id}`}
-                    autoComplete="off"
-                    maxLength={500}
-                    value={form.address}
-                    onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  />
-                </Field>
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={act.busy}>
-                    {t('save')}
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setForm(null)}>
-                    {t('cancel')}
-                  </Button>
-                </div>
-              </form>
-            ) : null}
+            {form?.id === w.id ? clientForm(form) : null}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
               {w.clientEmail ? (
                 <>
@@ -384,20 +432,20 @@ export function ClientAccounts({ me }: { me: Me }) {
               {w.contract ? (
                 <>
                   <dt className="text-ink-soft">{t('retainer')}</dt>
-                  <dd className="font-mono">{f.money(w.contract.retainerMinor, w.contract.currency)}</dd>
+                  <dd className="tabular-nums">{f.money(w.contract.retainerMinor, w.contract.currency)}</dd>
                 </>
               ) : null}
               <dt className="text-ink-soft">{t('hoursMonth')}</dt>
-              <dd className="font-mono">
-                {f.num(w.hoursThisMonth)}
+              <dd className="tabular-nums">
+                {f.num(w.hoursThisMonth, 1)}
                 {w.contract ? ` / ${f.num(w.contract.hoursIncluded)}` : ''}
               </dd>
               <dt className="text-ink-soft">{t('spendMonth')}</dt>
-              <dd className="font-mono text-xs">{money(w.spendThisMonth)}</dd>
+              <dd className="tabular-nums text-xs">{money(w.spendThisMonth)}</dd>
               <dt className="text-ink-soft">{t('published30')}</dt>
-              <dd className="font-mono">{f.num(w.published30d)}</dd>
+              <dd className="tabular-nums">{f.num(w.published30d)}</dd>
               <dt className="text-ink-soft">{t('pendingApprovals')}</dt>
-              <dd className="font-mono">{f.num(w.pendingApprovals)}</dd>
+              <dd className="tabular-nums">{f.num(w.pendingApprovals)}</dd>
             </dl>
             <div className="mt-3 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => open(w.id)}>
@@ -432,6 +480,7 @@ export function ClientAccounts({ me }: { me: Me }) {
 /** Clients › Contracts & Billing: retainers, hours included and used this month. */
 export function ContractsBilling({ me }: { me: Me }) {
   const t = useTranslations('eng');
+  const tp = useTranslations('pub');
   const f = useFmt();
   const allowed = can(me.roles, 'client:manage');
   const res = useResource<Contract[]>(allowed ? '/clients/contracts' : null);
@@ -450,9 +499,14 @@ export function ContractsBilling({ me }: { me: Me }) {
     status: 'draft' as Contract['status'],
     notes: '',
   };
-  const [form, setForm] = useState(blank);
+  const [form, setForm] = useState<typeof blank | null>(null);
+  const close = () => {
+    setForm(null);
+    act.setError(null);
+  };
   const clientsWs = port.data?.workspaces.filter((w) => w.type === 'client') ?? [];
   const save = async () => {
+    if (!form) return;
     const body = {
       workspaceId: form.workspaceId,
       name: form.name,
@@ -471,11 +525,12 @@ export function ContractsBilling({ me }: { me: Me }) {
       t('saved'),
     );
     if (ok !== null) {
-      setForm(blank);
+      setForm(null);
       res.reload();
     }
   };
-  const edit = (c: Contract) =>
+  const edit = (c: Contract) => {
+    act.setError(null);
     setForm({
       id: c.id,
       workspaceId: c.workspaceId,
@@ -489,9 +544,153 @@ export function ContractsBilling({ me }: { me: Me }) {
       status: c.status,
       notes: c.notes ?? '',
     });
+    window.scrollTo({ top: 0 });
+  };
   return (
     <Guard me={me}>
       <div className="flex flex-col gap-4">
+        <ActionResult error={act.error} done={act.done} />
+        {form ? (
+          <Card>
+            <CardTitle>{form.id ? t('editContract') : t('addContract')}</CardTitle>
+            <form
+              method="post"
+              aria-label={t(form.id ? 'editContract' : 'addContract')}
+              className="mt-3 grid gap-3 md:grid-cols-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="justify-self-start md:col-span-2"
+                onClick={close}
+              >
+                <ArrowLeft aria-hidden />
+                {tp('back')}
+              </Button>
+              <Field label={t('clientWorkspace')} htmlFor="k-ws">
+                <SelectField
+                  id="k-ws"
+                  required
+                  value={form.workspaceId}
+                  onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
+                >
+                  <option value="">{t('choose')}</option>
+                  {clientsWs.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {clientLabel(w.clientName, w.name)}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label={t('name')} htmlFor="k-name">
+                <Input
+                  id="k-name"
+                  required
+                  maxLength={120}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </Field>
+              <Field label={t('startDate')} htmlFor="k-start">
+                <Input
+                  id="k-start"
+                  type="date"
+                  required
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                />
+              </Field>
+              <Field label={t('endDate')} htmlFor="k-end" hint={t('optional')}>
+                <Input
+                  id="k-end"
+                  type="date"
+                  value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                />
+              </Field>
+              <Field label={t('retainer')} htmlFor="k-ret">
+                <div className="flex gap-2">
+                  <Input
+                    id="k-ret"
+                    inputMode="decimal"
+                    value={form.retainer}
+                    onChange={(e) => setForm({ ...form, retainer: e.target.value })}
+                  />
+                  <SelectField
+                    aria-label={t('currency')}
+                    className="w-24"
+                    value={form.currency}
+                    onChange={(e) => setForm({ ...form, currency: e.target.value as Contract['currency'] })}
+                  >
+                    {CURRENCIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </SelectField>
+                </div>
+              </Field>
+              <Field label={t('cycleLabel')} htmlFor="k-cycle">
+                <SelectField
+                  id="k-cycle"
+                  value={form.cycle}
+                  onChange={(e) => setForm({ ...form, cycle: e.target.value as Contract['cycle'] })}
+                >
+                  {(['monthly', 'quarterly', 'one_off'] as const).map((c) => (
+                    <option key={c} value={c}>
+                      {t(`cycle.${c}` as never)}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label={t('hoursIncluded')} htmlFor="k-hours">
+                <Input
+                  id="k-hours"
+                  type="number"
+                  min={0}
+                  value={form.hoursIncluded}
+                  onChange={(e) => setForm({ ...form, hoursIncluded: e.target.value })}
+                />
+              </Field>
+              <Field label={t('status')} htmlFor="k-status">
+                <SelectField
+                  id="k-status"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value as Contract['status'] })}
+                >
+                  {(['draft', 'active', 'ended'] as const).map((s) => (
+                    <option key={s} value={s}>
+                      {t(`kstatus.${s}` as never)}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label={t('notes')} htmlFor="k-notes" hint={t('optional')}>
+                <Input
+                  id="k-notes"
+                  maxLength={2000}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                />
+              </Field>
+              <div className="flex items-end gap-2">
+                <Button type="submit" disabled={act.busy}>
+                  {t('save')}
+                </Button>
+                <Button type="button" variant="ghost" onClick={close}>
+                  {t('cancel')}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        ) : (
+          <Button size="sm" className="self-end" onClick={() => setForm(blank)}>
+            {t('addContract')}
+          </Button>
+        )}
         <Card>
           <CardTitle>{t('contracts')}</CardTitle>
           {res.loading && !res.data ? <Loading /> : null}
@@ -499,182 +698,60 @@ export function ContractsBilling({ me }: { me: Me }) {
           {res.data && !res.data.length ? <Empty>{t('noContracts')}</Empty> : null}
           {res.data?.length ? (
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('contract')}</Th>
-                  <Th>{t('dates')}</Th>
-                  <Th>{t('retainer')}</Th>
-                  <Th>{t('hoursUsed')}</Th>
-                  <Th>{t('status')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('contract')}</TableHead>
+                  <TableHead>{t('dates')}</TableHead>
+                  <TableHead>{t('retainer')}</TableHead>
+                  <TableHead>{t('hoursUsed')}</TableHead>
+                  <TableHead>{t('status')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.map((c) => (
-                  <Tr key={c.id}>
-                    <Td>
+                  <TableRow key={c.id}>
+                    <TableCell>
                       <span className="font-medium">{c.name}</span>
-                      <p className="text-xs text-ink-soft">{c.clientName ?? c.workspaceName}</p>
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs">
+                      <p className="text-xs text-ink-soft">{clientLabel(c.clientName, c.workspaceName)}</p>
+                      {c.notes ? (
+                        <p className="text-xs text-ink-soft [overflow-wrap:anywhere]">{c.notes}</p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
                       {f.day(c.startDate)} – {c.endDate ? f.day(c.endDate) : t('open')}
-                    </Td>
-                    <Td className="font-mono">
+                    </TableCell>
+                    <TableCell className="tabular-nums">
                       {f.money(c.retainerMinor, c.currency)}
                       <p className="text-xs text-ink-soft">{t(`cycle.${c.cycle}` as never)}</p>
-                    </Td>
-                    <Td className="font-mono">
-                      {f.num(c.hoursUsedThisMonth)} / {f.num(c.hoursIncluded)}
-                      {c.overHours > 0 ? (
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {f.num(c.hoursUsedThisMonth, 1)} / {f.num(c.hoursIncluded)}
+                      {c.overHours ? (
                         <p>
-                          <Badge tone="warn">{t('overHours', { n: f.num(c.overHours) })}</Badge>
+                          <Badge tone="warn">
+                            {t('overHours', { n: f.num(c.hoursUsedThisMonth - c.hoursIncluded, 1) })}
+                          </Badge>
                         </p>
                       ) : null}
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <Badge tone={c.status === 'active' ? 'ok' : c.status === 'ended' ? 'navy' : 'warn'}>
                         {t(`kstatus.${c.status}` as never)}
                       </Badge>
-                    </Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Button size="sm" variant="ghost" onClick={() => edit(c)}>
                         {t('edit')}
                       </Button>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : null}
-        </Card>
-        <Card>
-          <CardTitle>{form.id ? t('editContract') : t('addContract')}</CardTitle>
-          <form
-            method="post"
-            className="mt-3 grid gap-3 md:grid-cols-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save();
-            }}
-          >
-            <Field label={t('clientWorkspace')} htmlFor="k-ws">
-              <Select
-                id="k-ws"
-                required
-                value={form.workspaceId}
-                onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
-              >
-                <option value="">{t('choose')}</option>
-                {clientsWs.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.clientName ?? w.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t('name')} htmlFor="k-name">
-              <Input
-                id="k-name"
-                required
-                maxLength={120}
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-            </Field>
-            <Field label={t('startDate')} htmlFor="k-start">
-              <Input
-                id="k-start"
-                type="date"
-                required
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-              />
-            </Field>
-            <Field label={t('endDate')} htmlFor="k-end" hint={t('optional')}>
-              <Input
-                id="k-end"
-                type="date"
-                value={form.endDate}
-                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-              />
-            </Field>
-            <Field label={t('retainer')} htmlFor="k-ret">
-              <div className="flex gap-2">
-                <Input
-                  id="k-ret"
-                  inputMode="decimal"
-                  value={form.retainer}
-                  onChange={(e) => setForm({ ...form, retainer: e.target.value })}
-                />
-                <Select
-                  aria-label={t('currency')}
-                  className="w-24"
-                  value={form.currency}
-                  onChange={(e) => setForm({ ...form, currency: e.target.value as Contract['currency'] })}
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </Select>
-              </div>
-            </Field>
-            <Field label={t('cycleLabel')} htmlFor="k-cycle">
-              <Select
-                id="k-cycle"
-                value={form.cycle}
-                onChange={(e) => setForm({ ...form, cycle: e.target.value as Contract['cycle'] })}
-              >
-                {(['monthly', 'quarterly', 'one_off'] as const).map((c) => (
-                  <option key={c} value={c}>
-                    {t(`cycle.${c}` as never)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t('hoursIncluded')} htmlFor="k-hours">
-              <Input
-                id="k-hours"
-                type="number"
-                min={0}
-                value={form.hoursIncluded}
-                onChange={(e) => setForm({ ...form, hoursIncluded: e.target.value })}
-              />
-            </Field>
-            <Field label={t('status')} htmlFor="k-status">
-              <Select
-                id="k-status"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as Contract['status'] })}
-              >
-                {(['draft', 'active', 'ended'] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {t(`kstatus.${s}` as never)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={t('notes')} htmlFor="k-notes" hint={t('optional')}>
-              <Input
-                id="k-notes"
-                maxLength={2000}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              />
-            </Field>
-            <div className="flex items-end gap-2">
-              <Button type="submit" disabled={act.busy}>
-                {t('save')}
-              </Button>
-              {form.id ? (
-                <Button type="button" variant="ghost" onClick={() => setForm(blank)}>
-                  {t('cancel')}
-                </Button>
-              ) : null}
-            </div>
-          </form>
-          <ActionResult error={act.error} done={act.done} />
         </Card>
       </div>
     </Guard>
@@ -684,11 +761,15 @@ export function ContractsBilling({ me }: { me: Me }) {
 /** Clients › Time & Ad Spend: log time, record spend (append-only), totals per workspace for a month. */
 export function TimeAdSpend({ me }: { me: Me }) {
   const t = useTranslations('eng');
+  const tp = useTranslations('pub');
   const f = useFmt();
   const money = useMoneyList();
   const allowed = can(me.roles, 'client:manage');
   const [month, setMonth] = useState(isoDay(new Date()).slice(0, 7));
-  const res = useResource<TimeSpend>(allowed ? `/clients/time-spend?month=${month}` : null);
+  const [filter, setFilter] = useState('');
+  const res = useResource<TimeSpend>(
+    allowed ? `/clients/time-spend?month=${month}${filter ? `&workspaceId=${filter}` : ''}` : null,
+  );
   const port = useResource<Portfolio>(allowed ? '/clients/portfolio' : null);
   const act = useAction();
   const today = isoDay(new Date());
@@ -702,6 +783,21 @@ export function TimeAdSpend({ me }: { me: Me }) {
     note: '',
   });
   const ws = port.data?.workspaces ?? [];
+  const internal = ws.find((w) => w.id === tf.workspaceId)?.type === 'internal';
+  const [form, setForm] = useState<'time' | 'spend' | null>(null);
+  const close = () => {
+    setForm(null);
+    act.setError(null);
+  };
+  /** Close the form and make sure the new entry is in view, whatever month or workspace was showing. */
+  const showSaved = (date: string, workspaceId: string) => {
+    setForm(null);
+    const m = date.slice(0, 7);
+    const hidden = !!filter && filter !== workspaceId;
+    if (hidden) setFilter('');
+    if (m !== month) setMonth(m);
+    if (!hidden && m === month) res.reload();
+  };
   const addTime = async () => {
     const minutes = Math.round(Number(tf.hours.replace(',', '.')) * 60);
     const ok = await act.run(
@@ -713,14 +809,14 @@ export function TimeAdSpend({ me }: { me: Me }) {
           date: tf.date,
           minutes,
           activity: tf.activity,
-          billable: tf.billable,
+          billable: tf.billable && !internal,
         },
       },
       t('timeLogged'),
     );
     if (ok !== null) {
       setTf({ ...tf, activity: '' });
-      res.reload();
+      showSaved(tf.date, tf.workspaceId);
     }
   };
   const addSpend = async () => {
@@ -742,17 +838,18 @@ export function TimeAdSpend({ me }: { me: Me }) {
     );
     if (ok !== null) {
       setSf({ ...sf, amount: '', note: '' });
-      res.reload();
+      showSaved(sf.date, sf.workspaceId);
     }
   };
-  const delTime = async (id: string) => {
-    if ((await act.run(`/clients/time/${id}`, { method: 'DELETE' }, t('deleted'))) !== null) res.reload();
+  const delTime = async (x: TimeRow) => {
+    if (!(await confirmAction(t('confirmDeleteTime', { activity: x.activity, date: f.day(x.date) })))) return;
+    if ((await act.run(`/clients/time/${x.id}`, { method: 'DELETE' }, t('deleted'))) !== null) res.reload();
   };
   const negative = toMinor(sf.amount || '0', sf.currency) < 0;
   return (
     <Guard me={me}>
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="ts-month">{t('month')}</Label>
           <Input
             id="ts-month"
@@ -761,54 +858,50 @@ export function TimeAdSpend({ me }: { me: Me }) {
             value={month}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
           />
+          <Label htmlFor="ts-ws">{t('workspace')}</Label>
+          <SelectField
+            id="ts-ws"
+            className="h-9 w-auto max-w-full"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">{t('allWorkspaces')}</option>
+            {ws.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </SelectField>
         </div>
         <ActionResult error={act.error} done={act.done} />
-        {res.loading && !res.data ? <Loading /> : null}
-        {res.error ? <Failed error={res.error} /> : null}
-        {res.data ? (
-          <Card>
-            <CardTitle>{t('byWorkspace')}</CardTitle>
-            {!res.data.byWorkspace.length ? (
-              <Empty>{t('nothingThisMonth')}</Empty>
-            ) : (
-              <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('hours')}</Th>
-                    <Th>{t('billableHours')}</Th>
-                    <Th>{t('adSpend')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {res.data.byWorkspace.map((w) => (
-                    <Tr key={w.id}>
-                      <Td>
-                        {w.name} <TypeBadge type={w.type} />
-                      </Td>
-                      <Td className="font-mono">{f.num(hours(w.minutes))}</Td>
-                      <Td className="font-mono">{f.num(hours(w.billableMinutes))}</Td>
-                      <Td className="font-mono text-xs">{money(w.spend)}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card>
+        {form === null ? (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setForm('time')}>
+              {t('logTime')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setForm('spend')}>
+              {t('recordSpend')}
+            </Button>
+          </div>
         ) : null}
-        <div className="grid gap-4 lg:grid-cols-2">
+        {form === 'time' ? (
           <Card>
             <CardTitle>{t('logTime')}</CardTitle>
             <form
               method="post"
+              aria-label={t('logTime')}
               className="mt-3 flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void addTime();
               }}
             >
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={close}>
+                <ArrowLeft aria-hidden />
+                {tp('back')}
+              </Button>
               <Field label={t('workspace')} htmlFor="t-ws">
-                <Select
+                <SelectField
                   id="t-ws"
                   required
                   value={tf.workspaceId}
@@ -820,7 +913,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                       {w.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('date')} htmlFor="t-date">
@@ -854,8 +947,9 @@ export function TimeAdSpend({ me }: { me: Me }) {
               </Field>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
-                  checked={tf.billable}
-                  onChange={(e) => setTf({ ...tf, billable: e.target.checked })}
+                  checked={tf.billable && !internal}
+                  disabled={internal}
+                  onCheckedChange={(checked) => setTf({ ...tf, billable: checked === true })}
                 />
                 {t('billable')}
               </label>
@@ -864,18 +958,25 @@ export function TimeAdSpend({ me }: { me: Me }) {
               </Button>
             </form>
           </Card>
+        ) : null}
+        {form === 'spend' ? (
           <Card>
             <CardTitle>{t('recordSpend')}</CardTitle>
             <form
               method="post"
+              aria-label={t('recordSpend')}
               className="mt-3 flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void addSpend();
               }}
             >
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={close}>
+                <ArrowLeft aria-hidden />
+                {tp('back')}
+              </Button>
               <Field label={t('workspace')} htmlFor="s-ws">
-                <Select
+                <SelectField
                   id="s-ws"
                   required
                   value={sf.workspaceId}
@@ -887,7 +988,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                       {w.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('date')} htmlFor="s-date">
@@ -901,7 +1002,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                   />
                 </Field>
                 <Field label={t('platform')} htmlFor="s-platform">
-                  <Select
+                  <SelectField
                     id="s-platform"
                     value={sf.platform}
                     onChange={(e) => setSf({ ...sf, platform: e.target.value })}
@@ -911,7 +1012,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                         {PLATFORM_LABEL[p] ?? p}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
               </div>
               <Field label={t('amount')} htmlFor="s-amount" hint={t('correctionHint')}>
@@ -923,7 +1024,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                     value={sf.amount}
                     onChange={(e) => setSf({ ...sf, amount: e.target.value })}
                   />
-                  <Select
+                  <SelectField
                     aria-label={t('currency')}
                     className="w-24"
                     value={sf.currency}
@@ -932,7 +1033,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
                     {CURRENCIES.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </div>
               </Field>
               <Field label={t('note')} htmlFor="s-note" hint={negative ? t('noteRequired') : t('optional')}>
@@ -952,48 +1053,76 @@ export function TimeAdSpend({ me }: { me: Me }) {
               </Button>
             </form>
           </Card>
-        </div>
+        ) : null}
+        {res.loading && !res.data ? <Loading /> : null}
+        {res.error ? <Failed error={res.error} /> : null}
+        {res.data ? (
+          <Card>
+            <CardTitle>{t('byWorkspace')}</CardTitle>
+            {!res.data.byWorkspace.length ? (
+              <Empty>{t('nothingThisMonth')}</Empty>
+            ) : (
+              <Table className="mt-3">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('hours')}</TableHead>
+                    <TableHead>{t('billableHours')}</TableHead>
+                    <TableHead>{t('adSpend')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {res.data.byWorkspace.map((w) => (
+                    <TableRow key={w.id}>
+                      <TableCell>
+                        {w.name} <TypeBadge type={w.type} />
+                      </TableCell>
+                      <TableCell className="tabular-nums">{f.num(hours(w.minutes), 1)}</TableCell>
+                      <TableCell className="tabular-nums">{f.num(hours(w.billableMinutes), 1)}</TableCell>
+                      <TableCell className="tabular-nums text-xs">{money(w.spend)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        ) : null}
         {res.data?.time.length ? (
           <Card>
             <CardTitle>{t('timeEntries')}</CardTitle>
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('date')}</Th>
-                  <Th>{t('workspace')}</Th>
-                  <Th>{t('person')}</Th>
-                  <Th>{t('activity')}</Th>
-                  <Th>{t('hours')}</Th>
-                  <Th>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>{t('workspace')}</TableHead>
+                  <TableHead>{t('person')}</TableHead>
+                  <TableHead>{t('activity')}</TableHead>
+                  <TableHead>{t('hours')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.time.map((x) => (
-                  <Tr key={x.id}>
-                    <Td className="whitespace-nowrap text-xs">{f.day(x.date)}</Td>
-                    <Td>{x.workspaceName}</Td>
-                    <Td>{x.userName}</Td>
-                    <Td>
+                  <TableRow key={x.id}>
+                    <TableCell className="whitespace-nowrap text-xs">{f.day(x.date)}</TableCell>
+                    <TableCell>{x.workspaceName}</TableCell>
+                    <TableCell>{x.userName}</TableCell>
+                    <TableCell>
                       {x.activity} {!x.billable ? <Badge tone="navy">{t('nonBillable')}</Badge> : null}
-                    </Td>
-                    <Td className="font-mono">{f.num(hours(x.minutes))}</Td>
-                    <Td className="text-right">
+                    </TableCell>
+                    <TableCell className="tabular-nums">{f.num(hours(x.minutes), 1)}</TableCell>
+                    <TableCell className="text-right">
                       {x.mine ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={act.busy}
-                          onClick={() => void delTime(x.id)}
-                        >
+                        <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => void delTime(x)}>
                           {t('delete')}
                         </Button>
                       ) : null}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
         ) : null}
@@ -1001,31 +1130,33 @@ export function TimeAdSpend({ me }: { me: Me }) {
           <Card>
             <CardTitle>{t('spendEntries')}</CardTitle>
             <Table className="mt-3">
-              <thead>
-                <tr>
-                  <Th>{t('date')}</Th>
-                  <Th>{t('workspace')}</Th>
-                  <Th>{t('platform')}</Th>
-                  <Th>{t('amount')}</Th>
-                  <Th>{t('source')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>{t('workspace')}</TableHead>
+                  <TableHead>{t('platform')}</TableHead>
+                  <TableHead>{t('amount')}</TableHead>
+                  <TableHead>{t('source')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {res.data.spend.map((x) => (
-                  <Tr key={x.id}>
-                    <Td className="whitespace-nowrap text-xs">{f.day(x.date)}</Td>
-                    <Td>{x.workspaceName}</Td>
-                    <Td>{PLATFORM_LABEL[x.platform as keyof typeof PLATFORM_LABEL] ?? x.platform}</Td>
-                    <Td className={`font-mono ${x.amountMinor < 0 ? 'text-bad' : ''}`}>
+                  <TableRow key={x.id}>
+                    <TableCell className="whitespace-nowrap text-xs">{f.day(x.date)}</TableCell>
+                    <TableCell>{x.workspaceName}</TableCell>
+                    <TableCell>
+                      {PLATFORM_LABEL[x.platform as keyof typeof PLATFORM_LABEL] ?? x.platform}
+                    </TableCell>
+                    <TableCell className={`tabular-nums ${x.amountMinor < 0 ? 'text-bad' : ''}`}>
                       {f.money(x.amountMinor, x.currency)}
                       {x.note ? <p className="font-sans text-xs text-ink-soft">{x.note}</p> : null}
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       {t.has(`ssource.${x.source}` as never) ? t(`ssource.${x.source}` as never) : x.source}
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
         ) : null}
@@ -1062,6 +1193,7 @@ interface ClientReportsData {
 /** Clients › Client Reports: scheduled reports and report files across client workspaces. */
 export function ClientReports({ me }: { me: Me }) {
   const t = useTranslations('eng');
+  const tp = useTranslations('pub');
   const f = useFmt();
   const router = useRouter();
   const res = useResource<ClientReportsData>(can(me.roles, 'client:manage') ? '/clients/reports' : null);
@@ -1069,51 +1201,182 @@ export function ClientReports({ me }: { me: Me }) {
     d ? new Intl.DateTimeFormat(f.tag, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d)) : '–';
   const open = (workspaceId: string) => {
     switchWorkspace(workspaceId);
-    router.push('/analytics/report-builder-scheduled-reports');
+    router.push('/analytics/report-builder-scheduled-reports?from=/clients/client-reports');
     router.refresh();
   };
+  const act = useAction();
+  const [form, setForm] = useState<{ workspaceId: string; preset: string; format: string } | null>(null);
+  const close = () => {
+    setForm(null);
+    act.setError(null);
+  };
+  const { reload } = res;
+  const building = !!res.data?.runs.some((r) => r.status === 'queued' || r.status === 'running');
+  useEffect(() => {
+    if (!building) return;
+    const i = setInterval(() => void reload(), 3000);
+    return () => clearInterval(i);
+  }, [building, reload]);
+  // report calls act on one workspace: name the client's, not the one this tab is in
+  const inWs = (id: string) => ({ headers: { 'x-workspace-id': id } });
+  const run = async (workspaceId: string, body: object) => {
+    const ok = await act.run(
+      '/reports/run',
+      { method: 'POST', body, ...inWs(workspaceId) },
+      t('reportQueued'),
+    );
+    if (ok === null) return;
+    setForm(null);
+    void reload();
+  };
+  const download = async (r: ClientReportsData['runs'][number]) => {
+    const d = await act.run<{ url: string }>(`/report-runs/${r.id}/download`, inWs(r.workspaceId));
+    if (d) window.location.assign(d.url);
+  };
+  const names = new Map(res.data?.reports.map((r) => [r.id, r.name]));
   return (
     <Guard me={me}>
       {res.loading && !res.data ? <Loading /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
+          <ActionResult error={act.error} done={act.done} />
+          {!res.data.workspaces.length ? null : form ? (
+            <Card>
+              <CardTitle>{t('buildReport')}</CardTitle>
+              <form
+                method="post"
+                aria-label={t('buildReport')}
+                className="mt-3 grid gap-3 md:grid-cols-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void run(form.workspaceId, {
+                    definition: {
+                      sections: ['overview', 'by_platform', 'top_posts', 'by_campaign'],
+                      period: { preset: form.preset },
+                    },
+                    format: form.format,
+                    locale: f.tag.slice(0, 2),
+                  });
+                }}
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="justify-self-start md:col-span-3"
+                  onClick={close}
+                >
+                  <ArrowLeft aria-hidden />
+                  {tp('back')}
+                </Button>
+                <Field label={t('clientWorkspace')} htmlFor="cr-ws">
+                  <SelectField
+                    id="cr-ws"
+                    required
+                    value={form.workspaceId}
+                    onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
+                  >
+                    <option value="">{t('choose')}</option>
+                    {res.data.workspaces.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {clientLabel(w.clientName, w.name)}
+                      </option>
+                    ))}
+                  </SelectField>
+                </Field>
+                <Field label={t('period')} htmlFor="cr-period">
+                  <SelectField
+                    id="cr-period"
+                    value={form.preset}
+                    onChange={(e) => setForm({ ...form, preset: e.target.value })}
+                  >
+                    {['last_7', 'last_28', 'last_month'].map((x) => (
+                      <option key={x} value={x}>
+                        {t(`preset.${x}` as never)}
+                      </option>
+                    ))}
+                  </SelectField>
+                </Field>
+                <Field label={t('format')} htmlFor="cr-format">
+                  <SelectField
+                    id="cr-format"
+                    value={form.format}
+                    onChange={(e) => setForm({ ...form, format: e.target.value })}
+                  >
+                    <option value="pdf">PDF</option>
+                    <option value="xlsx">Excel (.xlsx)</option>
+                    <option value="csv">{t('csvZip')}</option>
+                  </SelectField>
+                </Field>
+                <div className="flex flex-wrap gap-2 md:col-span-3">
+                  <Button type="submit" disabled={act.busy}>
+                    {t('buildNow')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!form.workspaceId}
+                    onClick={() => open(form.workspaceId)}
+                  >
+                    {t('scheduleInBuilder')}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          ) : (
+            <Button
+              size="sm"
+              className="self-start"
+              onClick={() => setForm({ workspaceId: '', preset: 'last_28', format: 'pdf' })}
+            >
+              {t('buildReport')}
+            </Button>
+          )}
           <Card>
             <CardTitle>{t('scheduledReports')}</CardTitle>
             {!res.data.reports.length ? (
               <Empty>{t('noClientReports')}</Empty>
             ) : (
               <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('report')}</Th>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('format')}</Th>
-                    <Th>{t('recipients')}</Th>
-                    <Th>{t('nextRun')}</Th>
-                    <Th>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('report')}</TableHead>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('format')}</TableHead>
+                    <TableHead>{t('recipients')}</TableHead>
+                    <TableHead>{t('nextRun')}</TableHead>
+                    <TableHead>
                       <span className="sr-only">{t('actions')}</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {res.data.reports.map((r) => (
-                    <Tr key={r.id}>
-                      <Td className="font-medium">{r.name}</Td>
-                      <Td>{r.workspaceName}</Td>
-                      <Td className="uppercase">{r.format}</Td>
-                      <Td className="font-mono">{f.num(r.recipients)}</Td>
-                      <Td className="whitespace-nowrap text-xs">
+                    <TableRow key={r.id}>
+                      <TableCell className="font-medium">{r.name}</TableCell>
+                      <TableCell>{r.workspaceName}</TableCell>
+                      <TableCell className="uppercase">{r.format}</TableCell>
+                      <TableCell className="tabular-nums">{f.num(r.recipients)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
                         {r.scheduleCron ? stamp(r.nextRunAt) : t('onDemand')}
-                      </Td>
-                      <Td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={act.busy}
+                          onClick={() => void run(r.workspaceId, { reportId: r.id, format: r.format })}
+                        >
+                          {t('runNow')}
+                        </Button>{' '}
                         <Button size="sm" variant="ghost" onClick={() => open(r.workspaceId)}>
                           {t('openWorkspace')}
                         </Button>
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
           </Card>
@@ -1123,28 +1386,47 @@ export function ClientReports({ me }: { me: Me }) {
               <Empty>{t('noRuns')}</Empty>
             ) : (
               <Table className="mt-3">
-                <thead>
-                  <tr>
-                    <Th>{t('when')}</Th>
-                    <Th>{t('workspace')}</Th>
-                    <Th>{t('format')}</Th>
-                    <Th>{t('status')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('when')}</TableHead>
+                    <TableHead>{t('report')}</TableHead>
+                    <TableHead>{t('workspace')}</TableHead>
+                    <TableHead>{t('format')}</TableHead>
+                    <TableHead>{t('status')}</TableHead>
+                    <TableHead>
+                      <span className="sr-only">{t('actions')}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {res.data.runs.map((r) => (
-                    <Tr key={r.id}>
-                      <Td className="whitespace-nowrap text-xs">{stamp(r.finishedAt ?? r.createdAt)}</Td>
-                      <Td>{r.workspaceName}</Td>
-                      <Td className="uppercase">{r.format}</Td>
-                      <Td>
+                    <TableRow key={r.id}>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {stamp(r.finishedAt ?? r.createdAt)}
+                      </TableCell>
+                      <TableCell>{r.reportId ? (names.get(r.reportId) ?? '–') : t('oneOff')}</TableCell>
+                      <TableCell>{r.workspaceName}</TableCell>
+                      <TableCell className="uppercase">{r.format}</TableCell>
+                      <TableCell>
                         <Badge tone={r.status === 'done' ? 'ok' : r.status === 'failed' ? 'bad' : 'navy'}>
                           {t(`rstatus.${r.status}` as never)}
                         </Badge>
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {r.status === 'done' ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={act.busy}
+                            onClick={() => void download(r)}
+                          >
+                            {t('download')}
+                          </Button>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )}
             <p className="mt-2 text-xs text-ink-faint">{t('clientFilesNote')}</p>

@@ -4,6 +4,7 @@
  * optimiser, translator (English, French, Cameroonian Pidgin), provider keys and usage, and the prompt library.
  * Every run shows its credit cost first; answers are suggestions a person accepts before they enter a post.
  */
+import { Sparkles, Activity, Wallet, Cpu } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -15,9 +16,12 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, LineChart, PLATFORMS, useAction, useFmt } from '../engage/shared';
@@ -71,13 +75,13 @@ function LangSelect({
   const t = useTranslations('grw');
   return (
     <Field label={label} htmlFor={id}>
-      <Select id={id} value={value} onChange={(e) => onChange(e.target.value as Lang)}>
+      <SelectField id={id} value={value} onChange={(e) => onChange(e.target.value as Lang)}>
         {LANGS.map((l) => (
           <option key={l} value={l}>
             {t(`lang.${l}` as never)}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </Field>
   );
 }
@@ -94,13 +98,13 @@ function PlatformSelect({
   const t = useTranslations('grw');
   return (
     <Field label={t('platform')} htmlFor={id}>
-      <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <SelectField id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {PLATFORMS.map((p) => (
           <option key={p} value={p}>
             {PLATFORM_LABEL[p] ?? p}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </Field>
   );
 }
@@ -196,7 +200,7 @@ function PromptPicker({ capability, onPick }: { capability: string; onPick: (p: 
   if (!res.data?.length) return null;
   return (
     <Field label={t('startFromPrompt')} htmlFor={`pp-${capability}`}>
-      <Select
+      <SelectField
         id={`pp-${capability}`}
         value=""
         onChange={(e) => {
@@ -213,7 +217,7 @@ function PromptPicker({ capability, onPick }: { capability: string; onPick: (p: 
             {p.title}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </Field>
   );
 }
@@ -264,13 +268,13 @@ export function Copywriter() {
             <PlatformSelect id="cw-platform" value={platform} onChange={setPlatform} />
             <LangSelect id="cw-lang" value={language} onChange={setLanguage} label={t('language')} />
             <Field label={t('variants')} htmlFor="cw-count">
-              <Select id="cw-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+              <SelectField id="cw-count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           <div className="flex items-center gap-3">
@@ -384,14 +388,14 @@ export function VoiceOver() {
           <div className="grid grid-cols-2 gap-3">
             <LangSelect id="vo-lang" value={lang} onChange={setLang} label={t('language')} />
             <Field label={t('voice')} htmlFor="vo-voice">
-              <Select id="vo-voice" value={provider} onChange={(e) => setProvider(e.target.value)}>
+              <SelectField id="vo-voice" value={provider} onChange={(e) => setProvider(e.target.value)}>
                 {voices.data.map((x) => (
                   <option key={x.provider} value={x.provider} disabled={!x.available}>
                     {x.label}
                     {!x.available ? ` (${t('notConnected')})` : ''}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           {v && !v.languages.includes(lang) ? <Alert tone="warn">{t('voiceLangMissing')}</Alert> : null}
@@ -560,14 +564,14 @@ export function Translator() {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('from')} htmlFor="tr-from">
-              <Select id="tr-from" value={from} onChange={(e) => setFrom(e.target.value as Lang | '')}>
+              <SelectField id="tr-from" value={from} onChange={(e) => setFrom(e.target.value as Lang | '')}>
                 <option value="">{t('detect')}</option>
                 {LANGS.map((l) => (
                   <option key={l} value={l}>
                     {t(`lang.${l}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <LangSelect id="tr-to" value={to} onChange={setTo} label={t('to')} />
           </div>
@@ -665,23 +669,30 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
       <SandboxBanner show={u.provider.sandbox} kind="ai" />
       <div className="flex items-center gap-2">
         <Label htmlFor="ai-days">{t('period')}</Label>
-        <Select id="ai-days" className="h-9 w-auto" value={days} onChange={(e) => setDays(e.target.value)}>
+        <SelectField
+          id="ai-days"
+          className="h-9 w-auto"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+        >
           {['7', '30', '90'].map((d) => (
             <option key={d} value={d}>
               {t('lastDays', { n: d })}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Kpi label={t('aiBalance')} value={f.num(u.balance)} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Kpi icon={Sparkles} label={t('aiBalance')} value={u.balance} />
         <Kpi
+          icon={Activity}
           label={t('requests')}
-          value={f.num(u.requests)}
-          note={t('inThisWorkspace', { n: f.num(u.thisWorkspace) })}
+          value={u.requests}
+          note={t('inThisWorkspace', { n: f.short(u.thisWorkspace) })}
         />
-        <Kpi label={t('providerCost')} value={`$${u.costUsd.toFixed(2)}`} />
+        <Kpi icon={Wallet} label={t('providerCost')} value={`$${u.costUsd.toFixed(2)}`} unit="USD" />
         <Kpi
+          icon={Cpu}
           label={t('model')}
           value={u.provider.model}
           note={u.provider.fallbacks ? t('fallbacksOn') : u.provider.label}
@@ -702,24 +713,24 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
         <Card>
           <CardTitle>{t('byTool')}</CardTitle>
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('tool')}</Th>
-                <Th className="text-right">{t('requests')}</Th>
-                <Th className="text-right">{t('creditsLabel')}</Th>
-                <Th className="text-right">{t('blocked')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('tool')}</TableHead>
+                <TableHead className="text-right">{t('requests')}</TableHead>
+                <TableHead className="text-right">{t('creditsLabel')}</TableHead>
+                <TableHead className="text-right">{t('blocked')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {Object.entries(u.byCapability).map(([k, v]) => (
-                <Tr key={k}>
-                  <Td>{t.has(`cap.${k}` as never) ? t(`cap.${k}` as never) : k}</Td>
-                  <Td className="text-right font-mono">{f.num(v.requests)}</Td>
-                  <Td className="text-right font-mono">{f.num(v.credits)}</Td>
-                  <Td className="text-right font-mono">{f.num(v.blocked)}</Td>
-                </Tr>
+                <TableRow key={k}>
+                  <TableCell>{t.has(`cap.${k}` as never) ? t(`cap.${k}` as never) : k}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(v.requests)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(v.credits)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(v.blocked)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </Card>
       </div>
@@ -734,7 +745,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
                 className="flex items-center justify-between rounded border border-line px-3 py-2"
               >
                 <span>
-                  Claude · <span className="font-mono">••••{k.last4}</span>{' '}
+                  Claude · <span className="tabular-nums">••••{k.last4}</span>{' '}
                   <span className="text-xs text-ink-faint">{f.day(k.createdAt)}</span>
                 </span>
                 {manageKeys ? (
@@ -773,31 +784,31 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
         <CardTitle>{t('recentRequests')}</CardTitle>
         {hist.data?.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('tool')}</Th>
-                <Th>{t('statusLabel')}</Th>
-                <Th className="text-right">{t('creditsLabel')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('tool')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+                <TableHead className="text-right">{t('creditsLabel')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {hist.data.slice(0, 20).map((h) => (
-                <Tr key={h.id}>
-                  <Td>{f.day(h.createdAt)}</Td>
-                  <Td>
+                <TableRow key={h.id}>
+                  <TableCell>{f.day(h.createdAt)}</TableCell>
+                  <TableCell>
                     {t.has(`cap.${h.capability}` as never) ? t(`cap.${h.capability}` as never) : h.capability}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge
                       status={h.status}
                       tone={h.status === 'ok' ? 'ok' : h.status === 'blocked' ? 'warn' : 'bad'}
                     />
-                  </Td>
-                  <Td className="text-right font-mono">{f.num(h.credits)}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(h.credits)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noUsage')}</Empty>
@@ -866,14 +877,19 @@ export function PromptLibrary({ me }: { me: Me }) {
           <CardTitle>{t('prompts')}</CardTitle>
           <div className="flex items-center gap-2">
             <Label htmlFor="pl-cap">{t('tool')}</Label>
-            <Select id="pl-cap" className="h-9 w-auto" value={cap} onChange={(e) => setCap(e.target.value)}>
+            <SelectField
+              id="pl-cap"
+              className="h-9 w-auto"
+              value={cap}
+              onChange={(e) => setCap(e.target.value)}
+            >
               <option value="">{t('all')}</option>
               {CAPS.map((c) => (
                 <option key={c} value={c}>
                   {t(`cap.${c}` as never)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </div>
         </div>
         {res.data.length ? (
@@ -945,7 +961,7 @@ export function PromptLibrary({ me }: { me: Me }) {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('tool')} htmlFor="pr-cap">
-              <Select
+              <SelectField
                 id="pr-cap"
                 value={form.capability}
                 onChange={(e) => setForm({ ...form, capability: e.target.value })}
@@ -955,7 +971,7 @@ export function PromptLibrary({ me }: { me: Me }) {
                     {t(`cap.${c}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <LangSelect
               id="pr-lang"
@@ -985,7 +1001,7 @@ export function PromptLibrary({ me }: { me: Me }) {
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={form.shared}
-                onChange={(e) => setForm({ ...form, shared: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, shared: checked === true })}
               />
               {t('shareWithOrg')}
             </label>

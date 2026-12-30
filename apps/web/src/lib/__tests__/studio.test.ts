@@ -12,6 +12,7 @@ import {
   say,
   xaf,
 } from '../studio';
+import { short } from '../utils';
 
 describe('undo history (50 steps)', () => {
   it('undoes and redoes in order', () => {
@@ -50,6 +51,10 @@ describe('format helpers', () => {
     expect(bytes(2048)).toBe('2 KB');
     expect(bytes(5 * 1024 * 1024)).toBe('5.0 MB');
     expect(bytes(16 * 1024 * 1024)).toBe('16 MB');
+    expect([950, 5000, 10000, 12500, 999_999, 1_200_000].map((n) => short(n, 'en')).join(' ')).toBe(
+      '950 5K 10K 12.5K 1M 1.2M',
+    );
+    expect(short(12500, 'fr')).toBe('12,5K');
     expect(xaf(1234.6, 'en')).toBe('1,235 XAF');
     expect(xaf(1234, 'fr').replace(/\s/g, ' ')).toBe('1 234 XAF');
   });

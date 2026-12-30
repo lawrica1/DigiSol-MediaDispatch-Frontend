@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { PREF, writeCookie } from '@/lib/cookies';
 import { Button } from '@/components/ui/button';
 
-const btn = 'text-ink-soft aria-pressed:bg-navy-soft aria-pressed:text-navy';
+const btn = 'text-ink-soft aria-pressed:bg-accent aria-pressed:text-accent-foreground';
 
 export function ThemeToggle({ initial }: { initial: 'light' | 'dark' }) {
   const t = useTranslations('shell');

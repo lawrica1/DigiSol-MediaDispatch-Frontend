@@ -5,6 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { useLiveStatus } from '@/lib/publishing';
 import { bytes, type Check, type RenderJob } from '@/lib/studio';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { Card, CardTitle } from '@/components/ui/card';
 import { CheckList } from './ui';
 
@@ -62,7 +63,7 @@ export function RenderResult({ job, title }: { job: RenderJob; title: string }) 
         </Badge>
       </div>
       {job.status === 'running' || job.status === 'queued' ? (
-        <progress className="mt-2 w-full" max={100} value={job.progress} aria-label={t('progress')} />
+        <Progress className="mt-2" value={job.progress} aria-label={t('progress')} />
       ) : null}
       {job.error ? <p className="mt-2 text-sm text-bad">{job.error.message}</p> : null}
       {checks.length && job.status !== 'done' ? <CheckList checks={checks} compact /> : null}
@@ -83,17 +84,17 @@ export function RenderResult({ job, title }: { job: RenderJob; title: string }) 
                 // eslint-disable-next-line @next/next/no-img-element -- presigned storage link
                 <img src={o.thumbUrl} alt="" className="size-16 shrink-0 rounded object-cover" />
               ) : (
-                <span className="grid size-16 shrink-0 place-items-center rounded bg-panel font-mono text-[11px] uppercase text-ink-faint">
+                <span className="grid size-16 shrink-0 place-items-center rounded bg-panel tabular-nums text-xs uppercase text-ink-faint">
                   {o.ext}
                 </span>
               )}
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate font-mono text-[11px]" title={o.name}>
+                <span className="truncate tabular-nums text-xs" title={o.name}>
                   {o.name}
                 </span>
                 <span className="flex flex-wrap gap-1">
                   {o.preset ? <Badge tone="navy">{t(`presetName.${o.preset}`)}</Badge> : null}
-                  <span className="font-mono text-[11px] text-ink-soft">{bytes(o.bytes)}</span>
+                  <span className="tabular-nums text-xs text-ink-soft">{bytes(o.bytes)}</span>
                 </span>
                 {o.warning ? <span className="text-xs text-warn">{o.warning}</span> : null}
                 {o.downloadUrl ? (

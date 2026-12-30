@@ -37,7 +37,8 @@ export function contentSecurityPolicy(
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ''}`,
     // Next and React inject style attributes for layout; style-src stays same-origin plus inline attributes only.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' blob: data:${m}${g}`,
+    // Pexels: previews in the stock photo search
+    `img-src 'self' blob: data:${m}${g} https://images.pexels.com`,
     `media-src 'self' blob:${m}`,
     "font-src 'self'",
     `connect-src 'self'${m}${g}`,

@@ -1,8 +1,9 @@
 'use client';
+import { Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyDocument, newDocument, type Format } from '@md/creative-library/shared';
-import { Link, useRouter } from '@/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie } from '@/lib/cookies';
 import {
@@ -18,7 +19,8 @@ import type { Me } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
 import { Field } from '@/components/ui/label';
 import { FrameView, useWidth } from '@/components/studio/frame-view';
 import { formatOf, useMeta, useTemplate } from '@/components/studio/data';
@@ -85,6 +87,7 @@ export function TemplateThumb({
 /** Creates a design from a template and opens it in the Canvas Editor. */
 function useCreateDesign() {
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations('cs');
   const r = useRun();
   const create = (body: {
@@ -98,7 +101,7 @@ function useCreateDesign() {
       const d = await api<Design>('/studio/designs', { method: 'POST', body });
       setCurrent('design', d.id);
       setCurrent('template', body.templateCode);
-      router.push(`/studio/canvas-editor?design=${d.id}`);
+      router.push(`/studio/canvas-editor?design=${d.id}&from=${pathname}`);
       return d;
     }, t('designCreated'));
   return { ...r, create };
@@ -160,26 +163,26 @@ export function StartWizard({ me }: { me: Me }) {
           <CardTitle>{t('wiz.goalQ')}</CardTitle>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {GOALS.filter((g) => acts.some((a) => a.id === g.act)).map((g) => (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 key={g.act}
                 aria-pressed={act === g.act}
                 onClick={() => {
                   setAct(g.act);
                   setStep(1);
                 }}
-                className="rounded-lg border border-line bg-card p-3 text-left hover:border-navy aria-pressed:border-navy aria-pressed:bg-navy-soft"
+                className="h-auto flex-col items-start gap-0 p-3 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
               >
-                <b className="block text-sm text-navy">{t(`goal.${g.key}` as never)}</b>
+                <b className="block text-sm text-foreground">{t(`goal.${g.key}` as never)}</b>
                 <span className="text-xs text-ink-soft">
                   {g.act} · {acts.find((a) => a.id === g.act)?.name}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="mt-3 max-w-md">
             <Field label={t('wiz.otherActivity')} htmlFor="wiz-act">
-              <Select
+              <SelectField
                 id="wiz-act"
                 value={act}
                 onChange={(e) => {
@@ -193,7 +196,7 @@ export function StartWizard({ me }: { me: Me }) {
                     {a.id} · {a.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
         </Card>
@@ -203,34 +206,34 @@ export function StartWizard({ me }: { me: Me }) {
           <CardTitle>{t('wiz.unitQ')}</CardTitle>
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             <Field label={meta.kind === 'client' ? t('client') : t('unit')} htmlFor="wiz-unit">
-              <Select id="wiz-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+              <SelectField id="wiz-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {meta.units.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('activity')} htmlFor="wiz-act2">
-              <Select id="wiz-act2" value={act} onChange={(e) => setAct(e.target.value)}>
+              <SelectField id="wiz-act2" value={act} onChange={(e) => setAct(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {acts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.id} · {a.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('offer')} htmlFor="wiz-offer">
-              <Select id="wiz-offer" value={offer} onChange={(e) => setOffer(e.target.value)}>
+              <SelectField id="wiz-offer" value={offer} onChange={(e) => setOffer(e.target.value)}>
                 <option value="">{t('any')}</option>
                 {meta.offers.map((o) => (
                   <option key={o} value={o}>
                     {o}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           <p className="mt-2 text-xs text-ink-soft" aria-live="polite">
@@ -303,8 +306,8 @@ export function StartWizard({ me }: { me: Me }) {
                     width={200}
                     lang={s.langs.includes(lang) ? lang : 'en'}
                   />
-                  <b className="text-sm text-navy">{s.name}</b>
-                  <span className="font-mono text-[11px] text-ink-faint">{s.id}</span>
+                  <b className="text-sm text-foreground">{s.name}</b>
+                  <span className="tabular-nums text-xs text-ink-faint">{s.id}</span>
                   <p className="line-clamp-2 text-xs text-ink-soft">{s.headline}</p>
                   <Button
                     className="mt-auto"
@@ -354,20 +357,20 @@ export function TemplateLibrary({ me }: { me: Me }) {
   const router = useRouter();
   if (error) return <Failed error={error} />;
   if (!meta) return <Loading />;
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setOffset(0);
     setF({ ...f, [k]: e.target.value });
   };
   const sel = (k: keyof typeof f, label: string, opts: { id: string; name: string }[]) => (
     <Field label={label} htmlFor={`lib-${k}`}>
-      <Select id={`lib-${k}`} value={f[k]} onChange={set(k)}>
+      <SelectField id={`lib-${k}`} value={f[k]} onChange={set(k)}>
         <option value="">{t('any')}</option>
         {opts.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}
           </option>
         ))}
-      </Select>
+      </SelectField>
     </Field>
   );
   const canCreate = allowed(me, 'design:create');
@@ -443,8 +446,8 @@ export function TemplateLibrary({ me }: { me: Me }) {
                       </Badge>
                     ))}
                   </div>
-                  <b className="text-sm text-navy">{s.name}</b>
-                  <span className="font-mono text-[11px] text-ink-faint">
+                  <b className="text-sm text-foreground">{s.name}</b>
+                  <span className="tabular-nums text-xs text-ink-faint">
                     {s.id} · v{s.version} · {t('nFormats', { n: s.formats.length })}
                   </span>
                   <p className="line-clamp-2 text-xs text-ink-soft">{s.headline}</p>
@@ -463,9 +466,10 @@ export function TemplateLibrary({ me }: { me: Me }) {
                       size="sm"
                       disabled={!canCreate || c.busy}
                       onClick={() => void c.create({ templateCode: s.id, format: s.thumbFormat })}
-                      aria-label={t('useTemplateNamed', { name: s.id })}
+                      aria-label={t('editTemplateNamed', { name: s.id })}
                     >
-                      {t('useTemplate')}
+                      <Pencil aria-hidden />
+                      {t('editTemplate')}
                     </Button>
                   </div>
                 </Card>
@@ -541,170 +545,183 @@ export function TemplateDetail({ me }: { me: Me }) {
     { date?: string; by?: string; decision?: string },
   ][];
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{data.name}</CardTitle>
-          <span className="font-mono text-xs text-ink-faint">
-            {m.id} · v{m.version}
-          </span>
-        </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Field label={t('format')} htmlFor="td-format">
-            <Select
-              id="td-format"
-              value={view.f.id}
-              onChange={(e) => {
-                setFormat(e.target.value);
-                setFrame(0);
-              }}
-            >
-              {data.formats.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {(x.label as string | undefined) ?? x.id} · {x.W}×{x.H}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={t('language')} htmlFor="td-lang">
-            <Select id="td-lang" value={view.doc.lang} onChange={(e) => setLang(e.target.value as Lang)}>
-              {m.langs.map((l) => (
-                <option key={l} value={l}>
-                  {LANG_LABEL[l]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={t('colourVariant')} htmlFor="td-variant">
-            <Select id="td-variant" value={view.doc.variant} onChange={(e) => setVariant(e.target.value)}>
-              {(m.kit ? ['kit-light', 'kit-dark'] : ['light', 'navy']).map((v) => (
-                <option key={v} value={v}>
-                  {t(`variant.${v}` as never)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-        {frames > 1 ? (
-          <div className="mt-3 flex items-center gap-2 text-sm">
-            <Button size="sm" variant="outline" disabled={frame === 0} onClick={() => setFrame(frame - 1)}>
-              {t('previous')}
-            </Button>
-            <span aria-live="polite">{t('frameOf', { n: frame + 1, total: frames })}</span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={frame >= frames - 1}
-              onClick={() => setFrame(frame + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        ) : null}
-        <div ref={boxRef} className="mt-3 flex justify-center">
-          <FrameView
-            master={view.master}
-            format={view.f}
-            frame={Math.min(frame, frames - 1)}
-            lang={view.doc.lang}
-            variant={view.doc.variant}
-            width={Math.min(boxW, Math.round((560 * view.f.W) / view.f.H))}
-            label={m.alt_text[view.doc.lang] ?? data.name}
-          />
-        </div>
-        <Notice msg={c.msg} />
-        <div className="mt-3 flex flex-wrap gap-2">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2 sm:justify-end">
+        <Button
+          disabled={!allowed(me, 'design:create') || c.busy}
+          onClick={() =>
+            void c.create({ templateCode: m.id, format: view.f.id, lang: view.doc.lang as Lang })
+          }
+        >
+          <Pencil aria-hidden />
+          {t('editTemplate')}
+        </Button>
+        {view.f.fam === 'video' || m.formats.some((x) => x.startsWith('video-')) ? (
           <Button
-            disabled={!allowed(me, 'design:create') || c.busy}
-            onClick={() =>
-              void c.create({ templateCode: m.id, format: view.f.id, lang: view.doc.lang as Lang })
-            }
+            variant="outline"
+            onClick={() => {
+              setCurrent('template', m.id);
+              router.push(`/video/video-wizard?template=${m.id}`);
+            }}
           >
-            {t('useTemplate')}
+            {t('makeVideo')}
           </Button>
-          {view.f.fam === 'video' || m.formats.some((x) => x.startsWith('video-')) ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setCurrent('template', m.id);
-                router.push(`/video/video-wizard?template=${m.id}`);
-              }}
-            >
-              {t('makeVideo')}
-            </Button>
+        ) : null}
+      </div>
+      <Notice msg={c.msg} />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{data.name}</CardTitle>
+            <span className="tabular-nums text-xs text-ink-faint">
+              {m.id} · v{m.version}
+            </span>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <Field label={t('format')} htmlFor="td-format">
+              <SelectField
+                id="td-format"
+                value={view.f.id}
+                onChange={(e) => {
+                  setFormat(e.target.value);
+                  setFrame(0);
+                }}
+              >
+                {data.formats.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {(x.label as string | undefined) ?? x.id} · {x.W}×{x.H}
+                  </option>
+                ))}
+              </SelectField>
+            </Field>
+            <Field label={t('language')} htmlFor="td-lang">
+              <SelectField
+                id="td-lang"
+                value={view.doc.lang}
+                onChange={(e) => setLang(e.target.value as Lang)}
+              >
+                {m.langs.map((l) => (
+                  <option key={l} value={l}>
+                    {LANG_LABEL[l]}
+                  </option>
+                ))}
+              </SelectField>
+            </Field>
+            <Field label={t('colourVariant')} htmlFor="td-variant">
+              <SelectField
+                id="td-variant"
+                value={view.doc.variant}
+                onChange={(e) => setVariant(e.target.value)}
+              >
+                {(m.kit ? ['kit-light', 'kit-dark'] : ['light', 'navy']).map((v) => (
+                  <option key={v} value={v}>
+                    {t(`variant.${v}` as never)}
+                  </option>
+                ))}
+              </SelectField>
+            </Field>
+          </div>
+          {frames > 1 ? (
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <Button size="sm" variant="outline" disabled={frame === 0} onClick={() => setFrame(frame - 1)}>
+                {t('previous')}
+              </Button>
+              <span aria-live="polite">{t('frameOf', { n: frame + 1, total: frames })}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={frame >= frames - 1}
+                onClick={() => setFrame(frame + 1)}
+              >
+                {t('next')}
+              </Button>
+            </div>
           ) : null}
+          <div ref={boxRef} className="mt-3 flex justify-center">
+            <FrameView
+              master={view.master}
+              format={view.f}
+              frame={Math.min(frame, frames - 1)}
+              lang={view.doc.lang}
+              variant={view.doc.variant}
+              width={Math.min(boxW, Math.round((560 * view.f.W) / view.f.H))}
+              label={m.alt_text[view.doc.lang] ?? data.name}
+            />
+          </div>
+        </Card>
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardTitle>{t('aboutTemplate')}</CardTitle>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-ink-soft">{m.kit ? t('client') : t('unit')}</dt>
+              <dd>{data.unitName}</dd>
+              <dt className="text-ink-soft">{t('activity')}</dt>
+              <dd>
+                {m.act} · {data.activityName}
+              </dd>
+              <dt className="text-ink-soft">{t('funnel')}</dt>
+              <dd>{m.funnel}</dd>
+              <dt className="text-ink-soft">{t('offer')}</dt>
+              <dd>{m.oname}</dd>
+              <dt className="text-ink-soft">{t('languages')}</dt>
+              <dd>{m.langs.map((l) => LANG_LABEL[l]).join(', ')}</dd>
+              <dt className="text-ink-soft">{t('owner')}</dt>
+              <dd>{m.owner}</dd>
+              <dt className="text-ink-soft">{t('whenToUse')}</dt>
+              <dd>{String((m.usage as { when?: string }).when ?? '')}</dd>
+            </dl>
+          </Card>
+          <Card>
+            <CardTitle>{t('storyBrand')}</CardTitle>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {(['character', 'problem', 'cta_direct', 'cta_transitional'] as const).map((k) =>
+                sb[k] ? (
+                  <div key={k} className="contents">
+                    <dt className="text-ink-soft">{t(`sb.${k}`)}</dt>
+                    <dd>{Array.isArray(sb[k]) ? (sb[k] as string[]).join(' · ') : sb[k]}</dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
+          </Card>
+          <Card>
+            <CardTitle>{t('editableAndLocked')}</CardTitle>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {textSlots.map((s) => (
+                <li key={s.key}>
+                  <b>{t.has(`role.${s.key}` as never) ? t(`role.${s.key}` as never) : s.key}</b>{' '}
+                  <span className="text-ink-soft">
+                    {s.max_chars ? t('maxChars', { n: s.max_chars }) : ''}
+                  </span>
+                </li>
+              ))}
+              {photoSlots.map((s) => (
+                <li key={s.key}>
+                  <b>{t('photoSlot', { key: s.key })}</b> <span className="text-ink-soft">{s.shot}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm">
+              <b>{t('locked')}:</b>{' '}
+              {m.locked.map((l) => (t.has(`lock.${l}` as never) ? t(`lock.${l}` as never) : l)).join(', ')}
+            </p>
+          </Card>
+          <Card>
+            <CardTitle>{t('approvals')}</CardTitle>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {approvals.map(([k, a]) => (
+                <li key={k}>
+                  <b>{a.decision ?? k}</b> · <span className="text-ink-soft">{a.by}</span>{' '}
+                  <span className="tabular-nums text-xs text-ink-faint">{a.date}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-ink-soft">
+              {t('auditLine', { renders: m.renders, fails: m.fails })} · {t('alt')}:{' '}
+              {m.alt_text[locale === 'fr' ? 'fr' : 'en']}
+            </p>
+          </Card>
         </div>
-      </Card>
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardTitle>{t('aboutTemplate')}</CardTitle>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-ink-soft">{m.kit ? t('client') : t('unit')}</dt>
-            <dd>{data.unitName}</dd>
-            <dt className="text-ink-soft">{t('activity')}</dt>
-            <dd>
-              {m.act} · {data.activityName}
-            </dd>
-            <dt className="text-ink-soft">{t('funnel')}</dt>
-            <dd>{m.funnel}</dd>
-            <dt className="text-ink-soft">{t('offer')}</dt>
-            <dd>{m.oname}</dd>
-            <dt className="text-ink-soft">{t('languages')}</dt>
-            <dd>{m.langs.map((l) => LANG_LABEL[l]).join(', ')}</dd>
-            <dt className="text-ink-soft">{t('owner')}</dt>
-            <dd>{m.owner}</dd>
-            <dt className="text-ink-soft">{t('whenToUse')}</dt>
-            <dd>{String((m.usage as { when?: string }).when ?? '')}</dd>
-          </dl>
-        </Card>
-        <Card>
-          <CardTitle>{t('storyBrand')}</CardTitle>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {(['character', 'problem', 'cta_direct', 'cta_transitional'] as const).map((k) =>
-              sb[k] ? (
-                <div key={k} className="contents">
-                  <dt className="text-ink-soft">{t(`sb.${k}`)}</dt>
-                  <dd>{Array.isArray(sb[k]) ? (sb[k] as string[]).join(' · ') : sb[k]}</dd>
-                </div>
-              ) : null,
-            )}
-          </dl>
-        </Card>
-        <Card>
-          <CardTitle>{t('editableAndLocked')}</CardTitle>
-          <ul className="mt-2 flex flex-col gap-1 text-sm">
-            {textSlots.map((s) => (
-              <li key={s.key}>
-                <b>{t.has(`role.${s.key}` as never) ? t(`role.${s.key}` as never) : s.key}</b>{' '}
-                <span className="text-ink-soft">{s.max_chars ? t('maxChars', { n: s.max_chars }) : ''}</span>
-              </li>
-            ))}
-            {photoSlots.map((s) => (
-              <li key={s.key}>
-                <b>{t('photoSlot', { key: s.key })}</b> <span className="text-ink-soft">{s.shot}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm">
-            <b>{t('locked')}:</b>{' '}
-            {m.locked.map((l) => (t.has(`lock.${l}` as never) ? t(`lock.${l}` as never) : l)).join(', ')}
-          </p>
-        </Card>
-        <Card>
-          <CardTitle>{t('approvals')}</CardTitle>
-          <ul className="mt-2 flex flex-col gap-1 text-sm">
-            {approvals.map(([k, a]) => (
-              <li key={k}>
-                <b>{a.decision ?? k}</b> · <span className="text-ink-soft">{a.by}</span>{' '}
-                <span className="font-mono text-xs text-ink-faint">{a.date}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-ink-soft">
-            {t('auditLine', { renders: m.renders, fails: m.fails })} · {t('alt')}:{' '}
-            {m.alt_text[locale === 'fr' ? 'fr' : 'en']}
-          </p>
-        </Card>
       </div>
     </div>
   );
@@ -738,12 +755,12 @@ export function CampaignKits({ me }: { me: Me }) {
               <li key={d.id}>
                 <Link
                   className="text-info underline"
-                  href={`/studio/canvas-editor?design=${d.id}`}
+                  href={`/studio/canvas-editor?design=${d.id}&from=/studio/campaign-kits`}
                   onClick={() => setCurrent('design', d.id)}
                 >
                   {d.name}
                 </Link>{' '}
-                <span className="font-mono text-xs text-ink-faint">{d.templateCode}</span>
+                <span className="tabular-nums text-xs text-ink-faint">{d.templateCode}</span>
               </li>
             ))}
           </ul>
@@ -766,7 +783,7 @@ export function CampaignKits({ me }: { me: Me }) {
               {k.flights.map((f) => (
                 <li key={`${f.when}-${f.stage}`}>
                   <b>{f.when}</b> · {f.stage}{' '}
-                  <span className="font-mono text-[11px] text-ink-faint">{f.templates.join(', ')}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{f.templates.join(', ')}</span>
                 </li>
               ))}
             </ol>

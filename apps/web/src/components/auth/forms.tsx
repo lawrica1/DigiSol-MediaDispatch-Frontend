@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { pathForStep, safeReturnTo } from './after-sign-in';
+import { AUTH_FIELD, PasswordInput } from './password-input';
 import { Turnstile } from './turnstile';
 import { useSubmit } from './use-submit';
 
@@ -38,9 +39,8 @@ function PasswordField({
   const t = useTranslations('auth');
   return (
     <Field label={label} htmlFor={id} hint={t('passwordRule', { min: PASSWORD_MIN })} error={error}>
-      <Input
+      <PasswordInput
         id={id}
-        type="password"
         autoComplete="new-password"
         minLength={PASSWORD_MIN}
         maxLength={PASSWORD_MAX}
@@ -88,10 +88,18 @@ export function SignupForm() {
     >
       {error ? <Alert tone="bad">{error.message}</Alert> : null}
       <Field label={t('fullName')} htmlFor="name">
-        <Input id="name" autoComplete="name" required value={f.name} onChange={set('name')} />
+        <Input
+          id="name"
+          className={AUTH_FIELD}
+          autoComplete="name"
+          required
+          value={f.name}
+          onChange={set('name')}
+        />
       </Field>
       <Field label={t('email')} htmlFor="email" error={error?.fields?.email}>
         <Input
+          className={AUTH_FIELD}
           id="email"
           type="email"
           autoComplete="email"
@@ -102,6 +110,7 @@ export function SignupForm() {
       </Field>
       <Field label={t('organisation')} htmlFor="organisation" hint={t('organisationHint')}>
         <Input
+          className={AUTH_FIELD}
           id="organisation"
           autoComplete="organization"
           required
@@ -120,6 +129,7 @@ export function SignupForm() {
       <Button
         type="submit"
         size="lg"
+        className="h-11 w-full"
         disabled={
           busy || f.password.length < PASSWORD_MIN || !f.email || !f.name || f.organisation.length < 2
         }
@@ -160,6 +170,7 @@ export function EmailRequestForm({ kind }: { kind: 'reset' | 'magic' }) {
       {error ? <Alert tone="bad">{error.message}</Alert> : null}
       <Field label={t('email')} htmlFor="email">
         <Input
+          className={AUTH_FIELD}
           id="email"
           type="email"
           autoComplete="email"
@@ -169,7 +180,7 @@ export function EmailRequestForm({ kind }: { kind: 'reset' | 'magic' }) {
         />
       </Field>
       <Turnstile onToken={onBot} locale={locale} />
-      <Button type="submit" size="lg" disabled={busy || !email}>
+      <Button type="submit" size="lg" className="h-11 w-full" disabled={busy || !email}>
         {t(kind === 'reset' ? 'sendResetLink' : 'sendSignInLink')}
       </Button>
       <Link href="/login" className={linkCls}>
@@ -216,7 +227,12 @@ export function ResetPasswordForm() {
         onChange={setPassword}
         error={error?.fields?.password}
       />
-      <Button type="submit" size="lg" disabled={busy || password.length < PASSWORD_MIN}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-11 w-full"
+        disabled={busy || password.length < PASSWORD_MIN}
+      >
         {t('setPassword')}
       </Button>
     </form>
@@ -304,6 +320,7 @@ export function InviteForm() {
       >
         <Field label={t('fullName')} htmlFor="name">
           <Input
+            className={AUTH_FIELD}
             id="name"
             autoComplete="name"
             required
@@ -318,7 +335,12 @@ export function InviteForm() {
           onChange={setPassword}
           error={error?.fields?.password}
         />
-        <Button type="submit" size="lg" disabled={busy || !name || password.length < PASSWORD_MIN}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-11 w-full"
+          disabled={busy || !name || password.length < PASSWORD_MIN}
+        >
           {t('acceptAndCreate')}
         </Button>
       </form>

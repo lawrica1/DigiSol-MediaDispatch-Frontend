@@ -1,6 +1,7 @@
 'use client';
 import { can } from '@md/core';
 import { useLocale, useTranslations } from 'next-intl';
+import { Pencil } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -24,11 +25,17 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
+import { waitForScan } from '@/components/studio/photo-picker';
+import { Uploader } from '../media/media';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ErrorText } from './error-text';
+import { PlatformFields } from './platform-fields';
 
 const roles = (me: Me) => (me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles);
 
@@ -41,6 +48,8 @@ function useComposePost() {
   const [error, setError] = useState<ApiError | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  /** Set when the API refused to publish because of the workspace's approval workflow. */
+  const [approval, setApproval] = useState<string | null>(null);
   const load = useCallback(() => {
     if (!id) return Promise.resolve();
     return api<Post>(`/posts/${id}`).then(
@@ -70,6 +79,7 @@ function useComposePost() {
   const run = async (fn: () => Promise<Post | void>, ok?: string) => {
     setBusy(true);
     setMsg(null);
+    setApproval(null);
     try {
       const out = await fn();
       if (out) {
@@ -79,15 +89,16 @@ function useComposePost() {
       if (ok) setMsg({ tone: 'ok', text: ok });
       return true;
     } catch (e) {
-      const text = e instanceof ApiError ? e.message : String(e);
-      setMsg({ tone: 'bad', text });
+      const gate = e instanceof ApiError ? e.fields?.approval : undefined;
+      if (gate === 'required' || gate === 'pending') setApproval(gate);
+      else setMsg({ tone: 'bad', text: e instanceof ApiError ? e.message : String(e) });
       return false;
     } finally {
       setBusy(false);
     }
   };
   const open = (pid: string | null) => setCurrentPostId(pid);
-  return { id, post, error, ready, msg, setMsg, busy, run, open, reload: load };
+  return { id, post, error, ready, msg, setMsg, busy, approval, run, open, reload: load };
 }
 
 function NoPost() {
@@ -110,7 +121,7 @@ function PostHeader({ post }: { post: Post }) {
   );
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="post-header">
-      <b className="text-navy">{post.title ?? post.body.slice(0, 60) ?? t('untitled')}</b>
+      <b className="text-foreground">{post.title ?? post.body.slice(0, 60) ?? t('untitled')}</b>
       <Badge tone={statusTone(post.status)}>{t(`status.${post.status}` as never)}</Badge>
       {counts ? <Badge tone="bad">{t('blockers', { n: counts })}</Badge> : null}
     </div>
@@ -181,6 +192,22 @@ export function MasterPost({ me }: { me: Me }) {
         {locked ? (
           <Alert className="mt-2" tone="info">
             {t('lockedWhileScheduled')}
+            {c.post?.status === 'scheduled' && allowed ? (
+              <Button
+                className="ml-2"
+                size="sm"
+                variant="outline"
+                disabled={c.busy}
+                onClick={() =>
+                  void c.run(
+                    () => api<Post>(`/posts/${c.post!.id}/unschedule`, { method: 'POST' }),
+                    t('unscheduledOk'),
+                  )
+                }
+              >
+                {t('unschedule')}
+              </Button>
+            ) : null}
           </Alert>
         ) : null}
         <form
@@ -247,12 +274,13 @@ export function MasterPost({ me }: { me: Me }) {
                     <Checkbox
                       disabled={!allowed || locked}
                       checked={form.channelIds.includes(ch.id)}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         setForm({
                           ...form,
-                          channelIds: e.target.checked
-                            ? [...form.channelIds, ch.id]
-                            : form.channelIds.filter((x) => x !== ch.id),
+                          channelIds:
+                            checked === true
+                              ? [...form.channelIds, ch.id]
+                              : form.channelIds.filter((x) => x !== ch.id),
                         })
                       }
                     />
@@ -268,7 +296,7 @@ export function MasterPost({ me }: { me: Me }) {
             ) : (
               <p className="text-sm text-ink-soft">
                 {t('noChannelsYet')}{' '}
-                <Link className="text-info underline" href="/channels/add-channel">
+                <Link className="text-info underline" href="/channels/add-channel?from=/compose/master-post">
                   {t('addChannel')}
                 </Link>
               </p>
@@ -278,7 +306,7 @@ export function MasterPost({ me }: { me: Me }) {
             <Checkbox
               disabled={!allowed || locked}
               checked={form.aiAssisted}
-              onChange={(e) => setForm({ ...form, aiAssisted: e.target.checked })}
+              onCheckedChange={(checked) => setForm({ ...form, aiAssisted: checked === true })}
             />
             {t('aiAssisted')}
           </label>
@@ -304,19 +332,31 @@ export function MasterPost({ me }: { me: Me }) {
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {recent.data.map((p) => (
               <li key={p.id} className="py-2">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   className={cn(
-                    'w-full text-left text-sm hover:text-navy',
-                    p.id === c.id && 'font-semibold text-navy',
+                    'h-auto w-full justify-start px-0 py-0.5 text-left font-normal whitespace-normal hover:bg-transparent',
+                    p.id === c.id && 'font-semibold text-foreground',
                   )}
                   onClick={() => c.open(p.id)}
                 >
                   <span className="line-clamp-2">{p.title ?? p.excerpt}</span>
-                </button>
+                </Button>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
-                  <span className="font-mono text-[11px] text-ink-faint">{date(p.runAt ?? p.updatedAt)}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{date(p.runAt ?? p.updatedAt)}</span>
+                  {allowed && p.id !== c.id ? (
+                    <Button
+                      className="ml-auto h-7"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`${t('edit')}: ${p.title ?? p.excerpt}`}
+                      onClick={() => c.open(p.id)}
+                    >
+                      <Pencil aria-hidden />
+                      {t('edit')}
+                    </Button>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -326,6 +366,137 @@ export function MasterPost({ me }: { me: Me }) {
         )}
       </Card>
     </div>
+  );
+}
+
+interface WaList {
+  id: string;
+  name: string;
+  whatsappConsented: number;
+}
+const WA_LANGUAGES = [
+  ['en', 'English'],
+  ['en_US', 'English (US)'],
+  ['en_GB', 'English (UK)'],
+  ['fr', 'Français'],
+] as const;
+
+/** A WhatsApp broadcast sends an approved template to the people on a contact list who agreed to WhatsApp. */
+function WhatsAppFields({
+  v,
+  me,
+  disabled,
+  onSave,
+}: {
+  v: Version;
+  me: Me;
+  disabled: boolean;
+  onSave: (settings: Record<string, unknown>) => void;
+}) {
+  const t = useTranslations('pub');
+  const s = v.settings as {
+    templateName?: string;
+    language?: string;
+    listId?: string;
+    bodyParams?: string[];
+  };
+  const [form, setForm] = useState({
+    templateName: s.templateName ?? '',
+    language: s.language ?? 'en',
+    listId: s.listId ?? '',
+    params: (s.bodyParams ?? []).join('\n'),
+  });
+  const seesLists = can(roles(me), 'contact:view');
+  const lists = useResource<WaList[]>(seesLists ? '/contacts/lists' : null);
+  return (
+    <form
+      method="post"
+      className="mt-3 flex flex-col gap-3 border-t border-line pt-3"
+      data-testid="whatsapp-fields"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({
+          templateName: form.templateName.trim(),
+          language: form.language,
+          ...(seesLists ? { listId: form.listId || null } : {}),
+          bodyParams: form.params
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean),
+        });
+      }}
+    >
+      <div>
+        <b className="text-sm text-foreground">{t('waTitle')}</b>
+        <p className="text-xs text-ink-soft">{t('waIntro')}</p>
+      </div>
+      <Field label={t('waTemplate')} htmlFor={`wa-tpl-${v.id}`} hint={t('waTemplateHint')}>
+        <Input
+          id={`wa-tpl-${v.id}`}
+          required
+          maxLength={512}
+          disabled={disabled}
+          value={form.templateName}
+          onChange={(e) => setForm({ ...form, templateName: e.target.value })}
+        />
+      </Field>
+      <Field label={t('waLanguage')} htmlFor={`wa-lang-${v.id}`}>
+        <SelectField
+          id={`wa-lang-${v.id}`}
+          disabled={disabled}
+          value={form.language}
+          onChange={(e) => setForm({ ...form, language: e.target.value })}
+        >
+          {WA_LANGUAGES.map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      </Field>
+      {lists.error ? <Failed error={lists.error} /> : null}
+      {seesLists ? (
+        <div>
+          <Field label={t('waList')} htmlFor={`wa-list-${v.id}`}>
+            <SelectField
+              id={`wa-list-${v.id}`}
+              required
+              disabled={disabled || !lists.data}
+              value={form.listId}
+              onChange={(e) => setForm({ ...form, listId: e.target.value })}
+            >
+              <option value="">{t('waChooseList')}</option>
+              {(lists.data ?? []).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {t('waListOption', { name: l.name, n: l.whatsappConsented })}
+                </option>
+              ))}
+            </SelectField>
+          </Field>
+          <Link className="text-xs text-info underline" href="/geo/contact-lists">
+            {t('waManageLists')}
+          </Link>
+        </div>
+      ) : (
+        <Alert tone="info">{t('waNoAccess')}</Alert>
+      )}
+      <Field label={t('waParams')} htmlFor={`wa-params-${v.id}`} hint={t('waParamsHint')}>
+        <Textarea
+          id={`wa-params-${v.id}`}
+          className="min-h-[72px]"
+          disabled={disabled}
+          value={form.params}
+          onChange={(e) => setForm({ ...form, params: e.target.value })}
+        />
+      </Field>
+      {disabled ? null : (
+        <div>
+          <Button type="submit" size="sm">
+            {t('waSave')}
+          </Button>
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -377,7 +548,7 @@ export function PlatformVersions({ me }: { me: Me }) {
               value={drafts[v.id] ?? ''}
               onChange={(e) => setDrafts({ ...drafts, [v.id]: e.target.value })}
             />
-            <p className="mt-1 font-mono text-[11px] text-ink-faint">
+            <p className="mt-1 tabular-nums text-xs text-ink-faint">
               {t('charCount', { n: [...(drafts[v.id] ?? '')].length })}
             </p>
             {allowed && v.status !== 'published' ? (
@@ -419,6 +590,37 @@ export function PlatformVersions({ me }: { me: Me }) {
                 ) : null}
               </div>
             ) : null}
+            {v.platform === 'whatsapp' ? (
+              <WhatsAppFields
+                v={v}
+                me={me}
+                disabled={!allowed || c.busy || v.status === 'published'}
+                onSave={(settings) =>
+                  void c.run(
+                    () =>
+                      api<Post>(`/posts/${post.id}/versions/${v.id}`, {
+                        method: 'PATCH',
+                        body: { settings },
+                      }),
+                    t('versionSaved'),
+                  )
+                }
+              />
+            ) : null}
+            <PlatformFields
+              v={v}
+              disabled={!allowed || c.busy || v.status === 'published'}
+              onSave={(patch) =>
+                void c.run(
+                  () =>
+                    api<Post>(`/posts/${post.id}/versions/${v.id}`, {
+                      method: 'PATCH',
+                      body: patch,
+                    }),
+                  t('versionSaved'),
+                )
+              }
+            />
           </Card>
         ))}
       </div>
@@ -426,9 +628,10 @@ export function PlatformVersions({ me }: { me: Me }) {
   );
 }
 
-/** Compose › Media: pick from the workspace's clean media (uploads arrive with the Media Library in 3.3). */
+/** Compose › Media: upload here or pick from the workspace's clean media. New files are ticked once scanned. */
 export function ComposeMedia({ me }: { me: Me }) {
   const t = useTranslations('pub');
+  const cs = useTranslations('cs');
   const c = useComposePost();
   const lib = useResource<MediaItem[]>('/media');
   const initial = (p: Post | null) =>
@@ -447,6 +650,33 @@ export function ComposeMedia({ me }: { me: Me }) {
   const post = c.post;
   const allowed =
     can(roles(me), 'post:create') && ['draft', 'in_review', 'approved', 'failed'].includes(post.status);
+  const afterUpload = async (ids: string[]) => {
+    try {
+      const scanned = await Promise.all(ids.map((id) => waitForScan(id)));
+      await lib.reload();
+      const ok = scanned.filter((a) => a.usable && (a.kind === 'image' || a.kind === 'video'));
+      setSel((s) => [...s, ...ok.map((a) => a.id).filter((id) => !s.includes(id))]);
+      const bad = scanned.filter((a) => !ok.includes(a));
+      if (bad.length)
+        c.setMsg({
+          tone: 'bad',
+          text: bad
+            .map((a) => {
+              const why =
+                a.scanStatus === 'infected'
+                  ? cs('uploadInfected')
+                  : a.scanStatus === 'pending'
+                    ? cs('uploadedScanning')
+                    : cs('uploadNotUsable');
+              return `${a.name}: ${why}`;
+            })
+            .join(' '),
+        });
+      else if (ok.length) c.setMsg({ tone: 'info', text: t('mediaUploaded', { n: ok.length }) });
+    } catch (e) {
+      c.setMsg({ tone: 'bad', text: e instanceof ApiError ? e.message : String(e) });
+    }
+  };
   return (
     <div>
       <PostHeader post={post} />
@@ -456,6 +686,14 @@ export function ComposeMedia({ me }: { me: Me }) {
         </Alert>
       ) : null}
       <p className="mb-3 text-sm text-ink-soft">{t('mediaIntro')}</p>
+      {allowed && can(roles(me), 'media:upload') ? (
+        <div className="mb-3">
+          <Uploader
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+            onDone={(ids) => void afterUpload(ids)}
+          />
+        </div>
+      ) : null}
       {lib.data?.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {lib.data.map((m) => {
@@ -464,7 +702,7 @@ export function ComposeMedia({ me }: { me: Me }) {
               <li key={m.id}>
                 <label
                   className={cn(
-                    'block cursor-pointer rounded-[10px] border-2 bg-card p-2',
+                    'block cursor-pointer rounded-[10px] border-2 p-2',
                     on ? 'border-navy' : 'border-line',
                   )}
                 >
@@ -478,7 +716,7 @@ export function ComposeMedia({ me }: { me: Me }) {
                         loading="lazy"
                       />
                     ) : (
-                      <span className="font-mono text-xs text-ink-soft">
+                      <span className="tabular-nums text-xs text-ink-soft">
                         {t('videoSeconds', { n: Math.round((m.durationMs ?? 0) / 1000) })}
                       </span>
                     )}
@@ -487,14 +725,14 @@ export function ComposeMedia({ me }: { me: Me }) {
                     <Checkbox
                       disabled={!allowed}
                       checked={on}
-                      onChange={(e) =>
-                        setSel(e.target.checked ? [...sel, m.id] : sel.filter((x) => x !== m.id))
+                      onCheckedChange={(checked) =>
+                        setSel(checked === true ? [...sel, m.id] : sel.filter((x) => x !== m.id))
                       }
                     />
                     <span className="line-clamp-2">{m.altText ?? m.mime}</span>
                   </div>
                   {on ? (
-                    <span className="mt-1 block font-mono text-[11px] text-navy">
+                    <span className="mt-1 block tabular-nums text-xs text-foreground">
                       #{sel.indexOf(m.id) + 1}
                     </span>
                   ) : null}
@@ -672,7 +910,7 @@ export function ComposePreview() {
                     ) : (
                       <div
                         key={m.id}
-                        className="flex aspect-square items-center justify-center bg-panel font-mono text-xs text-ink-soft"
+                        className="flex aspect-square items-center justify-center bg-panel tabular-nums text-xs text-ink-soft"
                       >
                         {t('videoSeconds', { n: Math.round((m.durationMs ?? 0) / 1000) })}
                       </div>
@@ -694,6 +932,7 @@ const toLocalInput = (d: Date) =>
 /** Compose › Schedule & Publish: schedule or publish now, live per-channel status, Fix & retry, held attempts. */
 export function SchedulePublish({ me }: { me: Me }) {
   const t = useTranslations('pub');
+  const te = useTranslations('eng');
   const date = useDate();
   const c = useComposePost();
   // Only rendered after hydration (the screen shows Loading until then), so the device clock is safe to use.
@@ -724,6 +963,32 @@ export function SchedulePublish({ me }: { me: Me }) {
         {c.msg ? (
           <Alert className="mb-2" tone={c.msg.tone}>
             {c.msg.text}
+          </Alert>
+        ) : null}
+        {c.approval ? (
+          <Alert tone="warn" className="mb-2">
+            <p>{c.approval === 'pending' ? t('approvalPending') : t('approvalNeeded')}</p>
+            {c.approval === 'required' ? (
+              <Button
+                size="sm"
+                type="button"
+                className="mt-2"
+                disabled={c.busy}
+                onClick={() =>
+                  void c
+                    .run(
+                      () =>
+                        api<unknown>(`/posts/${post.id}/approval`, { method: 'POST', body: {} }).then(
+                          () => {},
+                        ),
+                      te('sentForApproval'),
+                    )
+                    .then((ok) => (ok ? c.reload() : undefined))
+                }
+              >
+                {te('sendForApproval')}
+              </Button>
+            ) : null}
           </Alert>
         ) : null}
         {post.runAt && post.status === 'scheduled' ? (
@@ -799,7 +1064,7 @@ export function SchedulePublish({ me }: { me: Me }) {
                   {held(v) ? t('status.held') : t(`status.${v.status}` as never)}
                 </Badge>
                 {v.job && v.status !== 'published' && v.job.attempt > 0 ? (
-                  <span className="font-mono text-[11px] text-ink-faint">
+                  <span className="tabular-nums text-xs text-ink-faint">
                     {t('attempt', { n: v.job.attempt })}
                   </span>
                 ) : null}

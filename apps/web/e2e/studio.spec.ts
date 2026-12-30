@@ -143,7 +143,7 @@ test('Media Library: the uploaded photo is listed as clean with consent; brand k
 
   // Internal workspaces start with the DigiSol Brand Atlas kit; colour pairs below WCAG AA are flagged
   await page.goto('/en/brand/colours');
-  await expect(page.locator('#bk-sel option:checked')).toHaveText('DigiSol Brand Atlas v1.0 (default)');
+  await expect(page.locator('#bk-sel')).toHaveText('DigiSol Brand Atlas v1.0 (default)');
   await expect(page.getByText('Contrast pairs')).toBeVisible();
   await expect(
     page
@@ -303,6 +303,7 @@ test('French: the Studio screens are translated', async () => {
   await expect(page.getByText('Que voulez-vous faire ?').first()).toBeVisible();
   await page.goto('/fr/media/all-assets');
   await expect(page.locator('h1')).toHaveText('Médiathèque');
+  await expect(page.getByRole('link', { name: 'Tous les fichiers' })).toBeVisible();
 });
 
 test('no console errors or failed page loads across the Studio run', () => {

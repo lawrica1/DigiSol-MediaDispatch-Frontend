@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Mboa-Foods-e2e-2026!';
 
@@ -30,8 +30,13 @@ export async function pageReady(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-ready', '1', { timeout: 15_000 });
 }
 
-export async function passwordSignIn(page: Page, email: string, locale: 'en' | 'fr' = 'en') {
-  await page.goto(`/${locale}/login`);
+export async function passwordSignIn(
+  page: Page,
+  email: string,
+  locale: 'en' | 'fr' = 'en',
+  returnTo?: string,
+) {
+  await page.goto(`/${locale}/login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
   await pageReady(page);
   // WebKit can hydrate the form after the first fill and clear it; fill again until both values stick.
   await expect(async () => {
@@ -87,20 +92,30 @@ export function collectProblems(page: Page): string[] {
   return out;
 }
 
+/** Chooses an option in a shadcn select (the trigger button), by value or by its visible label. */
+export async function pick(select: Locator, option: string | { label: string }) {
+  await select.click();
+  const list = select.page().getByRole('listbox');
+  await (
+    typeof option === 'string'
+      ? list.locator(`[role=option][data-value="${option}"]`)
+      : list.getByRole('option', { name: option.label, exact: true })
+  ).click();
+  await expect(list).toHaveCount(0);
+}
+
 /** Picks a workspace in the header and waits until the page has refreshed with it. */
 export async function switchWorkspace(page: Page, label: string) {
   const refreshed = page.waitForResponse((r) => r.request().headers()['rsc'] === '1', { timeout: 15_000 });
-  await page.getByTestId('workspace-switcher').selectOption({ label });
+  await pick(page.getByTestId('workspace-switcher'), { label });
   await refreshed;
   await page.waitForLoadState('networkidle');
 }
 
-/** One entry per module in the sidebar: its link, or the button that opens its subpages. */
+/** One entry per module in the sidebar: the link to its first subpage. */
 export const moduleEntries = (page: Page) =>
   page.getByRole('navigation', { name: 'Modules' }).locator('[role=group] > ul > li > :first-child');
 
-/** A module's section links: the tabs on the page, or its subpages in the sidebar (SIDEBAR_SUBPAGES). */
-export const sectionLinks = (page: Page, moduleId: string) =>
-  SIDEBAR_SUBPAGES.has(moduleId)
-    ? page.locator(`#sub-${moduleId}`).getByRole('link')
-    : page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+/** The open module's subpage links: the tabs on the page. */
+export const sectionLinks = (page: Page) =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('link');

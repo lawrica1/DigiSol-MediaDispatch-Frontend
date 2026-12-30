@@ -224,9 +224,10 @@ export function videoArgs(p: {
         '-passlogfile',
         log,
         '-an',
+        // FFmpeg's null muxer: pass 1 only writes the stats log, on every OS (no /dev/null on Windows)
         '-f',
-        'mp4',
-        '/dev/null',
+        'null',
+        '-',
       ],
       args: [
         ...head,

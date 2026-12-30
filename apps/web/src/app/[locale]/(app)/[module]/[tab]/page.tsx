@@ -5,9 +5,11 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ScreenFor } from '@/components/screens/registry';
+import { BackButton } from '@/components/shell/back-button';
+import { ModuleTabs } from '@/components/shell/module-tabs';
 import { getMe } from '@/lib/api-server';
 import { PREF } from '@/lib/cookies';
-import { visibleModules } from '@/lib/nav';
+import { BACK_FALLBACK, PAGE_TABS, visibleModules } from '@/lib/nav';
 
 /** Screens reached by a link rather than a tab (the sandbox payment page that providers send the payer to). */
 const LINKED_SCREENS: Record<string, string[]> = { billing: ['sandbox-checkout'] };
@@ -35,13 +37,20 @@ export default async function ModuleScreen({ params }: P) {
   const me = (await getMe()).data;
   if (!me || !visibleModules(me.roles, me.superAdmin).some((v) => v.id === m.id)) notFound();
   const t = await getTranslations('modules');
-  // subpages are listed in the sidebar, so the page is titled by its subpage (a linked screen by its module)
   const isTab = m.tabs.some((x) => x.slug === tab);
+  // PAGE_TABS modules show their subpages as tabs under the module's name; any other is titled by its subpage
+  const pageTabs = PAGE_TABS.has(m.id);
   return (
     <div className="mx-auto max-w-[1280px]">
-      <h1 className="mb-5 text-2xl font-semibold text-navy">
-        {t((isTab ? `${m.id}.tabs.${tab}` : `${m.id}.name`) as never)}
+      {`${m.id}/${tab}` in BACK_FALLBACK && <BackButton screen={`${m.id}/${tab}`} />}
+      <h1
+        className={
+          pageTabs ? 'text-2xl font-semibold text-foreground' : 'mb-5 text-2xl font-semibold text-foreground'
+        }
+      >
+        {t((isTab && !pageTabs ? `${m.id}.tabs.${tab}` : `${m.id}.name`) as never)}
       </h1>
+      {pageTabs && <ModuleTabs module={m.id} tabs={m.tabs.map((x) => x.slug)} active={tab} />}
       {/* keyed by workspace so a switch reloads the screen's data */}
       <ScreenFor
         key={(await cookies()).get(PREF.workspace)?.value ?? 'none'}

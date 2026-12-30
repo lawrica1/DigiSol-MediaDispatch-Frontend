@@ -7,11 +7,14 @@ import { Link } from '@/i18n/navigation';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL, useLiveStatus, type PostSummary } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
+import { Toggle } from '@/components/ui/toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, addDays, isoDay, PLATFORMS, useAction, useFmt } from './shared';
@@ -173,21 +176,21 @@ export function MonthWeekDay({ me }: { me: Me }) {
           <Button size="sm" variant="outline" onClick={() => step(1)} aria-label={t('next')}>
             ›
           </Button>
-          <h2 className="ml-2 text-lg font-semibold capitalize text-navy" aria-live="polite">
+          <h2 className="ml-2 text-lg font-semibold capitalize text-foreground" aria-live="polite">
             {title}
           </h2>
         </div>
-        <div role="group" aria-label={t('view')} className="flex gap-1">
+        <div role="group" aria-label={t('view')} className="flex gap-0.5 rounded-lg bg-muted p-[3px]">
           {(['month', 'week', 'day'] as const).map((v) => (
-            <Button
+            <Toggle
               key={v}
               size="sm"
-              variant={view === v ? 'primary' : 'outline'}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
+              pressed={view === v}
+              onPressedChange={() => setView(v)}
+              className="px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm"
             >
               {t(`views.${v}`)}
-            </Button>
+            </Toggle>
           ))}
         </div>
       </div>
@@ -203,7 +206,7 @@ export function MonthWeekDay({ me }: { me: Me }) {
             {[1, 2, 3, 4, 5, 6, 0].map((i) => (
               <div
                 key={i}
-                className="border-b border-r border-line bg-th px-2 py-1 text-xs font-semibold text-white"
+                className="border-b border-r border-line px-2 py-1 text-xs font-semibold text-foreground"
               >
                 {wd[i]}
               </div>
@@ -221,7 +224,7 @@ export function MonthWeekDay({ me }: { me: Me }) {
                 }}
               >
                 <span
-                  className={`font-mono text-xs ${d === today ? 'rounded bg-navy px-1 text-on-primary' : ''}`}
+                  className={`tabular-nums text-xs ${d === today ? 'rounded bg-navy px-1 text-on-primary' : ''}`}
                 >
                   {Number(d.slice(8))}
                 </span>
@@ -389,16 +392,16 @@ export function QueueTimeSlots({ me }: { me: Me }) {
         >
           <div className="flex min-w-72 flex-col gap-1.5">
             <Label htmlFor="q-post">{t('addDraftToQueue')}</Label>
-            <Select id="q-post" value={post} onChange={(e) => setPost(e.target.value)}>
+            <SelectField id="q-post" value={post} onChange={(e) => setPost(e.target.value)}>
               <option value="">{t('choosePost')}</option>
               {(drafts.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title ?? p.excerpt}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </div>
-          <Button size="sm" type="submit" disabled={!post || a.busy}>
+          <Button className="ml-auto" size="sm" type="submit" disabled={!post || a.busy}>
             {t('addToQueue')}
           </Button>
         </form>
@@ -419,7 +422,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                     · {PLATFORM_LABEL[c.platform] ?? c.platform}
                   </span>
                 </CardTitle>
-                <p className="font-mono text-xs text-ink-faint">
+                <p className="tabular-nums text-xs text-ink-faint">
                   {t('nextSlot')}: {c.next ? `${f.day(c.next)} ${localHm(c.next)}` : '–'}
                 </p>
                 {list.length ? (
@@ -431,15 +434,17 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                           <Badge>
                             {wd[sl.weekday]} {hm(sl.minute)}
                             {canEdit ? (
-                              <button
-                                className="ml-1"
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="-mr-1.5 size-5 rounded-full"
                                 aria-label={t('removeSlot', { slot: `${wd[sl.weekday]} ${hm(sl.minute)}` })}
                                 onClick={() =>
                                   setEdit((e) => ({ ...e, [c.id]: list.filter((x) => x !== sl) }))
                                 }
                               >
                                 ×
-                              </button>
+                              </Button>
                             ) : null}
                           </Badge>
                         </li>
@@ -450,7 +455,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                 )}
                 {canEdit ? (
                   <div className="mt-3 flex flex-wrap items-end gap-2">
-                    <Select
+                    <SelectField
                       aria-label={t('weekday')}
                       className="h-8 w-28"
                       value={ad.weekday}
@@ -461,7 +466,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                           {wd[i]}
                         </option>
                       ))}
-                    </Select>
+                    </SelectField>
                     <Input
                       aria-label={t('time')}
                       type="time"
@@ -471,6 +476,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
                     />
                     <Button
                       size="sm"
+                      className="ml-auto"
                       variant="outline"
                       onClick={() => {
                         const [h, m] = ad.time.split(':').map(Number);
@@ -512,7 +518,7 @@ export function BestTimes() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Label htmlFor="bt-platform">{t('platform')}</Label>
-        <Select
+        <SelectField
           id="bt-platform"
           className="h-9 w-auto"
           value={platform}
@@ -524,7 +530,7 @@ export function BestTimes() {
               {PLATFORM_LABEL[p]}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </div>
       {r.error ? (
         <Failed error={r.error} />
@@ -541,32 +547,32 @@ export function BestTimes() {
             <Empty>{t('noDataYet')}</Empty>
           ) : (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('rank')}</Th>
-                  <Th>{t('weekday')}</Th>
-                  <Th>{t('time')}</Th>
-                  <Th className="text-right">{t('engagementRate')}</Th>
-                  <Th className="text-right">{t('postsMeasured')}</Th>
-                  <Th>{t('source')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('rank')}</TableHead>
+                  <TableHead>{t('weekday')}</TableHead>
+                  <TableHead>{t('time')}</TableHead>
+                  <TableHead className="text-right">{t('engagementRate')}</TableHead>
+                  <TableHead className="text-right">{t('postsMeasured')}</TableHead>
+                  <TableHead>{t('source')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {r.data.suggestions.map((s, i) => (
-                  <Tr key={`${s.weekday}-${s.hour}`}>
-                    <Td className="font-mono">{i + 1}</Td>
-                    <Td>{wd[s.weekday]}</Td>
-                    <Td className="font-mono">{String(s.hour).padStart(2, '0')}:00</Td>
-                    <Td className="text-right font-mono">{f.pct(s.rate)}</Td>
-                    <Td className="text-right font-mono">{s.posts}</Td>
-                    <Td>
+                  <TableRow key={`${s.weekday}-${s.hour}`}>
+                    <TableCell className="tabular-nums">{i + 1}</TableCell>
+                    <TableCell>{wd[s.weekday]}</TableCell>
+                    <TableCell className="tabular-nums">{String(s.hour).padStart(2, '0')}:00</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.pct(s.rate)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{s.posts}</TableCell>
+                    <TableCell>
                       <Badge tone={s.source === 'learned' ? 'ok' : 'navy'}>
                         {t(`bsource.${s.source}` as never)}
                       </Badge>
-                    </Td>
-                  </Tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           )}
           <p className="text-xs text-ink-faint">{t('timesIn', { tz: TZ })}</p>
@@ -611,7 +617,7 @@ export function HolidaysEvents({ me }: { me: Me }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Label htmlFor="ev-year">{t('year')}</Label>
-        <Select
+        <SelectField
           id="ev-year"
           className="h-9 w-auto"
           value={year}
@@ -625,7 +631,7 @@ export function HolidaysEvents({ me }: { me: Me }) {
               </option>
             );
           })}
-        </Select>
+        </SelectField>
       </div>
       {canAdd ? (
         <Card>
@@ -658,23 +664,23 @@ export function HolidaysEvents({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('type')} htmlFor="ev-kind">
-              <Select id="ev-kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>
+              <SelectField id="ev-kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>
                 {['event', 'holiday', 'observance'].map((k) => (
                   <option key={k} value={k}>
                     {t(`ekind.${k}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <div className="flex flex-col justify-end gap-2">
               <label className="flex items-center gap-1.5 text-sm">
                 <Checkbox
                   checked={v.workspaceOnly}
-                  onChange={(e) => setV({ ...v, workspaceOnly: e.target.checked })}
+                  onCheckedChange={(checked) => setV({ ...v, workspaceOnly: checked === true })}
                 />
                 {t('thisWorkspaceOnly')}
               </label>
-              <Button type="submit" size="sm" disabled={a.busy}>
+              <Button className="ml-auto" type="submit" size="sm" disabled={a.busy}>
                 {t('add')}
               </Button>
             </div>
@@ -690,36 +696,36 @@ export function HolidaysEvents({ me }: { me: Me }) {
         <Empty>{t('noEvents')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('date')}</Th>
-              <Th>{t('name')}</Th>
-              <Th>{t('type')}</Th>
-              <Th>{t('source')}</Th>
-              <Th>{t('actions')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('date')}</TableHead>
+              <TableHead>{t('name')}</TableHead>
+              <TableHead>{t('type')}</TableHead>
+              <TableHead>{t('source')}</TableHead>
+              <TableHead>{t('actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {r.data.map((e) => (
-              <Tr key={e.id}>
-                <Td className="whitespace-nowrap font-mono text-xs">{f.day(e.date)}</Td>
-                <Td>{locale === 'fr' && e.nameFr ? e.nameFr : e.nameEn}</Td>
-                <Td>
+              <TableRow key={e.id}>
+                <TableCell className="whitespace-nowrap tabular-nums text-xs">{f.day(e.date)}</TableCell>
+                <TableCell>{locale === 'fr' && e.nameFr ? e.nameFr : e.nameEn}</TableCell>
+                <TableCell>
                   <Badge tone={e.kind === 'holiday' ? 'warn' : 'info'}>{t(`ekind.${e.kind}` as never)}</Badge>
                   {e.estimated ? (
                     <Badge tone="navy" className="ml-1">
                       {t('estimated')}
                     </Badge>
                   ) : null}
-                </Td>
-                <Td className="text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {e.shared
                     ? t('sharedCalendar')
                     : e.workspaceOnly
                       ? t('thisWorkspaceOnly')
                       : t('wholeOrganisation')}
-                </Td>
-                <Td>
+                </TableCell>
+                <TableCell>
                   <div className="flex flex-wrap items-center gap-1">
                     {manage && e.shared && e.estimated ? (
                       <>
@@ -765,10 +771,10 @@ export function HolidaysEvents({ me }: { me: Me }) {
                       </Button>
                     ) : null}
                   </div>
-                </Td>
-              </Tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
       <p className="text-xs text-ink-faint">{t('holidayNote')}</p>
@@ -859,7 +865,7 @@ export function RecurringPosts({ me }: { me: Me }) {
           <form method="post" className="mt-2 grid gap-3 md:grid-cols-4" onSubmit={create}>
             <div className="md:col-span-2">
               <Field label={t('post')} htmlFor="rc-post">
-                <Select
+                <SelectField
                   id="rc-post"
                   required
                   value={v.postId}
@@ -871,11 +877,11 @@ export function RecurringPosts({ me }: { me: Me }) {
                       {p.title ?? p.excerpt}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
             </div>
             <Field label={t('repeat')} htmlFor="rc-freq">
-              <Select
+              <SelectField
                 id="rc-freq"
                 value={v.freq}
                 onChange={(e) => setV({ ...v, freq: e.target.value as Rule['freq'] })}
@@ -885,7 +891,7 @@ export function RecurringPosts({ me }: { me: Me }) {
                     {t(`freq.${x}`)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('interval')} htmlFor="rc-int" hint={t('intervalHint')}>
               <Input
@@ -905,12 +911,11 @@ export function RecurringPosts({ me }: { me: Me }) {
                     <label key={d} className="flex items-center gap-1 text-sm">
                       <Checkbox
                         checked={v.weekdays.includes(d)}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setV({
                             ...v,
-                            weekdays: e.target.checked
-                              ? [...v.weekdays, d]
-                              : v.weekdays.filter((x) => x !== d),
+                            weekdays:
+                              checked === true ? [...v.weekdays, d] : v.weekdays.filter((x) => x !== d),
                           })
                         }
                       />
@@ -984,33 +989,33 @@ export function RecurringPosts({ me }: { me: Me }) {
         <Empty>{t('noRecurring')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('post')}</Th>
-              <Th>{t('repeat')}</Th>
-              <Th className="text-right">{t('runs')}</Th>
-              <Th>{t('upcoming')}</Th>
-              <Th>{t('status')}</Th>
-              {allowed ? <Th>{t('actions')}</Th> : null}
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('post')}</TableHead>
+              <TableHead>{t('repeat')}</TableHead>
+              <TableHead className="text-right">{t('runs')}</TableHead>
+              <TableHead>{t('upcoming')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {r.data.map((x) => (
-              <Tr key={x.id}>
-                <Td>{x.postTitle}</Td>
-                <Td className="text-xs">{summary(x.rule)}</Td>
-                <Td className="text-right font-mono">{x.runs}</Td>
-                <Td className="font-mono text-[11px]">
+              <TableRow key={x.id}>
+                <TableCell>{x.postTitle}</TableCell>
+                <TableCell className="text-xs">{summary(x.rule)}</TableCell>
+                <TableCell className="text-right tabular-nums">{x.runs}</TableCell>
+                <TableCell className="tabular-nums text-xs">
                   {x.upcoming
                     .slice(0, 3)
                     .map((u) => `${f.day(u)} ${localHm(u)}`)
                     .join(' · ') || '–'}
-                </Td>
-                <Td>
+                </TableCell>
+                <TableCell>
                   <Badge tone={x.active ? 'ok' : 'navy'}>{x.active ? t('active') : t('paused')}</Badge>
-                </Td>
+                </TableCell>
                 {allowed ? (
-                  <Td className="flex gap-1">
+                  <TableCell className="flex gap-1">
                     <Button
                       size="sm"
                       variant="outline"
@@ -1045,11 +1050,11 @@ export function RecurringPosts({ me }: { me: Me }) {
                     >
                       {t('delete')}
                     </Button>
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </div>

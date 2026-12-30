@@ -8,9 +8,11 @@ import { api } from '@/lib/api';
 import type { SessionResult } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { pathForStep, safeReturnTo } from './after-sign-in';
+import { AUTH_FIELD } from './password-input';
 import { useSubmit } from './use-submit';
 
 export function MfaForm() {
@@ -55,10 +57,10 @@ export function MfaForm() {
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="font-mono tracking-widest"
+            className={cn(AUTH_FIELD, 'font-mono tracking-widest')}
           />
         </Field>
-        <Button type="submit" size="lg" disabled={busy || code.length < 6}>
+        <Button type="submit" size="lg" className="h-11 w-full" disabled={busy || code.length < 6}>
           {t('verify')}
         </Button>
       </form>

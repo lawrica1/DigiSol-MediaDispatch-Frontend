@@ -112,11 +112,11 @@ export function PhotoPicker({
       <ul className="mt-3 grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-4 lg:grid-cols-6">
         {page?.items.map((a) => (
           <li key={a.id}>
-            <button
-              type="button"
+            <Button
+              variant="outline"
               disabled={!a.usable || a.isPlaceholder}
               onClick={() => onPick(a)}
-              className="flex w-full flex-col gap-1 rounded-md border border-line p-1 text-left hover:border-navy disabled:opacity-50"
+              className="h-auto w-full flex-col items-stretch gap-1 p-1 text-left font-normal whitespace-normal"
               title={a.name}
             >
               {a.thumbUrl ? (
@@ -136,9 +136,9 @@ export function PhotoPicker({
                 {a.aiGenerated ? <Badge tone="info">AI</Badge> : null}
                 {a.rights.consent ? <Badge tone="ok">{t('consentShort')}</Badge> : null}
                 {!a.usable ? <Badge tone="bad">{a.expired ? t('expired') : t('notUsable')}</Badge> : null}
-                <span className="font-mono text-[10px] text-ink-faint">{bytes(a.bytes)}</span>
+                <span className="tabular-nums text-xs text-ink-faint">{bytes(a.bytes)}</span>
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

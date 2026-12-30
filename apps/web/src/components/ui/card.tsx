@@ -1,24 +1,115 @@
-import type { ComponentProps } from 'react';
-import { cn } from '@/lib/utils';
+import type { LucideIcon } from 'lucide-react';
+import * as React from 'react';
+import { useLocale } from 'next-intl';
+import { cn, short } from '@/lib/utils';
 
-export function Card({ className, ...props }: ComponentProps<'section'>) {
+// Padded by default: most screens put their content straight into the card.
+function Card({ className, ...props }: React.ComponentProps<'section'>) {
   return (
     <section
       data-slot="card"
-      className={cn('min-w-0 rounded-[10px] border border-line bg-card p-4', className)}
+      className={cn(
+        'min-w-0 rounded-lg border bg-card p-5 text-card-foreground',
+        // Same space under the title (or the row holding it) on every card.
+        '[&>[data-slot=card-title]+*]:mt-3 [&>div:has(>[data-slot=card-title])+*]:mt-3',
+        className,
+      )}
       {...props}
     />
   );
 }
-export function CardTitle({ className, ...props }: ComponentProps<'h3'>) {
-  return <h3 className={cn('text-[15px] font-semibold text-navy', className)} {...props} />;
-}
-export function Kpi({ label, value, note }: { label: string; value: string; note?: string }) {
+
+function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div className="rounded-[10px] border border-t-4 border-line border-t-blue bg-card px-4 py-3">
-      <span className="block text-[13px] text-ink-soft">{label}</span>
-      <b className="block text-2xl leading-tight text-navy">{value}</b>
-      {note ? <em className="font-mono text-xs not-italic text-ink-faint">{note}</em> : null}
+    <div
+      data-slot="card-header"
+      className={cn(
+        '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function CardTitle({ className, ...props }: React.ComponentProps<'h3'>) {
+  return <h3 data-slot="card-title" className={cn('leading-snug font-semibold', className)} {...props} />;
+}
+
+function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div data-slot="card-description" className={cn('text-sm text-muted-foreground', className)} {...props} />
+  );
+}
+
+function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="card-action"
+      className={cn('col-start-2 row-span-2 row-start-1 self-start justify-self-end', className)}
+      {...props}
+    />
+  );
+}
+
+function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div data-slot="card-content" className={cn('min-w-0', className)} {...props} />;
+}
+
+function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div data-slot="card-footer" className={cn('flex items-center [.border-t]:pt-6', className)} {...props} />
+  );
+}
+
+export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent };
+
+/**
+ * Stat card: label, figure, note.
+ * Pass figures as numbers: they are shortened here (10,000 shows as 10K, the exact figure on hover).
+ * For money pass the amount and its currency as `unit`, shown under the figure ("XAF · of 100K").
+ */
+export function Kpi({
+  label,
+  value,
+  note,
+  unit,
+  icon: Icon,
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+  unit?: string;
+  icon: LucideIcon;
+}) {
+  const locale = useLocale();
+  const shown = typeof value === 'number' ? short(value, locale) : value;
+  const exact =
+    typeof value === 'number'
+      ? new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 2 }).format(value)
+      : value;
+  const caption = [unit, note].filter(Boolean).join(' · ');
+  return (
+    <div data-slot="kpi" className="flex flex-col rounded-lg border bg-card px-5 py-4 text-card-foreground">
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 text-sm leading-snug font-medium text-muted-foreground">{label}</span>
+        <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      </div>
+      <b
+        className={cn(
+          'mt-2 block leading-tight font-semibold break-words text-ink',
+          shown.length > 10 ? 'text-lg' : 'text-2xl',
+        )}
+      >
+        {shown === exact ? (
+          shown
+        ) : (
+          <abbr title={unit ? `${exact} ${unit}` : exact} className="no-underline">
+            {shown}
+          </abbr>
+        )}
+      </b>
+      {caption ? <span className="mt-1 text-xs text-muted-foreground">{caption}</span> : null}
     </div>
   );
 }

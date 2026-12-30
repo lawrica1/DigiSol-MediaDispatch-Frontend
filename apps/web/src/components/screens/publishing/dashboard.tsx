@@ -1,4 +1,5 @@
 'use client';
+import { CalendarClock, Send, TriangleAlert, Share2 } from 'lucide-react';
 import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
@@ -14,7 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { ErrorText } from './error-text';
 import { useResource } from '../use-resource';
@@ -67,17 +68,19 @@ export function Overview() {
   const k = data.kpis;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
+          icon={CalendarClock}
           label={t('kpi.scheduledToday')}
-          value={String(k.scheduledToday)}
+          value={k.scheduledToday}
           note={t('kpi.scheduledTotal', { n: k.scheduled })}
         />
-        <Kpi label={t('kpi.published7d')} value={String(k.published7d)} />
-        <Kpi label={t('kpi.needsAction')} value={String(k.needsAction)} />
+        <Kpi icon={Send} label={t('kpi.published7d')} value={k.published7d} />
+        <Kpi icon={TriangleAlert} label={t('kpi.needsAction')} value={k.needsAction} />
         <Kpi
+          icon={Share2}
           label={t('kpi.channels')}
-          value={String(k.channels)}
+          value={k.channels}
           note={t('kpi.attention', { n: k.channelsNeedingAttention })}
         />
       </div>
@@ -96,7 +99,7 @@ export function Overview() {
                   ) : (
                     <p className="text-xs text-bad">{t('status.failed')}</p>
                   )}
-                  <p className="font-mono text-[11px] text-ink-faint">{date(f.updatedAt)}</p>
+                  <p className="tabular-nums text-xs text-ink-faint">{date(f.updatedAt)}</p>
                 </li>
               ))}
             </ul>
@@ -111,7 +114,7 @@ export function Overview() {
               {data.today.map((p) => (
                 <li key={p.postId} className="flex flex-col gap-1 py-2 text-sm">
                   <span>
-                    <span className="mr-2 font-mono text-xs text-ink-faint">{date(p.runAt)}</span>
+                    <span className="mr-2 tabular-nums text-xs text-ink-faint">{date(p.runAt)}</span>
                     <OpenPost id={p.postId}>{p.title}</OpenPost>
                   </span>
                   <Platforms list={p.platforms} />
@@ -137,30 +140,30 @@ export function TodaySchedule() {
   if (!data?.today.length) return <Empty>{t('nothingToday')}</Empty>;
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>{t('time')}</Th>
-          <Th>{t('post')}</Th>
-          <Th>{t('statusCol')}</Th>
-          <Th>{t('channels')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('time')}</TableHead>
+          <TableHead>{t('post')}</TableHead>
+          <TableHead>{t('statusCol')}</TableHead>
+          <TableHead>{t('channels')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {data.today.map((p) => (
-          <Tr key={p.postId}>
-            <Td className="font-mono text-xs">{date(p.runAt)}</Td>
-            <Td>
+          <TableRow key={p.postId}>
+            <TableCell className="tabular-nums text-xs">{date(p.runAt)}</TableCell>
+            <TableCell>
               <OpenPost id={p.postId}>{p.title}</OpenPost>
-            </Td>
-            <Td>
+            </TableCell>
+            <TableCell>
               <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
-            </Td>
-            <Td>
+            </TableCell>
+            <TableCell>
               <Platforms list={p.platforms} />
-            </Td>
-          </Tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }
@@ -175,7 +178,7 @@ export function DashboardChannelHealth() {
     return (
       <Empty>
         {t('noChannels')}{' '}
-        <Link className="text-info underline" href="/channels/add-channel">
+        <Link className="text-info underline" href="/channels/add-channel?from=/dashboard/channel-health">
           {t('addChannel')}
         </Link>
       </Empty>
@@ -206,8 +209,11 @@ export function QuickCreate({ me }: { me: Me }) {
         <CardTitle>{t('quick.post')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.postBody')}</p>
         {can(r, 'post:create') ? (
-          <Button asChild className="mt-3" size="sm">
-            <Link href="/compose/master-post" onClick={() => setCurrentPostId(null)}>
+          <Button asChild className="mt-3 ml-auto flex w-fit" size="sm">
+            <Link
+              href="/compose/master-post?from=/dashboard/quick-create"
+              onClick={() => setCurrentPostId(null)}
+            >
               {t('newPost')}
             </Link>
           </Button>
@@ -217,16 +223,16 @@ export function QuickCreate({ me }: { me: Me }) {
         <CardTitle>{t('quick.channel')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.channelBody')}</p>
         {can(r, 'channel:connect') ? (
-          <Button asChild className="mt-3" size="sm" variant="outline">
-            <Link href="/channels/add-channel">{t('addChannel')}</Link>
+          <Button asChild className="mt-3 ml-auto flex w-fit" size="sm" variant="outline">
+            <Link href="/channels/add-channel?from=/dashboard/quick-create">{t('addChannel')}</Link>
           </Button>
         ) : null}
       </Card>
       <Card>
         <CardTitle>{t('quick.template')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('quick.templateBody')}</p>
-        <Button asChild className="mt-3" size="sm" variant="outline">
-          <Link href="/studio/template-library">{t('quick.openStudio')}</Link>
+        <Button asChild className="mt-3 ml-auto flex w-fit" size="sm" variant="outline">
+          <Link href="/studio/template-library?from=/dashboard/quick-create">{t('quick.openStudio')}</Link>
         </Button>
       </Card>
     </div>

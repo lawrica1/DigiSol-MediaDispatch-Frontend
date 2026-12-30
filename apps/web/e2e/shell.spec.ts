@@ -1,5 +1,6 @@
 import { MODULES } from '@md/core';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { INNER_SCREENS } from '../src/lib/nav';
 import {
   axe,
   collectProblems,
@@ -7,6 +8,7 @@ import {
   sectionLinks,
   signInWithTotpSetup,
   switchWorkspace,
+  pick,
 } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
@@ -29,7 +31,7 @@ test('Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands o
 test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin', async () => {
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(moduleEntries(page)).toHaveCount(21);
-  await expect(nav.getByRole('link', { name: 'Super Admin' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Super Admin' })).toHaveCount(0);
   await expect(nav.getByRole('group')).toHaveCount(8);
 });
 
@@ -41,11 +43,13 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      // modules with sidebar subpages are titled by the subpage
-      await expect(page.locator('h1')).toHaveText(SIDEBAR_SUBPAGES.has(m.id) ? t.label : m.name);
-      const tabs = sectionLinks(page, m.id);
-      await expect(tabs).toHaveCount(m.tabs.length);
-      await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(t.label);
+      await expect(page.locator('h1')).toHaveText(m.name);
+      const tabs = sectionLinks(page);
+      // inner pages have no tab: the subpage they open from is highlighted instead
+      await expect(tabs).toHaveCount(m.tabs.filter((x) => !(`${m.id}/${x.slug}` in INNER_SCREENS)).length);
+      const parent = INNER_SCREENS[`${m.id}/${t.slug}`];
+      const shown = parent ? m.tabs.find((x) => x.slug === parent)! : t;
+      await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(shown.label);
       // No screen may be wider than the viewport (phones included): wide tables scroll inside their own box.
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
       if (w[0]! > w[1]! + 1) overflow.push(`${m.id}/${t.slug} ${w[0]}px > ${w[1]}px`);
@@ -60,7 +64,7 @@ test('3.4 screens with sample data: all 41 open without errors and with no serio
   const problems = collectProblems(page);
   await page.goto('/en/dashboard/overview');
   await switchWorkspace(page, 'Mboa Foods SARL · sample data');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   const ids = ['campaigns', 'calendar', 'approvals', 'inbox', 'analytics', 'notifications', 'clients'];
   const screens = [
     ...owner.filter((m) => ids.includes(m.id)).flatMap((m) => m.tabs.map((t) => `${m.id}/${t.slug}`)),
@@ -85,7 +89,7 @@ test('3.4 screens with sample data: all 41 open without errors and with no serio
   expect(issues).toEqual([]);
   expect(problems).toEqual([]);
   await switchWorkspace(page, 'DigiSol Group');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-navy/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'internal');
 });
 
 test('3.5 money: the owner buys AI credits with MTN Mobile Money (sandbox) and gets a paid invoice', async () => {
@@ -93,8 +97,8 @@ test('3.5 money: the owner buys AI credits with MTN Mobile Money (sandbox) and g
   const problems = collectProblems(page);
   await page.goto('/en/billing/plan-usage');
   await expect(page.getByText('Test mode', { exact: true })).toBeVisible();
-  await page.locator('input[name=pack][value="ai-500"]').check();
-  await page.locator('#pay-method').selectOption('mtn_momo');
+  await page.locator('[role=radio][value="ai-500"]').check();
+  await pick(page.locator('#pay-method'), 'mtn_momo');
   await page.locator('#pay-phone').fill('670000001');
   await expect(page.getByText('Total:')).toBeVisible();
   await page.getByRole('button', { name: 'Send payment request' }).click();
@@ -118,8 +122,8 @@ test('3.5 money: a card payment goes through the sandbox checkout page and comes
   test.setTimeout(120_000);
   const problems = collectProblems(page);
   await page.goto('/en/billing/plan-usage');
-  await page.locator('input[name=pack][value="seo-200"]').check();
-  await page.locator('#pay-method').selectOption('card');
+  await page.locator('[role=radio][value="seo-200"]').check();
+  await pick(page.locator('#pay-method'), 'card');
   await expect(page.getByText('Card payments go through Stripe on a secure page.')).toBeVisible();
   await page.getByRole('button', { name: 'Pay by card' }).click();
   await page.waitForURL(/\/billing\/sandbox-checkout\?provider=stripe&ref=/);
@@ -139,7 +143,7 @@ test('3.5 screens with sample data: all 26 open without errors and with no serio
   const problems = collectProblems(page);
   await page.goto('/en/dashboard/overview');
   await switchWorkspace(page, 'Mboa Foods SARL · sample data');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   const ids = ['billing', 'geo', 'ai', 'seo'];
   const screens = owner
     .filter((m) => ids.includes(m.id))
@@ -164,7 +168,7 @@ test('3.5 screens with sample data: all 26 open without errors and with no serio
   expect(issues).toEqual([]);
   expect(problems).toEqual([]);
   await switchWorkspace(page, 'DigiSol Group');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-navy/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'internal');
 });
 
 test('3.6 screens: Security and Settings (10 new tabs) open without errors and with no serious accessibility issues', async () => {
@@ -172,7 +176,7 @@ test('3.6 screens: Security and Settings (10 new tabs) open without errors and w
   const problems = collectProblems(page);
   await page.goto('/en/dashboard/overview');
   await switchWorkspace(page, 'DigiSol Group');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-navy/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'internal');
   const screens = [
     'security/login-activity',
     'security/bot-threat-events',
@@ -214,8 +218,8 @@ test('Security: create an API key (shown once), then revoke it', async () => {
   await page.getByRole('button', { name: 'I have saved it' }).click();
   await expect(page.locator('#secret-once')).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'Website contact form', exact: true })).toBeVisible();
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Revoke Website contact form' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Revoked.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Website contact form', exact: true })).toHaveCount(0);
 });
@@ -231,8 +235,8 @@ test('Settings: add a signed webhook endpoint, see its secret once, delete it', 
   await expect(page.getByText('Sample endpoint')).toBeVisible();
   await page.getByRole('button', { name: 'Deliveries https://1.1.1.1/mediadispatch-hooks' }).click();
   await expect(page.getByText('Nothing sent to this endpoint yet.')).toBeVisible();
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Delete https://1.1.1.1/mediadispatch-hooks' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('No endpoints yet.')).toBeVisible();
 });
 
@@ -248,7 +252,7 @@ test('Security: request a data export; the worker builds it and a download is of
     });
   }).toPass({ timeout: 45_000 });
   // The platform organisation can never be deleted.
-  await page.locator('#dr-kind').selectOption('deletion');
+  await pick(page.locator('#dr-kind'), 'deletion');
   await expect(page.getByText('The DigiSol platform organisation cannot be deleted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Request deletion' })).toBeDisabled();
 });
@@ -257,7 +261,7 @@ test('Settings: open a support ticket and close it', async () => {
   await page.goto('/en/settings/workspace');
   await expect(page.getByText('Sample: how do we add a second WhatsApp number?')).toBeVisible();
   await page.locator('#tk-subject').fill('Invoice copy for November');
-  await page.locator('#tk-cat').selectOption('billing');
+  await pick(page.locator('#tk-cat'), 'billing');
   await page.locator('#tk-body').fill('Please send a copy of the November invoice.');
   await page.getByRole('button', { name: 'Open ticket' }).click();
   await expect(page.getByText('Ticket opened.')).toBeVisible();
@@ -286,9 +290,9 @@ test('no serious or critical accessibility issues: one screen per module, light 
 test('French: module names, tabs and screens are translated', async () => {
   await page.goto('/fr/team/users');
   await expect(page.locator('h1')).toHaveText('Équipe et accès');
-  await expect(
-    page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sessions et appareils' }),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Équipe et accès' })).toBeVisible();
+  await expect(sectionLinks(page).getByText('Utilisateurs')).toBeVisible();
+  await expect(sectionLinks(page).getByText('Sessions et appareils')).toBeVisible();
   await page.goto('/fr/settings/webhooks');
   await expect(page.getByRole('heading', { name: "Ajouter un point d'accès" })).toBeVisible();
   await page.goto('/fr/billing/plan-usage');
@@ -319,15 +323,17 @@ test('dark theme and low-bandwidth mode persist across reloads; low-bandwidth lo
   await page.getByRole('button', { name: 'Switch to light theme' }).click();
 });
 
-test('workspace switcher: Internal shows the navy rule, a Client workspace the amber rule', async () => {
+test('workspace switcher: the page follows the Internal or Client workspace chosen', async () => {
   await page.goto('/en/dashboard/overview');
   const sw = page.getByTestId('workspace-switcher');
-  await expect(sw.locator('option')).toHaveCount(12);
-  await sw.selectOption({ label: 'Mboa Foods SARL' });
-  await expect(page.locator('main#main')).toHaveClass(/border-t-warn/);
+  await sw.click();
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(12);
+  await page.keyboard.press('Escape');
+  await pick(sw, { label: 'Mboa Foods SARL' });
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   await expect(page.getByText('CLIENT', { exact: true })).toBeVisible();
-  await sw.selectOption({ label: 'DigiSol Group' });
-  await expect(page.locator('main#main')).toHaveClass(/border-t-navy/);
+  await pick(sw, { label: 'DigiSol Group' });
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'internal');
 });
 
 test('Team: people list, invite and revoke an invitation, audit log records it', async () => {
@@ -335,7 +341,7 @@ test('Team: people list, invite and revoke an invitation, audit log records it',
   await expect(page.getByRole('cell', { name: 'owner@demo.example.com' })).toBeVisible();
   await page.goto('/en/team/invitations');
   await page.locator('#inv-email').fill('new.creator@demo.example.com');
-  await page.locator('#inv-role').selectOption('content_creator');
+  await pick(page.locator('#inv-role'), 'content_creator');
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByRole('status')).toContainText('Invitation sent to new.creator@demo.example.com');
   await expect(page.getByRole('cell', { name: 'new.creator@demo.example.com' })).toBeVisible();
@@ -354,13 +360,13 @@ test('Team: people list, invite and revoke an invitation, audit log records it',
 test('Team: create a Client workspace; the switcher offers it', async () => {
   await page.goto('/en/team/workspaces');
   await page.locator('#ws-name').fill('Bafut Coffee Co');
-  await page.locator('#ws-type').selectOption('client');
+  await pick(page.locator('#ws-type'), 'client');
   await page.locator('#ws-client').fill('Bafut Coffee Co (fictional)');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('status')).toContainText('Bafut Coffee Co is ready.');
-  await expect(
-    page.getByTestId('workspace-switcher').locator('option', { hasText: 'Bafut Coffee Co' }),
-  ).toHaveCount(1);
+  await page.getByTestId('workspace-switcher').click();
+  await expect(page.getByRole('option', { name: 'Bafut Coffee Co' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
 });
 
 test('Sessions: this device is listed and marked', async () => {
@@ -409,10 +415,8 @@ test('phone width (390 px): no sideways scrolling, menu opens and closes', async
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page
-    .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Team & Access' })
-    .click();
+  const nav = page.getByRole('navigation', { name: 'Modules' });
+  await nav.getByRole('link', { name: 'Team & Access' }).click();
   await expect(page).toHaveURL(/\/en\/team\/users/);
   await page.setViewportSize({ width: 1280, height: 720 });
 });
@@ -428,7 +432,7 @@ test('Channels: connect Facebook and LinkedIn through consent and account choice
   const problems = collectProblems(page);
   await page.goto('/en/dashboard/overview');
   await switchWorkspace(page, 'Mboa Foods SARL');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   for (const p of ['Facebook', 'LinkedIn']) {
     await page.goto('/en/channels/add-channel');
     await page.getByRole('button', { name: `Connect ${p}` }).click();
@@ -467,6 +471,14 @@ test('Compose: write, add media, pass Preflight, publish now; live status shows 
 
   await page.goto('/en/compose/media');
   await page.getByRole('checkbox', { name: /new Mboa Foods menu/ }).check();
+  // upload without leaving Compose: scanned, then ticked next to what was already chosen
+  await page.getByTestId('media-upload').setInputFiles({
+    name: 'compose-upload.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 600 } }),
+  });
+  await expect(page.getByText('File checked and selected.')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Save media' }).click();
   await expect(page.getByText('Media saved. Preflight ran again.')).toBeVisible();
 
@@ -507,6 +519,30 @@ test('Compose: a platform refusal shows Failed with the reason and Fix & retry; 
   await page.goto('/en/dashboard/overview');
   await expect(page.getByRole('heading', { name: 'Needs action' })).toBeVisible();
   await expect(page.getByText('The platform refused this post').first()).toBeVisible();
+});
+
+test('Compose: a retry that needs approval offers Send for approval', async () => {
+  // The rule itself is covered by the API integration tests; the answers are stubbed to check the screen.
+  let gate = 'required';
+  await page.route('**/api/posts/*/versions/*/retry', (r) =>
+    r.fulfill({
+      status: 409,
+      json: { error: { code: 'conflict', message: 'x', fields: { approval: gate } } },
+    }),
+  );
+  await page.route('**/api/posts/*/approval', (r) => {
+    gate = 'pending';
+    return r.fulfill({ status: 201, json: { id: 'stub' } });
+  });
+  await page.goto('/en/compose/schedule-publish');
+  await page.getByRole('button', { name: 'Retry now' }).click();
+  await expect(page.getByText('This post needs approval before it can go out.')).toBeVisible();
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.getByText('Sent for approval.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry now' }).click();
+  await expect(page.getByText('This post is waiting for approval.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send for approval' })).toHaveCount(0);
+  await page.unrouteAll();
 });
 
 test('Publishing screens: no serious accessibility issues, French labels', async () => {
@@ -551,7 +587,7 @@ test('Publishing screens: no serious accessibility issues, French labels', async
   await expect(page.getByRole('button', { name: 'Vérifier' }).first()).toBeVisible();
   await page.goto('/en/dashboard/overview');
   await switchWorkspace(page, 'DigiSol Group');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-navy/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'internal');
 });
 
 test('sign out ends the session; the old cookies no longer work', async () => {
