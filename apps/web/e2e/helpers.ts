@@ -99,8 +99,6 @@ export async function switchWorkspace(page: Page, label: string) {
 export const moduleEntries = (page: Page) =>
   page.getByRole('navigation', { name: 'Modules' }).locator('[role=group] > ul > li > :first-child');
 
-/** A module's section links: the tabs on the page, or its subpages in the sidebar (SIDEBAR_SUBPAGES). */
+/** A module's section links in the sidebar. */
 export const sectionLinks = (page: Page, moduleId: string) =>
-  SIDEBAR_SUBPAGES.has(moduleId)
-    ? page.locator(`#sub-${moduleId}`).getByRole('link')
-    : page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
+  page.locator(`#sub-${moduleId}`).getByRole('link');
