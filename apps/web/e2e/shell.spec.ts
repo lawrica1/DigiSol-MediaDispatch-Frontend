@@ -41,8 +41,7 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      // modules with sidebar subpages are titled by the subpage
-      await expect(page.locator('h1')).toHaveText(SIDEBAR_SUBPAGES.has(m.id) ? t.label : m.name);
+      await expect(page.locator('h1')).toHaveText(t.label);
       const tabs = sectionLinks(page, m.id);
       await expect(tabs).toHaveCount(m.tabs.length);
       await expect(tabs.and(page.locator('[aria-current=page]'))).toHaveText(t.label);
