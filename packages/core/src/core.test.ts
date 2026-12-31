@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findModule, MODULES, PERMISSIONS } from './index.js';
 
 describe('modules', () => {
-  it('has the 22 modules and 132 child tabs of design pack v1.0', () => {
+  it('has the 22 modules and 132 child tabs: design pack v1.0 plus the Super Admin dashboard, minus System Health', () => {
     expect(MODULES).toHaveLength(22);
     expect(MODULES.reduce((n, m) => n + m.tabs.length, 0)).toBe(132);
   });

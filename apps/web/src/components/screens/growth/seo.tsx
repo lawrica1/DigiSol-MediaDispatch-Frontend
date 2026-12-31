@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import type { Me } from '@/lib/types';
 import { api, type ApiError } from '@/lib/api';
 import { PLATFORM_LABEL } from '@/lib/publishing';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Alert } from '@/components/ui/alert';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
@@ -194,7 +195,7 @@ function AddSite({ onAdded }: { onAdded: (id: string) => void }) {
           </Button>
         </div>
       </form>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </Card>
   );
 }
@@ -258,7 +259,7 @@ export function SeoOverview({ me }: { me: Me }) {
   function OverviewBody({ siteId }: { siteId: string }) {
     const res = useResource<Overview>(`/seo/overview?siteId=${siteId}`);
     if (res.error) return <Failed error={res.error} />;
-    if (!res.data) return <Loading />;
+    if (!res.data) return <Loading as="dashboard" />;
     const o = res.data;
     const trend = o.scoreTrend
       .filter((s) => s.at && s.score !== null)
@@ -278,23 +279,27 @@ export function SeoOverview({ me }: { me: Me }) {
                   ? t('lastAudit', { at: f.day(o.lastCrawl.finishedAt) })
                   : t('noAuditYet')
             }
+            href="/seo/site-audit"
           />
           <Kpi
             icon={KeyRound}
             label={t('trackedKeywords')}
             value={o.keywords.tracked}
             note={t('inTop10', { n: o.keywords.top10 })}
+            href="/seo/rank-tracking"
           />
           <Kpi
             icon={TrendingUp}
             label={t('averagePosition')}
             value={o.keywords.averagePosition === null ? '–' : String(o.keywords.averagePosition)}
+            href="/seo/rank-tracking"
           />
           <Kpi
             icon={ListTodo}
             label={t('openTasks')}
             value={(o.tasks.open ?? 0) + (o.tasks.in_progress ?? 0)}
             note={t('doneN', { n: o.tasks.done ?? 0 })}
+            href="/seo/recommendations-tasks"
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -358,6 +363,7 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
   const f = useFmt();
   const list = useResource<Crawl[]>(`/seo/sites/${site.id}/crawls`);
   const [crawlId, setCrawlId] = useState<string | null>(null);
+  const [severity, setSeverity] = useState('');
   const latest = list.data?.find((c) => c.status === 'done') ?? null;
   const shownId = crawlId ?? latest?.id ?? null;
   const detail = useResource<CrawlDetail>(shownId ? `/seo/crawls/${shownId}` : null);
@@ -373,8 +379,9 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
       void list.reload();
   };
   if (list.error) return <Failed error={list.error} />;
-  if (!list.data) return <Loading />;
+  if (!list.data) return <Loading as="dashboard" />;
   const d = detail.data;
+  const groups = (d?.groups ?? []).filter((g) => !severity || g.severity === severity);
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -385,32 +392,57 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
         ) : null}
         <p className="text-xs text-ink-soft">{t('crawlPolite')}</p>
       </div>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
       {d ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Kpi icon={Gauge} label={t('healthScore')} value={d.score === null ? '–' : `${d.score}/100`} />
-          <Kpi icon={FileSearch} label={t('pagesChecked')} value={d.pages} />
-          <Kpi icon={CircleX} label={t('errors')} value={d.summary?.errors ?? 0} />
+          <Kpi
+            icon={Gauge}
+            label={t('healthScore')}
+            value={d.score === null ? '–' : `${d.score}/100`}
+            href="#audit-history"
+          />
+          <Kpi
+            icon={FileSearch}
+            label={t('pagesChecked')}
+            value={d.pages}
+            onClick={() => setSeverity('')}
+            active={!severity}
+            target="findings"
+          />
+          <Kpi
+            icon={CircleX}
+            label={t('errors')}
+            value={d.summary?.errors ?? 0}
+            onClick={() => setSeverity(severity === 'error' ? '' : 'error')}
+            active={severity === 'error'}
+            target="findings"
+          />
           <Kpi
             icon={TriangleAlert}
             label={t('warnings')}
             value={d.summary?.warnings ?? 0}
             note={t('noticesN', { n: d.summary?.notices ?? 0 })}
+            onClick={() => setSeverity(severity === 'warning' ? '' : 'warning')}
+            active={severity === 'warning'}
+            target="findings"
           />
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <Card>
-          <CardTitle>{t('findings')}</CardTitle>
+        <Card id="findings">
+          <CardTitle>
+            {t('findings')}
+            {severity ? ` · ${t(`sev.${severity}` as never)}` : ''}
+          </CardTitle>
           {!d ? (
             shownId ? (
               <Loading />
             ) : (
               <Empty>{t('noAuditYet')}</Empty>
             )
-          ) : d.groups.length ? (
+          ) : groups.length ? (
             <ul className="mt-2 flex flex-col gap-2">
-              {d.groups.map((g) => (
+              {groups.map((g) => (
                 <li key={g.code}>
                   <Collapsible className="rounded-md border p-2 text-sm">
                     <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 rounded-sm text-left">
@@ -444,7 +476,7 @@ function AuditBody({ site, me }: { site: Site; me: Me }) {
             <Alert tone="ok">{t('noFindings')}</Alert>
           )}
         </Card>
-        <Card>
+        <Card id="audit-history">
           <CardTitle>{t('auditHistory')}</CardTitle>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {list.data.map((c) => (
@@ -550,7 +582,7 @@ function ResearchBody({ site, me }: { site: Site; me: Me }) {
             </div>
             <p className="text-xs text-ink-faint">{t('researchCost')}</p>
           </form>
-          <ActionResult error={act.error} done={act.done} />
+          <ActionResult error={act.error} />
         </Card>
       ) : null}
       <Card>
@@ -558,7 +590,7 @@ function ResearchBody({ site, me }: { site: Site; me: Me }) {
         {kws.error ? (
           <Failed error={kws.error} />
         ) : !kws.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : kws.data.length ? (
           <Table>
             <TableHeader>
@@ -708,7 +740,7 @@ export function SocialSearchOptimizer() {
               {t('score')}
             </Button>
           </div>
-          <ActionResult error={act.error} done={null} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
       <Card>
@@ -769,7 +801,7 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
   const act = useAction();
   const [open, setOpen] = useState<string | null>(null);
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const sel = res.data.keywords.find((k) => k.id === open) ?? res.data.keywords[0] ?? null;
   return (
     <>
@@ -800,7 +832,7 @@ function RanksBody({ site, me }: { site: Site; me: Me }) {
         ) : null}
         {res.data.sample ? <span className="text-xs text-ink-faint">{t('sampleData')}</span> : null}
       </div>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardTitle>{t('trackedKeywords')}</CardTitle>
@@ -932,7 +964,7 @@ export function LocalSeo() {
         ) : rows.length ? (
           <ul className="mt-2 flex flex-col gap-3">
             {rows.map((r) => (
-              <li key={r.id} className="rounded-md border border-line p-3 text-sm">
+              <Card as="li" variant="item" key={r.id}>
                 <div className="flex items-center justify-between">
                   <b>
                     {r.name} {r.city ? <span className="font-normal text-ink-soft">· {r.city}</span> : null}
@@ -965,7 +997,7 @@ export function LocalSeo() {
                     </Alert>
                   )
                 ) : null}
-              </li>
+              </Card>
             ))}
           </ul>
         ) : (
@@ -1092,13 +1124,13 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
               </Button>
             </div>
             <p className="text-xs text-ink-faint">{t('visibilityCost')}</p>
-            <ActionResult error={act.error} done={act.done} />
+            <ActionResult error={act.error} />
           </form>
         ) : (
           <p className="text-sm text-ink-soft">{t('needsAi')}</p>
         )}
         {latest ? (
-          <div className="mt-4 rounded-md border border-line p-3 text-sm">
+          <Card as="div" variant="item" className="mt-4">
             <p className="font-semibold">“{latest.question}”</p>
             <p className="mt-1 whitespace-pre-wrap text-ink-soft">{latest.answer}</p>
             <p className="mt-2">
@@ -1114,7 +1146,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
                 ))}
               </ul>
             ) : null}
-          </div>
+          </Card>
         ) : null}
       </Card>
       <Card>
@@ -1122,7 +1154,7 @@ function VisibilityBody({ site, me }: { site: Site; me: Me }) {
         {res.error ? (
           <Failed error={res.error} />
         ) : !res.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : res.data.length ? (
           <Table>
             <TableHeader>
@@ -1176,7 +1208,9 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
   const res = useResource<Task[]>(`/seo/sites/${site.id}/tasks`);
   const act = useAction();
   const manage = can(me.roles, 'seo:manage');
-  const [show, setShow] = useState<'active' | 'all'>('active');
+  const [show, setShow] = useState<'active' | 'all'>(
+    useQueryValue<'active' | 'all'>('show', ['active', 'all'], 'active'),
+  );
   const [n, setN] = useState({ title: '', url: '', priority: 'medium' as Task['priority'], dueDate: '' });
   const patch = async (id: string, body: object) => {
     if ((await act.run(`/seo/tasks/${id}`, { method: 'PATCH', body })) !== null) void res.reload();
@@ -1204,7 +1238,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
     }
   };
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const rows = res.data.filter((x) => show === 'all' || x.status === 'open' || x.status === 'in_progress');
   return (
     <div className="grid gap-4 lg:grid-cols-[3fr_1fr]">
@@ -1273,7 +1307,7 @@ function TasksBody({ site, me }: { site: Site; me: Me }) {
         ) : (
           <Empty>{t('noTasks')}</Empty>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
       {manage ? (
         <Card>
@@ -1370,7 +1404,7 @@ function ReportBody({ site }: { site: Site }) {
       {res.error ? (
         <Failed error={res.error} />
       ) : !res.data ? (
-        <Loading />
+        <Loading as="dashboard" />
       ) : (
         <Card>
           <CardTitle>{t('reportTitle', { brand: res.data.site.brand, month: res.data.month })}</CardTitle>
@@ -1385,18 +1419,26 @@ function ReportBody({ site }: { site: Site }) {
               label={t('healthScore')}
               value={res.data.score.end === null ? '–' : `${res.data.score.end}/100`}
               note={res.data.score.start !== null ? t('fromScore', { n: res.data.score.start }) : undefined}
+              href="/seo/site-audit"
             />
-            <Kpi icon={FileSearch} label={t('auditsRun')} value={res.data.score.crawls} />
+            <Kpi
+              icon={FileSearch}
+              label={t('auditsRun')}
+              value={res.data.score.crawls}
+              href="/seo/site-audit"
+            />
             <Kpi
               icon={ListTodo}
               label={t('tasksDone')}
               value={res.data.tasks.done}
               note={t('stillOpen', { n: res.data.tasks.open })}
+              href="/seo/recommendations-tasks?show=all"
             />
             <Kpi
               icon={Sparkles}
               label={t('aiNamed')}
               value={`${res.data.aiVisibility.named} / ${res.data.aiVisibility.checks}`}
+              href="/seo/ai-search-visibility"
             />
           </div>
           <h4 className="mt-4 text-sm font-semibold">{t('keywordsThisMonth')}</h4>

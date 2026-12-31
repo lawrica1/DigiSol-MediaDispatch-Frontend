@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { uploadFile } from './data';
 import { Notice, useRun } from './ui';
+import { Card } from '@/components/ui/card';
 
 /** Waits for the virus scan of an upload (live event, else a short poll), up to two minutes. */
 export async function waitForScan(id: string, timeoutMs = 120_000): Promise<MediaAsset> {
@@ -71,7 +72,7 @@ export function PhotoPicker({
         );
     });
   return (
-    <section aria-label={t('choosePhotoFor', { slot })} className="rounded-lg border border-navy bg-card p-3">
+    <Card variant="item" aria-label={t('choosePhotoFor', { slot })} className="border-navy bg-card">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1">
           <label htmlFor="pp-q" className="text-[13px] font-semibold text-ink-soft">
@@ -143,6 +144,6 @@ export function PhotoPicker({
         ))}
       </ul>
       {page && !page.items.length ? <p className="mt-2 text-sm text-ink-soft">{t('noImagesYet')}</p> : null}
-    </section>
+    </Card>
   );
 }

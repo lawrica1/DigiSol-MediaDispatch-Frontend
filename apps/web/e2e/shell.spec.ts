@@ -5,6 +5,7 @@ import {
   axe,
   collectProblems,
   moduleEntries,
+  openUserMenu,
   sectionLinks,
   signInWithTotpSetup,
   switchWorkspace,
@@ -25,7 +26,7 @@ test.afterAll(async () => ctx.close());
 
 test('Tenant Owner must set up two-step sign-in, gets 10 recovery codes, lands on the dashboard', async () => {
   await signInWithTotpSetup(page, 'owner@demo.example.com');
-  await expect(page.locator('h1')).toHaveText('Dashboard');
+  await expect(page.locator('h1')).toHaveText('Overview');
 });
 
 test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Super Admin', async () => {
@@ -35,7 +36,7 @@ test('sidebar shows the 21 modules a Tenant Owner may use, grouped, without Supe
   await expect(nav.getByRole('group')).toHaveCount(8);
 });
 
-test('every module and child tab (126 screens) opens with its title, tabs and no errors', async () => {
+test('every module and child tab (126 screens) opens with its title, sidebar links and no errors', async () => {
   test.setTimeout(240_000);
   const problems = collectProblems(page);
   const overflow: string[] = [];
@@ -43,9 +44,9 @@ test('every module and child tab (126 screens) opens with its title, tabs and no
     for (const t of m.tabs) {
       const res = await page.goto(`/en/${m.id}/${t.slug}`);
       expect(res?.status(), `${m.id}/${t.slug}`).toBe(200);
-      await expect(page.locator('h1')).toHaveText(m.name);
+      await expect(page.locator('h1')).toHaveText(t.label);
       const tabs = sectionLinks(page);
-      // inner pages have no tab: the subpage they open from is highlighted instead
+      // inner pages have no link: the subpage they open from is highlighted instead
       await expect(tabs).toHaveCount(m.tabs.filter((x) => !(`${m.id}/${x.slug}` in INNER_SCREENS)).length);
       const parent = INNER_SCREENS[`${m.id}/${t.slug}`];
       const shown = parent ? m.tabs.find((x) => x.slug === parent)! : t;
@@ -289,8 +290,8 @@ test('no serious or critical accessibility issues: one screen per module, light 
 
 test('French: module names, tabs and screens are translated', async () => {
   await page.goto('/fr/team/users');
-  await expect(page.locator('h1')).toHaveText('Équipe et accès');
-  await expect(page.getByRole('link', { name: 'Équipe et accès' })).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Utilisateurs');
+  await expect(page.getByRole('button', { name: 'Équipe et accès' })).toBeVisible();
   await expect(sectionLinks(page).getByText('Utilisateurs')).toBeVisible();
   await expect(sectionLinks(page).getByText('Sessions et appareils')).toBeVisible();
   await page.goto('/fr/settings/webhooks');
@@ -300,15 +301,18 @@ test('French: module names, tabs and screens are translated', async () => {
   await expect(page.getByText('Mode test', { exact: true })).toBeVisible();
   await page.goto('/fr/campaigns/campaign-list');
   await expect(page.getByText('Nouvelle campagne').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await openUserMenu(page);
+  await page.getByRole('menuitem', { name: 'Switch to English' }).click();
   await expect(page).toHaveURL(/\/en\/campaigns\/campaign-list/);
 });
 
 test('dark theme and low-bandwidth mode persist across reloads; low-bandwidth loads no web fonts', async () => {
   await page.goto('/en/dashboard/overview');
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await openUserMenu(page);
+  await page.getByRole('menuitem', { name: 'Switch to dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Low-bandwidth mode' }).click();
+  await openUserMenu(page);
+  await page.getByRole('menuitemcheckbox', { name: 'Low-bandwidth mode' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-lb', '1');
   const fonts: string[] = [];
   page.on('request', (r) => {
@@ -319,8 +323,26 @@ test('dark theme and low-bandwidth mode persist across reloads; low-bandwidth lo
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-lb', '1');
   expect(fonts).toEqual([]);
-  await page.getByRole('button', { name: 'Low-bandwidth mode' }).click();
-  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await openUserMenu(page);
+  await page.getByRole('menuitemcheckbox', { name: 'Low-bandwidth mode' }).click();
+  await page.getByRole('menuitem', { name: 'Switch to light theme' }).click();
+});
+
+test('page search: Ctrl+K finds a page and opens it; the breadcrumb shows where it is', async () => {
+  await page.goto('/en/dashboard/overview');
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('combobox', { name: 'Search pages' });
+  await expect(box).toBeFocused();
+  await box.fill('zzzz');
+  await expect(page.getByText('No page matches “zzzz”.')).toBeVisible();
+  await box.fill('contracts');
+  await expect(page.getByRole('option').first()).toContainText('Contracts & Billing');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/en\/clients\/contracts-billing/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const crumbs = page.getByRole('navigation', { name: 'You are here' });
+  await expect(crumbs.locator('[aria-current=page]')).toHaveText('Contracts & Billing');
 });
 
 test('workspace switcher: the page follows the Internal or Client workspace chosen', async () => {
@@ -343,7 +365,7 @@ test('Team: people list, invite and revoke an invitation, audit log records it',
   await page.locator('#inv-email').fill('new.creator@demo.example.com');
   await pick(page.locator('#inv-role'), 'content_creator');
   await page.getByRole('button', { name: 'Send invitation' }).click();
-  await expect(page.getByRole('status')).toContainText('Invitation sent to new.creator@demo.example.com');
+  await expect(page.getByTestId('toast')).toContainText('Invitation sent to new.creator@demo.example.com');
   await expect(page.getByRole('cell', { name: 'new.creator@demo.example.com' })).toBeVisible();
   await page
     .getByRole('row', { name: /new\.creator/ })
@@ -363,7 +385,7 @@ test('Team: create a Client workspace; the switcher offers it', async () => {
   await pick(page.locator('#ws-type'), 'client');
   await page.locator('#ws-client').fill('Bafut Coffee Co (fictional)');
   await page.getByRole('button', { name: 'Create' }).click();
-  await expect(page.getByRole('status')).toContainText('Bafut Coffee Co is ready.');
+  await expect(page.getByTestId('toast')).toContainText('Bafut Coffee Co is ready.');
   await page.getByTestId('workspace-switcher').click();
   await expect(page.getByRole('option', { name: 'Bafut Coffee Co' })).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -380,7 +402,7 @@ test('an expired access token is renewed silently and you stay on the page', asy
   await ctx.addCookies(keep);
   await page.goto('/en/team/users');
   await expect(page).toHaveURL(/\/en\/team\/users$/);
-  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(page.locator('h1')).toHaveText('Users');
 });
 
 test('a client cannot choose its own IP through the web gateway (rate limits stay per real client)', async ({
@@ -416,7 +438,8 @@ test('phone width (390 px): no sideways scrolling, menu opens and closes', async
   }
   await page.getByRole('button', { name: 'Open menu' }).click();
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await nav.getByRole('link', { name: 'Team & Access' }).click();
+  await nav.getByRole('button', { name: 'Team & Access' }).click();
+  await nav.getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/team\/users/);
   await page.setViewportSize({ width: 1280, height: 720 });
 });
@@ -439,7 +462,7 @@ test('Channels: connect Facebook and LinkedIn through consent and account choice
     await page.waitForURL(/\/channels\/add-channel\?pick=/);
     await expect(page.getByRole('heading', { name: `Choose the ${p} accounts to connect` })).toBeVisible();
     await page.getByRole('button', { name: 'Connect the chosen accounts' }).click();
-    await expect(page.getByRole('status').filter({ hasText: /connected\./ })).toBeVisible();
+    await expect(page.getByTestId('toast').filter({ hasText: /connected\./ })).toBeVisible();
   }
   await page.goto('/en/channels/connected-accounts');
   await expect(page.getByRole('cell', { name: 'Facebook' }).first()).toBeVisible();
@@ -593,7 +616,8 @@ test('Publishing screens: no serious accessibility issues, French labels', async
 test('sign out ends the session; the old cookies no longer work', async () => {
   const before = await ctx.cookies();
   await page.goto('/en/dashboard/overview');
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await openUserMenu(page);
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/en\/login\?signedOut=1/);
   await expect(page.getByRole('status')).toContainText('You are signed out.');
   const at = before.find((c) => c.name === 'md_at')!;

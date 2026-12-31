@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { CardTitle } from './card';
+import { Input } from './input';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
@@ -9,7 +11,13 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
       data-slot="table-container"
       // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
       tabIndex={0}
-      className="relative w-full overflow-x-auto rounded-lg border outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/80 [:has([data-slot=kpi])+&]:mt-3"
+      className={cn(
+        'relative w-full overflow-x-auto rounded-lg border outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/80 [:has([data-slot=kpi])+&]:mt-3',
+        // Directly inside a Card it runs edge to edge, so the card is the only frame.
+        '[[data-slot=card]>&]:-mx-5 [[data-slot=card]>&]:mt-4 [[data-slot=card]>&]:w-auto [[data-slot=card]>&]:rounded-none [[data-slot=card]>&]:border-x-0 [[data-slot=card]>&]:focus-visible:ring-inset',
+        '[[data-slot=card]>&_tr>*:first-child]:pl-5 [[data-slot=card]>&_tr>*:last-child]:pr-5',
+        '[[data-slot=card]>&:last-child]:-mb-5 [[data-slot=card]>&:last-child]:rounded-b-xl [[data-slot=card]>&:last-child]:border-b-0',
+      )}
     >
       <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
@@ -86,4 +94,45 @@ function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) 
   );
 }
 
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+/** Title, filters (children) and search box above a table, inside the same Card. */
+function TableToolbar({
+  title,
+  searchLabel,
+  query,
+  onQuery,
+  children,
+}: {
+  title: string;
+  searchLabel: string;
+  query: string;
+  onQuery: (q: string) => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <CardTitle className="mr-auto">{title}</CardTitle>
+      {children}
+      <Input
+        type="search"
+        aria-label={searchLabel}
+        placeholder={searchLabel}
+        maxLength={80}
+        className="sm:w-56"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+      />
+    </div>
+  );
+}
+
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+  TableToolbar,
+};

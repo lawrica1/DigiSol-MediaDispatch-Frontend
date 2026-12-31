@@ -21,6 +21,7 @@ import {
   type Version,
 } from '@/lib/publishing';
 import { cn } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,7 +40,7 @@ import { PlatformFields } from './platform-fields';
 
 const roles = (me: Me) => (me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles);
 
-type Msg = { tone: 'ok' | 'bad' | 'warn' | 'info'; text: string } | null;
+type Msg = { tone: 'bad' | 'warn' | 'info'; text: string } | null;
 
 /** The post open in Compose (shared by all six tabs) with save helpers. */
 function useComposePost() {
@@ -86,7 +87,7 @@ function useComposePost() {
         setLoaded(out);
         setCurrentPostId(out.id);
       }
-      if (ok) setMsg({ tone: 'ok', text: ok });
+      if (ok) toast(ok);
       return true;
     } catch (e) {
       const gate = e instanceof ApiError ? e.fields?.approval : undefined;
@@ -158,7 +159,7 @@ export function MasterPost({ me }: { me: Me }) {
   }
   const allowed = can(roles(me), 'post:create');
   const locked = c.post ? !['draft', 'in_review', 'approved', 'failed'].includes(c.post.status) : false;
-  if (!c.ready || channels.loading || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || channels.loading || (c.id && !c.post && !c.error)) return <Loading as="split" />;
   if (c.error) return <Failed error={c.error} />;
   const body = () => ({
     ...(form.title.trim() ? { title: form.title.trim() } : {}),
@@ -514,7 +515,7 @@ export function PlatformVersions({ me }: { me: Me }) {
     setSeenKey(key);
     setDrafts(initial(c.post));
   }
-  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading as="cards" />;
   if (c.error) return <Failed error={c.error} />;
   if (!c.post) return <NoPost />;
   const post = c.post;
@@ -643,7 +644,7 @@ export function ComposeMedia({ me }: { me: Me }) {
     setSeenKey(key);
     setSel(initial(c.post));
   }
-  if (!c.ready || lib.loading || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || lib.loading || (c.id && !c.post && !c.error)) return <Loading as="cards" />;
   if (c.error) return <Failed error={c.error} />;
   if (lib.error) return <Failed error={lib.error} />;
   if (!c.post) return <NoPost />;
@@ -672,7 +673,7 @@ export function ComposeMedia({ me }: { me: Me }) {
             })
             .join(' '),
         });
-      else if (ok.length) c.setMsg({ tone: 'info', text: t('mediaUploaded', { n: ok.length }) });
+      else if (ok.length) toast(t('mediaUploaded', { n: ok.length }));
     } catch (e) {
       c.setMsg({ tone: 'bad', text: e instanceof ApiError ? e.message : String(e) });
     }
@@ -700,12 +701,7 @@ export function ComposeMedia({ me }: { me: Me }) {
             const on = sel.includes(m.id);
             return (
               <li key={m.id}>
-                <label
-                  className={cn(
-                    'block cursor-pointer rounded-[10px] border-2 p-2',
-                    on ? 'border-navy' : 'border-line',
-                  )}
-                >
+                <Card as="label" className={cn('block cursor-pointer border-2 p-2', on && 'border-navy')}>
                   <div className="flex aspect-square items-center justify-center overflow-hidden rounded bg-panel">
                     {m.kind === 'image' ? (
                       // eslint-disable-next-line @next/next/no-img-element -- media come from the tenant's own storage URLs
@@ -736,7 +732,7 @@ export function ComposeMedia({ me }: { me: Me }) {
                       #{sel.indexOf(m.id) + 1}
                     </span>
                   ) : null}
-                </label>
+                </Card>
               </li>
             );
           })}
@@ -779,7 +775,7 @@ export function PreflightCheck({ me }: { me: Me }) {
   const t = useTranslations('pub');
   const locale = useLocale();
   const c = useComposePost();
-  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading as="cards" />;
   if (c.error) return <Failed error={c.error} />;
   if (!c.post) return <NoPost />;
   const post = c.post;
@@ -870,7 +866,7 @@ export function ComposePreview() {
   const t = useTranslations('pub');
   const c = useComposePost();
   const media = useMemo(() => new Map((c.post?.media ?? []).map((m) => [m.id, m])), [c.post]);
-  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading as="tiles" />;
   if (c.error) return <Failed error={c.error} />;
   if (!c.post) return <NoPost />;
   const post = c.post;
@@ -938,7 +934,7 @@ export function SchedulePublish({ me }: { me: Me }) {
   // Only rendered after hydration (the screen shows Loading until then), so the device clock is safe to use.
   const [when, setWhen] = useState(() => toLocalInput(new Date(Date.now() + 60 * 60_000)));
   const [heldUrl, setHeldUrl] = useState<Record<string, string>>({});
-  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading />;
+  if (!c.ready || (c.id && !c.post && !c.error)) return <Loading as="split" />;
   if (c.error) return <Failed error={c.error} />;
   if (!c.post) return <NoPost />;
   const post = c.post;

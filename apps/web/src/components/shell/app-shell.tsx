@@ -1,13 +1,13 @@
 'use client';
 import { findModule } from '@md/core';
-import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
-import { INNER_SCREENS, PAGE_TABS } from '@/lib/nav';
+import { INNER_SCREENS } from '@/lib/nav';
 import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -16,15 +16,18 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ConfirmHost } from '@/components/ui/confirm';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { SelectField } from '@/components/ui/select-field';
-import { LocaleSwitch } from './locale-switch';
-import { LowBandwidthToggle, ThemeToggle } from './prefs';
+import { ToastHost } from '@/components/ui/toast';
+import { Breadcrumb } from './breadcrumb';
 import { ModuleIcon } from './module-icon';
+import { PageSearch } from './page-search';
+import { UserMenu } from './user-menu';
 
 export interface ShellProps {
   me: Me;
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
-  moduleIds: string[];
+  /** The modules this person may open, each with the subpages they may open. */
+  modules: { id: string; tabs: string[] }[];
   theme: 'light' | 'dark';
   lowBandwidth: boolean;
   /** Desktop only: whether the sidebar is shown (phones always start with it closed). */
@@ -36,7 +39,7 @@ export function AppShell({
   me,
   workspaces,
   activeWorkspaceId,
-  moduleIds,
+  modules,
   theme,
   lowBandwidth,
   sidebarOpen,
@@ -46,7 +49,6 @@ export function AppShell({
   const tg = useTranslations('groups');
   const tm = useTranslations('modules');
   const router = useRouter();
-  const params = useParams<{ module?: string; tab?: string }>();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(!sidebarOpen);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -94,12 +96,21 @@ export function AppShell({
     };
   }, [activeWorkspaceId]);
 
-  const groups = new Map<string, string[]>();
-  for (const id of moduleIds) {
-    const g = findModule(id)!.group;
-    groups.set(g, [...(groups.get(g) ?? []), id]);
+  const groups = new Map<string, ShellProps['modules']>();
+  for (const m of modules) {
+    const g = findModule(m.id)!.group;
+    groups.set(g, [...(groups.get(g) ?? []), m]);
   }
-  const current = params.module ? findModule(params.module) : undefined;
+  const pages = modules.flatMap((m) =>
+    m.tabs
+      .filter((slug) => !(`${m.id}/${slug}` in INNER_SCREENS))
+      .map((slug) => ({
+        href: `/${m.id}/${slug}`,
+        page: tm(`${m.id}.tabs.${slug}` as never),
+        module: tm(`${m.id}.name` as never),
+        group: tg(findModule(m.id)!.group as never),
+      })),
+  );
   const sidebarProps = {
     groups,
     tenantName: me.tenants.find((x) => x.id === me.activeTenantId)?.name ?? '',
@@ -146,84 +157,68 @@ export function AppShell({
           >
             <Menu aria-hidden />
           </Button>
-          <nav aria-label={t('breadcrumb')} className="min-w-0 truncate text-[13px] text-ink-faint">
-            {current ? (
-              <>
-                {tg(current.group as never)} ›{' '}
-                <b className="text-foreground">{tm(`${current.id}.name` as never)}</b>
-              </>
-            ) : null}
-          </nav>
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {workspaces.length ? (
-              <label className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[12.5px] font-semibold">
-                <span className="sr-only">{t('workspace')}</span>
-                {active ? (
-                  <Badge tone={active.type === 'internal' ? 'internal' : 'client'}>
-                    {active.type === 'internal' ? t('internal') : t('client')}
-                  </Badge>
-                ) : null}
-                <SelectField
-                  className="h-auto w-auto max-w-[8.5rem] border-0 bg-transparent p-0 text-[12.5px] sm:max-w-[11rem]"
-                  value={activeWorkspaceId ?? ''}
-                  onChange={(e) => {
-                    switchWorkspace(e.target.value);
-                    router.refresh();
-                  }}
-                  data-testid="workspace-switcher"
-                >
-                  {workspaces.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-            ) : null}
-            {me.tenants.length > 1 ? (
-              <label className="flex items-center">
-                <span className="sr-only">{t('organisation')}</span>
-                <SelectField
-                  className="h-8 w-auto max-w-[10rem] bg-card text-[12.5px]"
-                  value={me.activeTenantId ?? ''}
-                  onChange={async (e) => {
-                    await api('/auth/switch-tenant', { method: 'POST', body: { tenantId: e.target.value } });
-                    document.cookie = `${PREF.workspace}=; Path=/; Max-Age=0`;
-                    setTabWorkspace(undefined); // the old workspace belongs to the previous organisation
-                    router.refresh();
-                  }}
-                >
-                  {me.tenants.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-            ) : null}
-            <LocaleSwitch />
-            <LowBandwidthToggle initial={lowBandwidth} />
-            <ThemeToggle initial={theme} />
-            <span
-              className="hidden max-w-[10rem] truncate text-[13px] font-medium md:inline"
-              title={me.email}
-            >
-              {me.name}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              className="text-ink-soft"
-              aria-label={t('signOut')}
-              title={t('signOut')}
-              onClick={async () => {
-                await api('/auth/logout', { method: 'POST', noRefresh: true }).catch(() => undefined);
-                router.replace('/login?signedOut=1');
-              }}
-            >
-              <LogOut aria-hidden />
-            </Button>
-          </div>
+          <Breadcrumb modules={modules} />
+          <PageSearch pages={pages} />
+          {workspaces.length || me.tenants.length > 1 ? (
+            // Phones: the switchers get a row of their own under the page name.
+            <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-2 md:order-none md:basis-auto">
+              {workspaces.length ? (
+                <label className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[12.5px] font-semibold">
+                  <span className="sr-only">{t('workspace')}</span>
+                  {active ? (
+                    <Badge tone={active.type === 'internal' ? 'internal' : 'client'}>
+                      {active.type === 'internal' ? t('internal') : t('client')}
+                    </Badge>
+                  ) : null}
+                  <SelectField
+                    className="h-auto w-auto max-w-[8.5rem] border-0 bg-transparent p-0 text-[12.5px] sm:max-w-[11rem]"
+                    value={activeWorkspaceId ?? ''}
+                    onChange={(e) => {
+                      switchWorkspace(e.target.value);
+                      router.refresh();
+                    }}
+                    data-testid="workspace-switcher"
+                  >
+                    {workspaces.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
+              ) : null}
+              {me.tenants.length > 1 ? (
+                <label className="flex items-center">
+                  <span className="sr-only">{t('organisation')}</span>
+                  <SelectField
+                    className="h-8 w-auto max-w-[10rem] bg-card text-[12.5px]"
+                    value={me.activeTenantId ?? ''}
+                    onChange={async (e) => {
+                      await api('/auth/switch-tenant', {
+                        method: 'POST',
+                        body: { tenantId: e.target.value },
+                      });
+                      document.cookie = `${PREF.workspace}=; Path=/; Max-Age=0`;
+                      setTabWorkspace(undefined); // the old workspace belongs to the previous organisation
+                      router.refresh();
+                    }}
+                  >
+                    {me.tenants.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          <UserMenu
+            me={me}
+            theme={theme}
+            lowBandwidth={lowBandwidth}
+            profile={pages.some((p) => p.href === '/settings/profile')}
+          />
         </header>
         <main
           id="main"
@@ -235,6 +230,7 @@ export function AppShell({
         </main>
       </div>
       <ConfirmHost />
+      <ToastHost />
     </div>
   );
 }
@@ -248,7 +244,7 @@ function SidebarNav({
   closeRef,
   className,
 }: {
-  groups: Map<string, string[]>;
+  groups: Map<string, ShellProps['modules']>;
   tenantName: string;
   onNavigate: () => void;
   onClose: () => void;
@@ -283,7 +279,7 @@ function SidebarNav({
       ref={sidebar}
       aria-label={t('modules')}
       className={cn(
-        'overflow-y-auto bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'overflow-y-auto bg-sidebar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >
@@ -312,7 +308,7 @@ function SidebarNav({
           variant="ghost"
           size="icon"
           ref={closeRef}
-          className="ml-auto [&_svg]:size-5"
+          className="ml-auto hover:bg-sidebar-hover hover:text-sidebar-hover-ink dark:hover:bg-sidebar-hover [&_svg]:size-5"
           aria-label={t('closeMenu')}
           title={t('closeMenu')}
           onClick={onClose}
@@ -320,33 +316,37 @@ function SidebarNav({
           <X aria-hidden />
         </Button>
       </div>
-      {[...groups].map(([g, ids]) => (
+      {[...groups].map(([g, mods]) => (
         <div key={g} role="group" aria-labelledby={`${uid}-${g}`}>
           <p id={`${uid}-${g}`} className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">
             {tg(g as never)}
           </p>
           <ul>
-            {ids.map((id) => {
+            {mods.map(({ id, tabs }) => {
               const on = params.module === id;
               const expanded = openModule === id;
-              if (PAGE_TABS.has(id))
-                return (
-                  <li key={id}>
-                    <Link
-                      href={`/${id}/${findModule(id)!.tabs[0]!.slug}`}
-                      onClick={onNavigate}
-                      aria-current={on ? 'page' : undefined}
-                      className={cn(
-                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-accent hover:text-accent-foreground',
-                        on &&
-                          'bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
-                      )}
-                    >
-                      <ModuleIcon id={id} />
-                      <span className="truncate">{tm(`${id}.name` as never)}</span>
-                    </Link>
-                  </li>
-                );
+              // The console's pages are unrelated to each other: a link each, not a list to open.
+              if (id === 'admin')
+                return tabs.map((slug) => {
+                  const cur = on && params.tab === slug;
+                  return (
+                    <li key={slug}>
+                      <Link
+                        href={`/${id}/${slug}`}
+                        onClick={onNavigate}
+                        aria-current={cur ? 'page' : undefined}
+                        className={cn(
+                          'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-sidebar-hover hover:text-sidebar-hover-ink',
+                          cur &&
+                            'bg-sidebar-active font-semibold text-sidebar-active-ink hover:bg-sidebar-active hover:text-sidebar-active-ink',
+                        )}
+                      >
+                        <ModuleIcon id={`${id}/${slug}`} />
+                        <span className="truncate">{tm(`${id}.tabs.${slug}` as never)}</span>
+                      </Link>
+                    </li>
+                  );
+                });
               return (
                 <Collapsible
                   key={id}
@@ -357,8 +357,8 @@ function SidebarNav({
                   <li>
                     <CollapsibleTrigger
                       className={cn(
-                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-accent hover:text-accent-foreground',
-                        on && 'font-semibold text-foreground',
+                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-sidebar-hover hover:text-sidebar-hover-ink',
+                        on && 'font-semibold text-sidebar-open-ink',
                       )}
                     >
                       <ModuleIcon id={id} />
@@ -373,7 +373,7 @@ function SidebarNav({
                     </CollapsibleTrigger>
                     <CollapsibleContent asChild>
                       <ul>
-                        {findModule(id)!.tabs.map(({ slug }) => {
+                        {tabs.map((slug) => {
                           if (`${id}/${slug}` in INNER_SCREENS) return null;
                           const cur = on && (INNER_SCREENS[`${id}/${params.tab}`] ?? params.tab) === slug;
                           return (
@@ -383,9 +383,9 @@ function SidebarNav({
                                 onClick={onNavigate}
                                 aria-current={cur ? 'page' : undefined}
                                 className={cn(
-                                  'my-px ml-[2.6rem] mr-1.5 block truncate rounded-md px-2.5 py-[5px] text-[13px] text-ink-soft hover:bg-accent hover:text-accent-foreground',
+                                  'my-px ml-[2.6rem] mr-1.5 block truncate rounded-md px-2.5 py-[5px] text-[13px] text-ink-soft hover:bg-sidebar-hover hover:text-sidebar-hover-ink',
                                   cur &&
-                                    'bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
+                                    'bg-sidebar-active font-semibold text-sidebar-active-ink hover:bg-sidebar-active hover:text-sidebar-active-ink',
                                 )}
                               >
                                 {tm(`${id}.tabs.${slug}` as never)}

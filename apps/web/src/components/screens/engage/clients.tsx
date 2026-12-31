@@ -129,16 +129,49 @@ function TypeBadge({ type }: { type: string }) {
   return <Badge tone={type === 'client' ? 'client' : 'internal'}>{t(`wtype.${type}` as never)}</Badge>;
 }
 
+/** The card whose figure the workspace table breaks down: that side only, highest first. */
+type Focus = { type?: 'internal' | 'client'; by: keyof Side } | null;
+function focused(rows: WsRow[], focus: Focus) {
+  if (!focus) return rows;
+  const { type, by } = focus;
+  const side = rows.filter((w) => !type || w.type === type);
+  return by === 'workspaces' ? side : side.sort((a, b) => b[by] - a[by]);
+}
+
 /** Totals for one side, as plain tiles; `type` adds the Internal/Client badge where both sides are shown. */
-function SideKpis({ s, type }: { s: Side; type?: 'internal' | 'client' }) {
+function SideKpis({
+  s,
+  type,
+  focus,
+  onFocus,
+}: {
+  s: Side;
+  type?: 'internal' | 'client';
+  focus: Focus;
+  onFocus: (f: Focus) => void;
+}) {
   const t = useTranslations('eng');
+  const show = (by: keyof Side) => {
+    const active = focus?.by === by && focus.type === type;
+    return { active, onClick: () => onFocus(active ? null : { type, by }), target: 'workspaces' };
+  };
   const tiles = (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-      <Kpi icon={LayoutGrid} label={t('workspaces')} value={s.workspaces} />
-      <Kpi icon={Send} label={t('published30')} value={s.published30d} />
-      <Kpi icon={ClipboardCheck} label={t('pendingApprovals')} value={s.pendingApprovals} />
-      <Kpi icon={MessagesSquare} label={t('openConversations')} value={s.openConversations} />
-      <Kpi icon={Clock} label={t('hoursMonth')} value={s.hoursThisMonth} />
+      <Kpi icon={LayoutGrid} label={t('workspaces')} value={s.workspaces} {...show('workspaces')} />
+      <Kpi icon={Send} label={t('published30')} value={s.published30d} {...show('published30d')} />
+      <Kpi
+        icon={ClipboardCheck}
+        label={t('pendingApprovals')}
+        value={s.pendingApprovals}
+        {...show('pendingApprovals')}
+      />
+      <Kpi
+        icon={MessagesSquare}
+        label={t('openConversations')}
+        value={s.openConversations}
+        {...show('openConversations')}
+      />
+      <Kpi icon={Clock} label={t('hoursMonth')} value={s.hoursThisMonth} {...show('hoursThisMonth')} />
     </div>
   );
   if (!type) return tiles;
@@ -158,7 +191,7 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
   const money = useMoneyList();
   if (!rows.length) return <Empty>{t('noWorkspaces')}</Empty>;
   return (
-    <Table>
+    <Table id="workspaces">
       <TableHeader>
         <TableRow>
           <TableHead>{t('workspace')}</TableHead>
@@ -201,18 +234,19 @@ function WorkspaceTable({ rows }: { rows: WsRow[] }) {
 
 /** Clients › Portfolio Overview: internal and client work in separate totals. */
 export function PortfolioOverview({ me }: { me: Me }) {
+  const [focus, setFocus] = useState<Focus>(null);
   const t = useTranslations('eng');
   const res = useResource<Portfolio>(can(me.roles, 'client:manage') ? '/clients/portfolio' : null);
   return (
     <Guard me={me}>
-      {res.loading && !res.data ? <Loading /> : null}
+      {res.loading && !res.data ? <Loading as="dashboard" /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink-soft">{t('portfolioIntro')}</p>
-          <SideKpis type="internal" s={res.data.internal} />
-          <SideKpis type="client" s={res.data.client} />
-          <WorkspaceTable rows={res.data.workspaces} />
+          <SideKpis type="internal" s={res.data.internal} focus={focus} onFocus={setFocus} />
+          <SideKpis type="client" s={res.data.client} focus={focus} onFocus={setFocus} />
+          <WorkspaceTable rows={focused(res.data.workspaces, focus)} />
         </div>
       ) : null}
     </Guard>
@@ -221,15 +255,21 @@ export function PortfolioOverview({ me }: { me: Me }) {
 
 /** Clients › Internal Work: DigiSol's own workspaces by division and cost centre. */
 export function InternalWork({ me }: { me: Me }) {
+  const [focus, setFocus] = useState<Focus>(null);
   const res = useResource<Portfolio>(can(me.roles, 'client:manage') ? '/clients/portfolio' : null);
   return (
     <Guard me={me}>
-      {res.loading && !res.data ? <Loading /> : null}
+      {res.loading && !res.data ? <Loading as="dashboard" /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
-          <SideKpis s={res.data.internal} />
-          <WorkspaceTable rows={res.data.workspaces.filter((w) => w.type === 'internal')} />
+          <SideKpis s={res.data.internal} focus={focus} onFocus={setFocus} />
+          <WorkspaceTable
+            rows={focused(
+              res.data.workspaces.filter((w) => w.type === 'internal'),
+              focus,
+            )}
+          />
         </div>
       ) : null}
     </Guard>
@@ -369,11 +409,11 @@ export function ClientAccounts({ me }: { me: Me }) {
   );
   return (
     <Guard me={me}>
-      {res.loading && !res.data ? <Loading /> : null}
+      {res.loading && !res.data ? <Loading as="cards" /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data && !rows.length ? <Empty>{t('noClients')}</Empty> : null}
       <div className="mb-4 flex flex-col gap-4 empty:hidden">
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
         {form?.id === NEW ? (
           <Card>
             <CardTitle>{t('addClient')}</CardTitle>
@@ -549,7 +589,7 @@ export function ContractsBilling({ me }: { me: Me }) {
   return (
     <Guard me={me}>
       <div className="flex flex-col gap-4">
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
         {form ? (
           <Card>
             <CardTitle>{form.id ? t('editContract') : t('addContract')}</CardTitle>
@@ -693,11 +733,11 @@ export function ContractsBilling({ me }: { me: Me }) {
         )}
         <Card>
           <CardTitle>{t('contracts')}</CardTitle>
-          {res.loading && !res.data ? <Loading /> : null}
+          {res.loading && !res.data ? <Loading as="table" /> : null}
           {res.error ? <Failed error={res.error} /> : null}
           {res.data && !res.data.length ? <Empty>{t('noContracts')}</Empty> : null}
           {res.data?.length ? (
-            <Table className="mt-3">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('contract')}</TableHead>
@@ -873,7 +913,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
             ))}
           </SelectField>
         </div>
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
         {form === null ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setForm('time')}>
@@ -1054,7 +1094,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
             </form>
           </Card>
         ) : null}
-        {res.loading && !res.data ? <Loading /> : null}
+        {res.loading && !res.data ? <Loading as="table" /> : null}
         {res.error ? <Failed error={res.error} /> : null}
         {res.data ? (
           <Card>
@@ -1062,7 +1102,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
             {!res.data.byWorkspace.length ? (
               <Empty>{t('nothingThisMonth')}</Empty>
             ) : (
-              <Table className="mt-3">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('workspace')}</TableHead>
@@ -1090,7 +1130,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
         {res.data?.time.length ? (
           <Card>
             <CardTitle>{t('timeEntries')}</CardTitle>
-            <Table className="mt-3">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('date')}</TableHead>
@@ -1129,7 +1169,7 @@ export function TimeAdSpend({ me }: { me: Me }) {
         {res.data?.spend.length ? (
           <Card>
             <CardTitle>{t('spendEntries')}</CardTitle>
-            <Table className="mt-3">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('date')}</TableHead>
@@ -1236,11 +1276,11 @@ export function ClientReports({ me }: { me: Me }) {
   const names = new Map(res.data?.reports.map((r) => [r.id, r.name]));
   return (
     <Guard me={me}>
-      {res.loading && !res.data ? <Loading /> : null}
+      {res.loading && !res.data ? <Loading as="cards" /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data ? (
         <div className="flex flex-col gap-4">
-          <ActionResult error={act.error} done={act.done} />
+          <ActionResult error={act.error} />
           {!res.data.workspaces.length ? null : form ? (
             <Card>
               <CardTitle>{t('buildReport')}</CardTitle>
@@ -1338,7 +1378,7 @@ export function ClientReports({ me }: { me: Me }) {
             {!res.data.reports.length ? (
               <Empty>{t('noClientReports')}</Empty>
             ) : (
-              <Table className="mt-3">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('report')}</TableHead>
@@ -1385,7 +1425,7 @@ export function ClientReports({ me }: { me: Me }) {
             {!res.data.runs.length ? (
               <Empty>{t('noRuns')}</Empty>
             ) : (
-              <Table className="mt-3">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('when')}</TableHead>

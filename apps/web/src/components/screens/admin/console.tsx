@@ -5,22 +5,33 @@
  * suspended or made read-only, viewed read-only for at most 30 minutes (audited, with a reason), and priced; app
  * credentials are sealed and never shown again; flags roll features out by percentage or per organisation.
  */
-import { Building2, CirclePause, Users } from 'lucide-react';
+import { Building2, CirclePause, LifeBuoy, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { ApiError } from '@/lib/api';
 import { Link, useRouter } from '@/i18n/navigation';
 import { PLATFORM_LABEL } from '@/lib/publishing';
+import { matches } from '@/lib/utils';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Alert } from '@/components/ui/alert';
-import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { confirmAction } from '@/components/ui/confirm';
 import { Input } from '@/components/ui/input';
-import { SelectField } from '@/components/ui/select-field';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
+import { RowMenu } from '@/components/ui/row-menu';
+import { SelectField } from '@/components/ui/select-field';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableToolbar,
+} from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction, useFmt } from '../engage/shared';
@@ -70,7 +81,18 @@ interface Impersonation {
   endedAt: string | null;
 }
 
-function TenantActions({ tn, onDone }: { tn: TenantRow; onDone: () => void }) {
+type TenantForm = 'status' | 'view';
+
+function NoMatches() {
+  const t = useTranslations('adm');
+  return (
+    <div className="mt-3">
+      <Empty>{t('noMatches')}</Empty>
+    </div>
+  );
+}
+
+function TenantActions({ tn, form, onDone }: { tn: TenantRow; form: TenantForm; onDone: () => void }) {
   const t = useTranslations('adm');
   const router = useRouter();
   const act = useAction();
@@ -79,173 +101,203 @@ function TenantActions({ tn, onDone }: { tn: TenantRow; onDone: () => void }) {
   const [minutes, setMinutes] = useState('15');
   const [why, setWhy] = useState('');
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <form
-        method="post"
-        className="flex flex-col gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (
-            (await act.run(
-              `/admin/tenants/${tn.id}`,
-              { method: 'PATCH', body: { status, reason } },
-              t('statusChanged'),
-            )) !== null
-          ) {
-            setReason('');
-            onDone();
-          }
-        }}
-      >
-        <h4 className="text-sm font-semibold">{t('changeStatus')}</h4>
-        {tn.isPlatformOwner ? (
-          <p className="text-xs text-ink-soft">{t('platformOwnerGuard')}</p>
-        ) : (
-          <>
-            <Field label={t('status')} htmlFor={`st-${tn.id}`}>
-              <SelectField id={`st-${tn.id}`} value={status} onChange={(e) => setStatus(e.target.value)}>
-                {['active', 'read_only', 'suspended'].map((s) => (
-                  <option key={s} value={s}>
-                    {t(`st.${s}` as never)}
-                  </option>
-                ))}
-              </SelectField>
-            </Field>
-            <Field label={t('reasonAudited')} htmlFor={`rs-${tn.id}`} hint={t('reasonHint')}>
-              <Input
-                id={`rs-${tn.id}`}
-                value={reason}
-                minLength={10}
-                maxLength={500}
-                required
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </Field>
-            <Button
-              type="submit"
-              size="sm"
-              className="self-start"
-              disabled={act.busy || reason.trim().length < 10 || status === tn.status}
-            >
-              {t('apply')}
-            </Button>
-          </>
-        )}
-      </form>
-      <form
-        method="post"
-        className="flex flex-col gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const r = await act.run(`/admin/tenants/${tn.id}/impersonate`, {
-            method: 'POST',
-            body: { reason: why, minutes: Number(minutes) },
-          });
-          // The view opens as a new, read-only session in that organisation.
-          if (r) {
-            router.replace('/dashboard/overview');
-            router.refresh();
-          }
-        }}
-      >
-        <h4 className="text-sm font-semibold">{t('viewAsCustomer')}</h4>
-        <p className="text-xs text-ink-soft">{t('viewAsNote')}</p>
-        <Field label={t('reasonAudited')} htmlFor={`im-${tn.id}`}>
-          <Input
-            id={`im-${tn.id}`}
-            value={why}
-            minLength={10}
-            maxLength={500}
-            required
-            onChange={(e) => setWhy(e.target.value)}
-          />
-        </Field>
-        <Field label={t('duration')} htmlFor={`mi-${tn.id}`}>
-          <SelectField id={`mi-${tn.id}`} value={minutes} onChange={(e) => setMinutes(e.target.value)}>
-            {['5', '15', '30'].map((m) => (
-              <option key={m} value={m}>
-                {t('minutes', { n: Number(m) })}
-              </option>
-            ))}
-          </SelectField>
-        </Field>
-        <Button
-          type="submit"
-          size="sm"
-          variant="outline"
-          className="self-start"
-          disabled={act.busy || why.trim().length < 10 || tn.status === 'closed'}
+    <div className="flex max-w-xl flex-col gap-2">
+      {form === 'status' ? (
+        <form
+          method="post"
+          className="flex flex-col gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (
+              (await act.run(
+                `/admin/tenants/${tn.id}`,
+                { method: 'PATCH', body: { status, reason } },
+                t('statusChanged'),
+              )) !== null
+            ) {
+              setReason('');
+              onDone();
+            }
+          }}
         >
-          {t('startView')}
-        </Button>
-      </form>
-      <div className="md:col-span-2">
-        <ActionResult error={act.error} done={act.done} />
-      </div>
+          <h4 className="text-sm font-semibold">{t('changeStatus')}</h4>
+          {tn.isPlatformOwner ? (
+            <p className="text-xs text-ink-soft">{t('platformOwnerGuard')}</p>
+          ) : (
+            <>
+              <Field label={t('status')} htmlFor={`st-${tn.id}`}>
+                <SelectField id={`st-${tn.id}`} value={status} onChange={(e) => setStatus(e.target.value)}>
+                  {['active', 'read_only', 'suspended'].map((s) => (
+                    <option key={s} value={s}>
+                      {t(`st.${s}` as never)}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label={t('reasonAudited')} htmlFor={`rs-${tn.id}`} hint={t('reasonHint')}>
+                <Input
+                  id={`rs-${tn.id}`}
+                  value={reason}
+                  minLength={10}
+                  maxLength={500}
+                  required
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </Field>
+              <Button
+                type="submit"
+                size="sm"
+                className="self-start"
+                disabled={act.busy || reason.trim().length < 10 || status === tn.status}
+              >
+                {t('apply')}
+              </Button>
+            </>
+          )}
+        </form>
+      ) : (
+        <form
+          method="post"
+          className="flex flex-col gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const r = await act.run(`/admin/tenants/${tn.id}/impersonate`, {
+              method: 'POST',
+              body: { reason: why, minutes: Number(minutes) },
+            });
+            // The view opens as a new, read-only session in that organisation.
+            if (r) {
+              router.replace('/dashboard/overview');
+              router.refresh();
+            }
+          }}
+        >
+          <h4 className="text-sm font-semibold">{t('viewAsCustomer')}</h4>
+          <p className="text-xs text-ink-soft">{t('viewAsNote')}</p>
+          <Field label={t('reasonAudited')} htmlFor={`im-${tn.id}`}>
+            <Input
+              id={`im-${tn.id}`}
+              value={why}
+              minLength={10}
+              maxLength={500}
+              required
+              onChange={(e) => setWhy(e.target.value)}
+            />
+          </Field>
+          <Field label={t('duration')} htmlFor={`mi-${tn.id}`}>
+            <SelectField id={`mi-${tn.id}`} value={minutes} onChange={(e) => setMinutes(e.target.value)}>
+              {['5', '15', '30'].map((m) => (
+                <option key={m} value={m}>
+                  {t('minutes', { n: Number(m) })}
+                </option>
+              ))}
+            </SelectField>
+          </Field>
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            className="self-start"
+            disabled={act.busy || why.trim().length < 10 || tn.status === 'closed'}
+          >
+            {t('startView')}
+          </Button>
+        </form>
+      )}
+      <ActionResult error={act.error} />
     </div>
   );
 }
+
+const TENANT_STATUSES = ['', 'active', 'read_only', 'suspended', 'closed'] as const;
 
 export function Tenants() {
   const t = useTranslations('adm');
   const fmt = useDate();
   const [q, setQ] = useState('');
-  const [applied, setApplied] = useState({ q: '', status: '' });
+  const [applied, setApplied] = useState({
+    q: '',
+    status: useQueryValue('status', TENANT_STATUSES, '') as string,
+  });
   const qs = new URLSearchParams({
     ...(applied.q ? { q: applied.q } : {}),
     ...(applied.status ? { status: applied.status } : {}),
   }).toString();
-  const list = useResource<TenantRow[]>(`/admin/tenants${qs ? `?${qs}` : ''}`);
+  // The cards count every organisation, whatever the table is filtered on.
+  const all = useResource<TenantRow[]>('/admin/tenants');
+  const filtered = useResource<TenantRow[]>(qs ? `/admin/tenants?${qs}` : null);
+  const list = qs ? filtered : all;
+  const reload = () => {
+    void all.reload();
+    void filtered.reload();
+  };
   const imps = useResource<Impersonation[]>(list.error ? null : '/admin/impersonations');
-  const [open, setOpen] = useState<string | null>(null);
+  const [viewsQ, setViewsQ] = useState('');
+  const [open, setOpen] = useState<{ id: string; form: TenantForm } | null>(null);
+  // Searched by the API, not here: it returns 200 organisations at most.
+  useEffect(() => {
+    const id = setTimeout(() => setApplied((a) => (a.q === q.trim() ? a : { ...a, q: q.trim() })), 300);
+    return () => clearTimeout(id);
+  }, [q]);
+  const toggle = (id: string, form: TenantForm) =>
+    setOpen(open?.id === id && open.form === form ? null : { id, form });
   if (list.error) return <AdminFailed error={list.error} />;
   const rows = list.data ?? [];
+  const orgs = all.data ?? [];
+  const showStatus = (status: string) => setApplied({ ...applied, status });
+  const orgName = (id: string) => orgs.find((r) => r.id === id)?.name ?? id.slice(0, 8);
+  const views = (imps.data ?? []).filter((i) => matches(viewsQ, orgName(i.tenantId), i.adminName, i.reason));
   return (
     <div className="flex flex-col gap-4">
-      <form
-        method="post"
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setApplied({ ...applied, q: q.trim() });
-        }}
-      >
-        <Field label={t('search')} htmlFor="tn-q">
-          <Input id="tn-q" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
-        </Field>
-        <Field label={t('status')} htmlFor="tn-st">
+      {all.data ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Kpi
+            icon={Building2}
+            label={t('organisations')}
+            value={orgs.length}
+            onClick={() => showStatus('')}
+            active={!applied.status}
+            target="organisations"
+          />
+          <Kpi
+            icon={CirclePause}
+            label={t('st.suspended')}
+            value={orgs.filter((r) => r.status === 'suspended').length}
+            onClick={() => showStatus(applied.status === 'suspended' ? '' : 'suspended')}
+            active={applied.status === 'suspended'}
+            target="organisations"
+          />
+          <Kpi
+            icon={Users}
+            label={t('members')}
+            value={orgs.reduce((a, r) => a + r.members, 0)}
+            href="#organisations"
+          />
+        </div>
+      ) : null}
+      <Card id="organisations" className="bg-card">
+        <TableToolbar title={t('organisations')} searchLabel={t('searchOrgs')} query={q} onQuery={setQ}>
           <SelectField
-            id="tn-st"
+            aria-label={t('status')}
+            className="w-auto"
             value={applied.status}
-            onChange={(e) => setApplied({ ...applied, status: e.target.value })}
+            onChange={(e) => showStatus(e.target.value)}
           >
-            <option value="">{t('any')}</option>
-            {['active', 'read_only', 'suspended', 'closed'].map((s) => (
+            <option value="">{t('allStatuses')}</option>
+            {TENANT_STATUSES.filter(Boolean).map((s) => (
               <option key={s} value={s}>
                 {t(`st.${s}` as never)}
               </option>
             ))}
           </SelectField>
-        </Field>
-        <Button type="submit" variant="outline">
-          {t('search')}
-        </Button>
-      </form>
-      {!list.data ? (
-        <Loading />
-      ) : !rows.length ? (
-        <Empty>{t('noTenants')}</Empty>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi icon={Building2} label={t('organisations')} value={rows.length} />
-            <Kpi
-              icon={CirclePause}
-              label={t('st.suspended')}
-              value={rows.filter((r) => r.status === 'suspended').length}
-            />
-            <Kpi icon={Users} label={t('members')} value={rows.reduce((a, r) => a + r.members, 0)} />
+        </TableToolbar>
+        {!list.data ? (
+          <Loading as="table" />
+        ) : !rows.length ? (
+          <div className="mt-3">
+            <Empty>{t('noTenants')}</Empty>
           </div>
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -255,9 +307,7 @@ export function Tenants() {
                 <TableHead>{t('members')}</TableHead>
                 <TableHead>{t('workspacesCol')}</TableHead>
                 <TableHead>{t('since')}</TableHead>
-                <TableHead>
-                  <span className="sr-only">{t('actions')}</span>
-                </TableHead>
+                <TableHead>{t('actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -284,21 +334,25 @@ export function Tenants() {
                     <TableCell className="tabular-nums">{r.workspaces}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs">{fmt(r.createdAt)}</TableCell>
                     <TableCell>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-expanded={open === r.id}
-                        aria-label={`${t('manage')} ${r.name}`}
-                        onClick={() => setOpen(open === r.id ? null : r.id)}
-                      >
-                        {t('manage')}
-                      </Button>
+                      <RowMenu label={t('actionsFor', { name: r.name })}>
+                        {(['status', 'view'] as const).map((form) => (
+                          <Button
+                            key={form}
+                            size="sm"
+                            variant="ghost"
+                            aria-expanded={open?.id === r.id && open.form === form}
+                            onClick={() => toggle(r.id, form)}
+                          >
+                            {t(form === 'status' ? 'changeStatus' : 'viewAsCustomer')}
+                          </Button>
+                        ))}
+                      </RowMenu>
                     </TableCell>
                   </TableRow>
-                  {open === r.id ? (
+                  {open?.id === r.id ? (
                     <TableRow>
                       <TableCell colSpan={7} className="bg-panel px-3 py-3">
-                        <TenantActions tn={r} onDone={() => void list.reload()} />
+                        <TenantActions tn={r} form={open.form} onDone={reload} />
                       </TableCell>
                     </TableRow>
                   ) : null}
@@ -306,16 +360,23 @@ export function Tenants() {
               ))}
             </TableBody>
           </Table>
-        </>
-      )}
-      <Card>
-        <CardTitle>{t('recentViews')}</CardTitle>
+        )}
+      </Card>
+      <Card className="bg-card">
+        <TableToolbar
+          title={t('recentViews')}
+          searchLabel={t('searchViews')}
+          query={viewsQ}
+          onQuery={setViewsQ}
+        />
         {imps.error ? (
           <AdminFailed error={imps.error} />
         ) : !imps.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : !imps.data.length ? (
           <Empty>{t('noViews')}</Empty>
+        ) : !views.length ? (
+          <NoMatches />
         ) : (
           <Table>
             <TableHeader>
@@ -328,14 +389,14 @@ export function Tenants() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {imps.data.map((i) => (
+              {views.map((i) => (
                 <TableRow key={i.id}>
                   <TableCell className="whitespace-nowrap text-xs">{fmt(i.startedAt)}</TableCell>
-                  <TableCell>
-                    {rows.find((r) => r.id === i.tenantId)?.name ?? i.tenantId.slice(0, 8)}
-                  </TableCell>
+                  <TableCell>{orgName(i.tenantId)}</TableCell>
                   <TableCell>{i.adminName ?? '·'}</TableCell>
-                  <TableCell className="text-xs">{i.reason}</TableCell>
+                  <TableCell className="max-w-64 truncate" title={i.reason}>
+                    {i.reason}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     {i.endedAt ? fmt(i.endedAt) : t('expiresAt', { when: fmt(i.expiresAt) })}
                   </TableCell>
@@ -444,7 +505,7 @@ function PriceEditor({
       <Button type="submit" size="sm" disabled={act.busy}>
         {t('save')}
       </Button>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </form>
   );
 }
@@ -454,7 +515,7 @@ export function PlansPricing() {
   const f = useFmt();
   const { data, error, reload } = useResource<Pricing>('/admin/pricing');
   if (error) return <AdminFailed error={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <Loading as="cards" />;
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="info">{t('pricingNote')}</Alert>
@@ -531,6 +592,7 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
   return (
     <TableRow>
       <TableCell className="font-mono text-xs">{c.key}</TableCell>
+      <TableCell>{PLATFORM_LABEL[c.platform] ?? c.platform}</TableCell>
       <TableCell>
         <AdmBadge
           value={c.source}
@@ -573,7 +635,12 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
           <Button type="submit" size="sm" disabled={act.busy || value.trim().length < 4}>
             {t('save')}
           </Button>
-          {c.source === 'console' ? (
+        </form>
+        <ActionResult error={act.error} />
+      </TableCell>
+      <TableCell>
+        {c.source === 'console' ? (
+          <RowMenu label={t('actionsFor', { name: c.key })}>
             <Button
               type="button"
               size="sm"
@@ -591,9 +658,8 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
             >
               {t('clear')}
             </Button>
-          ) : null}
-        </form>
-        <ActionResult error={act.error} done={act.done} />
+          </RowMenu>
+        ) : null}
       </TableCell>
     </TableRow>
   );
@@ -602,22 +668,42 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
 export function PlatformCredentials() {
   const t = useTranslations('adm');
   const { data, error, reload } = useResource<Cred[]>('/admin/credentials');
+  const [q, setQ] = useState('');
+  const [platform, setPlatform] = useState('');
   if (error) return <AdminFailed error={error} />;
-  if (!data) return <Loading />;
-  const byPlatform = new Map<string, Cred[]>();
-  for (const c of data) byPlatform.set(c.platform, [...(byPlatform.get(c.platform) ?? []), c]);
+  if (!data) return <Loading as="table" />;
+  const label = (p: string) => PLATFORM_LABEL[p] ?? p;
+  const rows = data.filter(
+    (c) => (!platform || c.platform === platform) && matches(q, c.key, label(c.platform)),
+  );
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-soft">{t('credsIntro')}</p>
-      {[...byPlatform.entries()].map(([p, rows]) => (
-        <Card key={p}>
-          <CardTitle>{PLATFORM_LABEL[p] ?? p}</CardTitle>
-          <Table className="mt-2">
+      <Card className="bg-card">
+        <TableToolbar title={t('appSettings')} searchLabel={t('searchSettings')} query={q} onQuery={setQ}>
+          <SelectField
+            aria-label={t('platform')}
+            className="w-auto"
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value)}
+          >
+            <option value="">{t('allPlatforms')}</option>
+            {[...new Set(data.map((c) => c.platform))].map((p) => (
+              <option key={p} value={p}>
+                {label(p)}
+              </option>
+            ))}
+          </SelectField>
+        </TableToolbar>
+        {rows.length ? (
+          <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('setting')}</TableHead>
+                <TableHead>{t('platform')}</TableHead>
                 <TableHead>{t('source')}</TableHead>
                 <TableHead>{t('setValue')}</TableHead>
+                <TableHead>{t('actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -626,8 +712,10 @@ export function PlatformCredentials() {
               ))}
             </TableBody>
           </Table>
-        </Card>
-      ))}
+        ) : (
+          <NoMatches />
+        )}
+      </Card>
     </div>
   );
 }
@@ -651,8 +739,14 @@ export function FeatureFlags() {
   const tenants = useResource<TenantRow[]>(flags.error ? null : '/admin/tenants');
   const act = useAction();
   const [f, setF] = useState({ key: '', tenantId: '', enabled: true, rollout: '100', description: '' });
+  const [q, setQ] = useState('');
+  const [state, setState] = useState('');
   if (flags.error) return <AdminFailed error={flags.error} />;
-  if (!flags.data) return <Loading />;
+  if (!flags.data) return <Loading as="split" />;
+  const target = (x: Flag) => (x.tenantId ? (x.tenantName ?? x.tenantId.slice(0, 8)) : t('everyone'));
+  const rows = flags.data.filter(
+    (x) => (!state || x.enabled === (state === 'on')) && matches(q, x.key, x.description, target(x)),
+  );
   const save = async (body: object, msg: string) => {
     if ((await act.run('/admin/flags', { method: 'PUT', body }, msg)) !== null) await flags.reload();
   };
@@ -663,80 +757,97 @@ export function FeatureFlags() {
         {!flags.data.length ? (
           <Empty>{t('noFlags')}</Empty>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('flag')}</TableHead>
-                <TableHead>{t('appliesTo')}</TableHead>
-                <TableHead>{t('state')}</TableHead>
-                <TableHead>{t('rollout')}</TableHead>
-                <TableHead>
-                  <span className="sr-only">{t('actions')}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {flags.data.map((x) => (
-                <TableRow key={x.id}>
-                  <TableCell>
-                    <span className="font-mono text-xs">{x.key}</span>
-                    {x.description ? (
-                      <span className="block text-xs text-ink-soft">{x.description}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {x.tenantId ? (x.tenantName ?? x.tenantId.slice(0, 8)) : t('everyone')}
-                  </TableCell>
-                  <TableCell>
-                    <Badge tone={x.enabled ? 'ok' : 'bad'}>{x.enabled ? t('on') : t('off')}</Badge>
-                  </TableCell>
-                  <TableCell className="tabular-nums">{x.tenantId ? '·' : `${x.rollout}%`}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={act.busy}
-                        aria-label={`${x.enabled ? t('turnOff') : t('turnOn')} ${x.key}`}
-                        onClick={() =>
-                          void save(
-                            {
-                              key: x.key,
-                              tenantId: x.tenantId,
-                              enabled: !x.enabled,
-                              rollout: x.rollout,
-                              description: x.description,
-                            },
-                            t('saved'),
-                          )
-                        }
-                      >
-                        {x.enabled ? t('turnOff') : t('turnOn')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={act.busy}
-                        aria-label={`${t('delete')} ${x.key}`}
-                        onClick={async () => {
-                          if (!(await confirmAction(t('confirmDeleteFlag', { key: x.key })))) return;
-                          if (
-                            (await act.run(`/admin/flags/${x.id}`, { method: 'DELETE' }, t('deleted'))) !==
-                            null
-                          )
-                            await flags.reload();
-                        }}
-                      >
-                        {t('delete')}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <Card className="bg-card">
+            <TableToolbar title={t('flagsTitle')} searchLabel={t('searchFlags')} query={q} onQuery={setQ}>
+              <SelectField
+                aria-label={t('state')}
+                className="w-auto"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+              >
+                <option value="">{t('allStates')}</option>
+                <option value="on">{t('on')}</option>
+                <option value="off">{t('off')}</option>
+              </SelectField>
+            </TableToolbar>
+            {rows.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('flag')}</TableHead>
+                    <TableHead>{t('appliesTo')}</TableHead>
+                    <TableHead>{t('state')}</TableHead>
+                    <TableHead>{t('rollout')}</TableHead>
+                    <TableHead>{t('actions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((x) => (
+                    <TableRow key={x.id}>
+                      <TableCell>
+                        <span className="font-mono text-xs">{x.key}</span>
+                        {x.description ? (
+                          <span className="block text-xs font-normal text-ink-soft">{x.description}</span>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-xs">{target(x)}</TableCell>
+                      <TableCell>
+                        <Badge tone={x.enabled ? 'ok' : 'bad'}>{x.enabled ? t('on') : t('off')}</Badge>
+                      </TableCell>
+                      <TableCell className="tabular-nums">{x.tenantId ? '·' : `${x.rollout}%`}</TableCell>
+                      <TableCell>
+                        <RowMenu label={t('actionsFor', { name: x.key })}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={act.busy}
+                            aria-label={`${x.enabled ? t('turnOff') : t('turnOn')} ${x.key}`}
+                            onClick={() =>
+                              void save(
+                                {
+                                  key: x.key,
+                                  tenantId: x.tenantId,
+                                  enabled: !x.enabled,
+                                  rollout: x.rollout,
+                                  description: x.description,
+                                },
+                                t('saved'),
+                              )
+                            }
+                          >
+                            {x.enabled ? t('turnOff') : t('turnOn')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={act.busy}
+                            aria-label={`${t('delete')} ${x.key}`}
+                            onClick={async () => {
+                              if (!(await confirmAction(t('confirmDeleteFlag', { key: x.key })))) return;
+                              if (
+                                (await act.run(
+                                  `/admin/flags/${x.id}`,
+                                  { method: 'DELETE' },
+                                  t('deleted'),
+                                )) !== null
+                              )
+                                await flags.reload();
+                            }}
+                          >
+                            {t('delete')}
+                          </Button>
+                        </RowMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <NoMatches />
+            )}
+          </Card>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </div>
       <Card>
         <CardTitle>{t('setFlag')}</CardTitle>
@@ -819,100 +930,6 @@ export function FeatureFlags() {
   );
 }
 
-// ── System Health ──────────────────────────────────────────────────────────────────────────────────────────
-
-interface Health {
-  status: 'ok' | 'degraded' | 'down';
-  checks: { id: string; status: 'ok' | 'degraded' | 'down'; detail: string; ms: number }[];
-  queues: {
-    name: string;
-    waiting: number | null;
-    active: number | null;
-    delayed: number | null;
-    failed: number | null;
-  }[];
-  modes: Record<string, string>;
-  environment: string;
-  checkedAt: string;
-}
-
-export function SystemHealth() {
-  const t = useTranslations('adm');
-  const fmt = useDate();
-  const n = (x: number | null) => (x == null ? '·' : String(x));
-  const { data, error, reload, loading } = useResource<Health>('/admin/health');
-  if (error) return <AdminFailed error={error} />;
-  if (!data) return <Loading />;
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm">
-          {t('overall')}: <AdmBadge value={data.status} tone={statusTone(data.status)} /> · {t('environment')}
-          : <b>{data.environment}</b> · {t('checked')} {fmt(data.checkedAt)}
-        </p>
-        <Button size="sm" variant="outline" onClick={() => void reload()} disabled={loading}>
-          {t('refresh')}
-        </Button>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {data.checks.map((c) => (
-          <Card key={c.id}>
-            <p className="text-sm font-medium text-ink-soft">
-              {t.has(`chk.${c.id}` as never) ? t(`chk.${c.id}` as never) : c.id}
-            </p>
-            <p className="mt-1">
-              <AdmBadge value={c.status} tone={statusTone(c.status)} />{' '}
-              <span className="text-xs text-ink-soft">{c.ms} ms</span>
-            </p>
-            <p className="mt-1 text-xs text-ink-soft">{c.detail}</p>
-          </Card>
-        ))}
-      </div>
-      <Card>
-        <CardTitle>{t('queues')}</CardTitle>
-        <Table className="mt-2">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('queue')}</TableHead>
-              <TableHead>{t('waiting')}</TableHead>
-              <TableHead>{t('activeJobs')}</TableHead>
-              <TableHead>{t('delayed')}</TableHead>
-              <TableHead>{t('failedJobs')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.queues.map((q) => (
-              <TableRow key={q.name}>
-                <TableCell className="tabular-nums text-xs">{q.name}</TableCell>
-                <TableCell className="tabular-nums">{n(q.waiting)}</TableCell>
-                <TableCell className="tabular-nums">{n(q.active)}</TableCell>
-                <TableCell className="tabular-nums">{n(q.delayed)}</TableCell>
-                <TableCell className={`tabular-nums ${q.failed ? 'font-semibold text-bad' : ''}`}>
-                  {n(q.failed)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
-      <Card>
-        <CardTitle>{t('providerModes')}</CardTitle>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-3">
-          {Object.entries(data.modes).map(([k, v]) => (
-            <li
-              key={k}
-              className="flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm"
-            >
-              <span>{t.has(`svc.${k}` as never) ? t(`svc.${k}` as never) : k}</span>
-              <Badge tone={v === 'live' ? 'ok' : 'warn'}>{v}</Badge>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </div>
-  );
-}
-
 // ── Support Tickets ────────────────────────────────────────────────────────────────────────────────────────
 
 interface AdminTicket {
@@ -934,107 +951,223 @@ export function SupportTickets() {
   const list = useResource<AdminTicket[]>(`/admin/tickets${status ? `?status=${status}` : ''}`);
   const act = useAction();
   const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState('');
   if (list.error) return <AdminFailed error={list.error} />;
+  // ponytail: searches the loaded tickets (the API returns 200 at most); needs a search parameter there beyond that
+  const rows = (list.data ?? []).filter((x) => matches(q, `#${x.number}`, x.subject, x.tenantName));
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t('status')} htmlFor="at-status">
-        <SelectField
-          id="at-status"
-          className="max-w-xs"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">{t('any')}</option>
-          {['open', 'waiting_on_digisol', 'waiting_on_customer', 'closed'].map((s) => (
-            <option key={s} value={s}>
-              {t(`st.${s}` as never)}
-            </option>
-          ))}
-        </SelectField>
-      </Field>
-      {!list.data ? (
-        <Loading />
-      ) : !list.data.length ? (
-        <Empty>{t('noTickets')}</Empty>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>#</TableHead>
-              <TableHead>{t('subjectLine')}</TableHead>
-              <TableHead>{t('organisation')}</TableHead>
-              <TableHead>{t('priority')}</TableHead>
-              <TableHead>{t('status')}</TableHead>
-              <TableHead>{t('updated')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.data.map((x) => (
-              <Fragment key={x.id}>
-                <TableRow>
-                  <TableCell className="tabular-nums">{x.number}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="link"
-                      className="h-auto whitespace-normal text-left"
-                      aria-expanded={open === x.id}
-                      onClick={() => setOpen(open === x.id ? null : x.id)}
-                    >
-                      {x.subject}
-                    </Button>
-                    <span className="block text-xs text-ink-soft">
-                      {t(`cat.${x.category}` as never)} · {t('messagesN', { n: x.messages })}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-sm">{x.tenantName ?? '·'}</TableCell>
-                  <TableCell>
-                    <label className="sr-only" htmlFor={`pri-${x.id}`}>
-                      {t('priority')} #{x.number}
-                    </label>
-                    <SelectField
-                      id={`pri-${x.id}`}
-                      value={x.priority}
-                      disabled={act.busy}
-                      onChange={async (e) => {
-                        if (
-                          (await act.run(
-                            `/admin/tickets/${x.id}`,
-                            { method: 'PATCH', body: { priority: e.target.value } },
-                            t('saved'),
-                          )) !== null
-                        )
-                          await list.reload();
-                      }}
-                    >
-                      {['low', 'normal', 'high', 'urgent'].map((p) => (
-                        <option key={p} value={p}>
-                          {t(`pri.${p}` as never)}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </TableCell>
-                  <TableCell>
-                    <AdmBadge value={x.status} tone={statusTone(x.status)} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</TableCell>
-                </TableRow>
-                {open === x.id ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="bg-panel px-3 py-3">
-                      <TicketThread
-                        path={`/admin/tickets/${x.id}`}
-                        staff
-                        onChanged={() => void list.reload()}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </Fragment>
+      <Card className="bg-card">
+        <TableToolbar title={t('tickets')} searchLabel={t('searchTickets')} query={q} onQuery={setQ}>
+          <SelectField
+            aria-label={t('status')}
+            className="w-auto"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="">{t('allStatuses')}</option>
+            {['open', 'waiting_on_digisol', 'waiting_on_customer', 'closed'].map((s) => (
+              <option key={s} value={s}>
+                {t(`st.${s}` as never)}
+              </option>
             ))}
-          </TableBody>
-        </Table>
-      )}
-      <ActionResult error={act.error} done={act.done} />
+          </SelectField>
+        </TableToolbar>
+        {!list.data ? (
+          <Loading as="table" />
+        ) : !list.data.length ? (
+          <div className="mt-3">
+            <Empty>{t('noTickets')}</Empty>
+          </div>
+        ) : !rows.length ? (
+          <NoMatches />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>{t('subjectLine')}</TableHead>
+                <TableHead>{t('organisation')}</TableHead>
+                <TableHead>{t('priority')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>{t('updated')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((x) => (
+                <Fragment key={x.id}>
+                  <TableRow>
+                    <TableCell className="tabular-nums">{x.number}</TableCell>
+                    <TableCell>
+                      <Button
+                        variant="link"
+                        className="h-auto whitespace-normal px-0 text-left"
+                        aria-expanded={open === x.id}
+                        onClick={() => setOpen(open === x.id ? null : x.id)}
+                      >
+                        {x.subject}
+                      </Button>
+                      <span className="block text-xs text-ink-soft">
+                        {t(`cat.${x.category}` as never)} · {t('messagesN', { n: x.messages })}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-sm">{x.tenantName ?? '·'}</TableCell>
+                    <TableCell>
+                      <label className="sr-only" htmlFor={`pri-${x.id}`}>
+                        {t('priority')} #{x.number}
+                      </label>
+                      <SelectField
+                        id={`pri-${x.id}`}
+                        value={x.priority}
+                        disabled={act.busy}
+                        onChange={async (e) => {
+                          if (
+                            (await act.run(
+                              `/admin/tickets/${x.id}`,
+                              { method: 'PATCH', body: { priority: e.target.value } },
+                              t('saved'),
+                            )) !== null
+                          )
+                            await list.reload();
+                        }}
+                      >
+                        {['low', 'normal', 'high', 'urgent'].map((p) => (
+                          <option key={p} value={p}>
+                            {t(`pri.${p}` as never)}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </TableCell>
+                    <TableCell>
+                      <AdmBadge value={x.status} tone={statusTone(x.status)} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{fmt(x.updatedAt)}</TableCell>
+                  </TableRow>
+                  {open === x.id ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="bg-panel px-3 py-3">
+                        <TicketThread
+                          path={`/admin/tickets/${x.id}`}
+                          staff
+                          onChanged={() => void list.reload()}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+      <ActionResult error={act.error} />
+    </div>
+  );
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The API returns at most this many rows per list, so a full list is shown as "200+". */
+const LIST_MAX = 200;
+
+export function AdminDashboard() {
+  const t = useTranslations('adm');
+  const fmt = useDate();
+  const tenants = useResource<TenantRow[]>('/admin/tenants');
+  const tickets = useResource<AdminTicket[]>('/admin/tickets');
+  // every admin request passes the same access check: one refusal is enough
+  if (tenants.error) return <AdminFailed error={tenants.error} />;
+  if (!tenants.data) return <Loading as="dashboard" />;
+  const rows = tenants.data;
+  const full = rows.length >= LIST_MAX;
+  const count = (n: number, capped: boolean) => (capped ? `${n}+` : n);
+  const newest = [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+  const more = (href: string, label: string) => (
+    <Link
+      href={href}
+      className="text-sm font-semibold text-primary underline"
+      aria-label={`${t('viewAll')}: ${label}`}
+    >
+      {t('viewAll')}
+    </Link>
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi
+          icon={Building2}
+          label={t('organisations')}
+          value={count(rows.length, full)}
+          href="/admin/tenants"
+        />
+        <Kpi
+          icon={CirclePause}
+          label={t('st.suspended')}
+          value={count(rows.filter((r) => r.status === 'suspended').length, full)}
+          href="/admin/tenants?status=suspended"
+        />
+        <Kpi
+          icon={Users}
+          label={t('members')}
+          value={count(
+            rows.reduce((a, r) => a + r.members, 0),
+            full,
+          )}
+          href="/admin/tenants"
+        />
+        <Kpi
+          icon={LifeBuoy}
+          label={t('openTickets')}
+          value={tickets.data ? count(tickets.data.length, tickets.data.length >= LIST_MAX) : '·'}
+          href="/admin/support-tickets"
+        />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{t('newestOrgs')}</CardTitle>
+            {more('/admin/tenants', t('organisations'))}
+          </div>
+          {!newest.length ? (
+            <Empty>{t('noTenants')}</Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-line text-sm">
+              {newest.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
+                  <AdmBadge value={r.status} tone={statusTone(r.status)} />
+                  <span className="whitespace-nowrap text-xs text-ink-soft">{fmt(r.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{t('openTickets')}</CardTitle>
+            {more('/admin/support-tickets', t('openTickets'))}
+          </div>
+          {tickets.error ? (
+            <Failed error={tickets.error} />
+          ) : !tickets.data ? (
+            <Loading />
+          ) : !tickets.data.length ? (
+            <Empty>{t('noTickets')}</Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-line text-sm">
+              {tickets.data.slice(0, 5).map((x) => (
+                <li key={x.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{x.subject}</span>
+                    <span className="block truncate text-xs text-ink-soft">{x.tenantName ?? '·'}</span>
+                  </span>
+                  <AdmBadge value={x.status} tone={statusTone(x.status)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

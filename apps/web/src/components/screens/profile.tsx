@@ -7,6 +7,7 @@ import { TotpSetup } from '@/components/auth/totp-setup';
 import { useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/ui/select-field';
 import { Field } from '@/components/ui/label';
 
-type Msg = { tone: 'ok' | 'bad'; text: string } | null;
+type Msg = { tone: 'bad'; text: string } | null;
 
 function useAction() {
   const [msg, setMsg] = useState<Msg>(null);
@@ -25,7 +26,7 @@ function useAction() {
     setMsg(null);
     try {
       await fn();
-      setMsg({ tone: 'ok', text: ok });
+      toast(ok);
       return true;
     } catch (e) {
       setMsg({

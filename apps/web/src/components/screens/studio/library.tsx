@@ -139,7 +139,7 @@ export function StartWizard({ me }: { me: Me }) {
     step >= 1 ? `/studio/templates?${q}` : null,
   );
   if (error) return <Failed error={error} />;
-  if (!meta) return <Loading />;
+  if (!meta) return <Loading as="cards" />;
   const canCreate = allowed(me, 'design:create');
   const steps = [
     t('wiz.goal'),
@@ -293,7 +293,7 @@ export function StartWizard({ me }: { me: Me }) {
             </Field>
           </div>
           <Notice msg={c.msg} />
-          {list.loading && !list.data ? <Loading /> : null}
+          {list.loading && !list.data ? <Loading as="tiles" /> : null}
           {list.error ? <Failed error={list.error} /> : null}
           {list.data && !list.data.items.length ? <Empty>{t('noTemplatesMatch')}</Empty> : null}
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -356,7 +356,7 @@ export function TemplateLibrary({ me }: { me: Me }) {
   const c = useCreateDesign();
   const router = useRouter();
   if (error) return <Failed error={error} />;
-  if (!meta) return <Loading />;
+  if (!meta) return <Loading as="tiles" />;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setOffset(0);
     setF({ ...f, [k]: e.target.value });
@@ -421,7 +421,7 @@ export function TemplateLibrary({ me }: { me: Me }) {
       </Card>
       <Notice msg={c.msg} />
       {list.error ? <Failed error={list.error} /> : null}
-      {list.loading && !list.data ? <Loading /> : null}
+      {list.loading && !list.data ? <Loading as="tiles" /> : null}
       {list.data ? (
         <>
           <p className="text-sm text-ink-soft" aria-live="polite">
@@ -523,7 +523,7 @@ export function TemplateDetail({ me }: { me: Me }) {
     );
     return { master: applyDocument(data.master, doc), f, doc };
   }, [data, format, lang, variant]);
-  if (!ready) return <Loading />;
+  if (!ready) return <Loading as="split" />;
   if (!code)
     return (
       <Empty>
@@ -534,7 +534,7 @@ export function TemplateDetail({ me }: { me: Me }) {
       </Empty>
     );
   if (error) return <Failed error={error} />;
-  if (loading || !data || !view) return <Loading />;
+  if (loading || !data || !view) return <Loading as="split" />;
   const m = data.master;
   const frames = view.f.frames.length;
   const photoSlots = m.slots.filter((s) => s.type === 'photo');
@@ -740,7 +740,7 @@ export function CampaignKits({ me }: { me: Me }) {
     designs: { id: string; name: string; templateCode: string | null }[];
   } | null>(null);
   if (error) return <Failed error={error} />;
-  if (!meta) return <Loading />;
+  if (!meta) return <Loading as="cards" />;
   if (!meta.kits.length) return <Empty>{t('noKits')}</Empty>;
   const canCreate = allowed(me, 'design:create');
   return (

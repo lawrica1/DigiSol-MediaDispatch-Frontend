@@ -145,7 +145,7 @@ function WorkspaceForm({
       ) : (
         <p className="text-xs text-ink-faint">{t('needsPermission')}</p>
       )}
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </form>
   );
 }
@@ -266,7 +266,7 @@ export function TicketThread({
           </div>
         </form>
       ) : null}
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </div>
   );
 }
@@ -287,7 +287,7 @@ function SupportCard() {
           {tickets.error ? (
             <Failed error={tickets.error} />
           ) : !tickets.data ? (
-            <Loading />
+            <Loading as="table" />
           ) : !tickets.data.length ? (
             <Empty>{t('noTickets')}</Empty>
           ) : (
@@ -400,7 +400,7 @@ function SupportCard() {
           <Button type="submit" disabled={act.busy}>
             {t('openTicket')}
           </Button>
-          <ActionResult error={act.error} done={act.done} />
+          <ActionResult error={act.error} />
         </form>
       </div>
     </Card>
@@ -553,7 +553,7 @@ export function LanguageRegion({ me }: { me: Me }) {
         <Button type="submit" className="self-start" disabled={act.busy || Boolean(me.impersonation)}>
           {t('save')}
         </Button>
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </form>
     </Card>
   );
@@ -572,7 +572,7 @@ export function IntegrationsTab({ me }: { me: Me }) {
   const { data, error } = useResource<Integrations>(allowed ? '/settings/integrations' : null);
   if (!allowed) return <Alert tone="info">{t('needsPermission')}</Alert>;
   if (error) return <Failed error={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <Loading as="table" />;
   const byPlatform = new Map<string, { status: string; count: number }[]>();
   for (const c of data.channels) byPlatform.set(c.platform, [...(byPlatform.get(c.platform) ?? []), c]);
   return (
@@ -609,10 +609,7 @@ export function IntegrationsTab({ me }: { me: Me }) {
         ) : (
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {[...byPlatform.entries()].map(([p, rows]) => (
-              <li
-                key={p}
-                className="flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm"
-              >
+              <Card as="li" variant="item" key={p} className="flex items-center justify-between px-3 py-2">
                 <span>{PLATFORM_LABEL[p] ?? p}</span>
                 <span className="flex gap-1">
                   {rows.map((r) => (
@@ -633,7 +630,7 @@ export function IntegrationsTab({ me }: { me: Me }) {
                     {rows.reduce((a, r) => a + r.count, 0)}
                   </span>
                 </span>
-              </li>
+              </Card>
             ))}
           </ul>
         )}
@@ -673,7 +670,7 @@ function Deliveries({ hook }: { hook: Hook }) {
   const d = useResource<Delivery[]>(`/webhooks-out/${hook.id}/deliveries?limit=25`);
   const act = useAction();
   if (d.error) return <Failed error={d.error} />;
-  if (!d.data) return <Loading />;
+  if (!d.data) return <Loading as="table" />;
   if (!d.data.length) return <Empty>{t('noDeliveries')}</Empty>;
   return (
     <>
@@ -734,7 +731,7 @@ function Deliveries({ hook }: { hook: Hook }) {
           ))}
         </TableBody>
       </Table>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </>
   );
 }
@@ -760,7 +757,7 @@ export function Webhooks({ me }: { me: Me }) {
         {hooks.error ? (
           <Failed error={hooks.error} />
         ) : !hooks.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : !hooks.data.length ? (
           <Empty>{t('noWebhooks')}</Empty>
         ) : (
@@ -893,7 +890,7 @@ export function Webhooks({ me }: { me: Me }) {
             </TableBody>
           </Table>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </div>
       <Card>
         <CardTitle>{t('addEndpoint')}</CardTitle>

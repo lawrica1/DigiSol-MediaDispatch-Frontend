@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL, statusTone, useLiveStatus, type Channel, type PlatformInfo } from '@/lib/publishing';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { confirmAction } from '@/components/ui/confirm';
 import { backKey } from '@/components/shell/back-button';
@@ -21,7 +22,7 @@ import { useResource } from '../use-resource';
 
 const roles = (me: Me) => (me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles);
 
-type Msg = { tone: 'ok' | 'bad' | 'warn'; text: string } | null;
+type Msg = { tone: 'bad' | 'warn'; text: string } | null;
 function useAct(reload: () => Promise<void>) {
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ function useAct(reload: () => Promise<void>) {
     setBusy(true);
     try {
       await fn();
-      if (ok) setMsg({ tone: 'ok', text: ok });
+      if (ok) toast(ok);
       await reload();
     } catch (e) {
       setMsg({ tone: 'bad', text: e instanceof ApiError ? e.message : String(e) });
@@ -54,7 +55,7 @@ export function ConnectedAccounts({ me }: { me: Me }) {
   const { msg, busy, act } = useAct(reload);
   useLiveStatus(useCallback(() => void reload(), [reload]));
   const manage = can(roles(me), 'channel:manage');
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   return (
     <div className="flex flex-col gap-3">
@@ -160,7 +161,7 @@ export function AddChannel({ me }: { me: Me }) {
   }, [setMsg, t]);
 
   if (!allowed) return <Alert tone="warn">{t('needConnectPermission')}</Alert>;
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="cards" />;
   if (error) return <Failed error={error} />;
   return (
     <div className="flex flex-col gap-4">
@@ -280,7 +281,7 @@ export function ChannelHealth() {
   const { data, error, loading, reload } = useResource<Channel[]>('/channels');
   const { msg, busy, act } = useAct(reload);
   useLiveStatus(useCallback(() => void reload(), [reload]));
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   const attention = (data ?? []).filter((c) => c.health !== 'connected');
   return (
@@ -352,7 +353,7 @@ const dur = (s: number) =>
 export function PlatformLimits() {
   const t = useTranslations('pub');
   const { data, error, loading } = useResource<PlatformInfo[]>('/channels/platforms');
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   return (
     <div className="flex flex-col gap-3">
@@ -438,7 +439,7 @@ export function PostingRules({ me }: { me: Me }) {
       ch?.platform === 'pinterest' ? `/channels/${ch.id}/targets` : null,
     ).data ?? [];
   const manage = can(roles(me), 'channel:manage');
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="cards" />;
   if (error) return <Failed error={error} />;
   if (!data?.length || !ch) return <Empty>{t('noChannels')}</Empty>;
   return (

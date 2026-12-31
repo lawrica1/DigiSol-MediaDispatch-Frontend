@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Me } from '@/lib/types';
 import { currentWorkspace } from '@/lib/cookies';
 import { PLATFORM_LABEL, useLiveStatus } from '@/lib/publishing';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
@@ -153,7 +154,7 @@ export function AnalyticsOverview() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !d ? (
-        <Loading />
+        <Loading as="dashboard" />
       ) : !d.hasData ? (
         <Empty>{t('noAnalyticsYet')}</Empty>
       ) : (
@@ -164,24 +165,28 @@ export function AnalyticsOverview() {
               label={t('metric.views')}
               value={d.totals.views}
               note={t('vsPrevious', { change: f.change(d.changes.views) ?? '–' })}
+              href={`/analytics/post-performance?sort=views&days=${p.preset}`}
             />
             <Kpi
               icon={Heart}
               label={t('metric.engagements')}
               value={d.totals.engagements}
               note={t('vsPrevious', { change: f.change(d.changes.engagements) ?? '–' })}
+              href={`/analytics/post-performance?sort=engagements&days=${p.preset}`}
             />
             <Kpi
               icon={MousePointerClick}
               label={t('metric.clicks')}
               value={d.totals.clicks}
               note={t('vsPrevious', { change: f.change(d.changes.clicks) ?? '–' })}
+              href={`/analytics/post-performance?sort=clicks&days=${p.preset}`}
             />
             <Kpi
               icon={UserPlus}
               label={t('followersGained')}
               value={d.totals.followersGained}
               note={t('vsPrevious', { change: f.change(d.changes.followersGained) ?? '–' })}
+              href={`/analytics/audience?days=${p.preset}`}
             />
           </div>
           <div className="grid gap-4 xl:grid-cols-2">
@@ -226,7 +231,7 @@ export function ByPlatform() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !d ? (
-        <Loading />
+        <Loading as="table" />
       ) : !d.platforms.length ? (
         <Empty>{t('noAnalyticsYet')}</Empty>
       ) : (
@@ -322,7 +327,7 @@ export function ByCampaign() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !d ? (
-        <Loading />
+        <Loading as="table" />
       ) : (
         <>
           <WindowNote w={d.window} />
@@ -379,17 +384,24 @@ export function ByCampaign() {
   );
 }
 
+const SORTS = ['rate', 'views', 'engagements', 'clicks', 'recent'] as const;
+
 /** Analytics › Post Performance */
 export function PostPerformance() {
   const t = useTranslations('eng');
   const p = usePeriod();
   const [platform, setPlatform] = useState('');
   const [campaignId, setCampaignId] = useState('');
-  const [sort, setSort] = useState('rate');
+  const [sort, setSort] = useState<string>(useQueryValue('sort', SORTS, 'rate'));
   const [err, setErr] = useState<string | null>(null);
   const cs = useResource<Campaign[]>('/campaigns');
-  const q = `${p.query}${platform ? `&platform=${platform}` : ''}${campaignId ? `&campaignId=${campaignId}` : ''}&sort=${sort}`;
+  const q = `${p.query}${platform ? `&platform=${platform}` : ''}${campaignId ? `&campaignId=${campaignId}` : ''}&sort=${sort === 'clicks' ? 'views' : sort}`;
   const r = useResource<{ window: Window; posts: PostPerf[] }>(`/analytics/posts?${q}`);
+  // The API returns every post of the period but has no sort by clicks.
+  const posts =
+    sort === 'clicks'
+      ? [...(r.data?.posts ?? [])].sort((a, b) => b.clicks - a.clicks)
+      : (r.data?.posts ?? []);
   const names = new Map((cs.data ?? []).map((c) => [c.id, c.name]));
   return (
     <div className="flex flex-col gap-3">
@@ -435,7 +447,7 @@ export function PostPerformance() {
             value={sort}
             onChange={(e) => setSort(e.target.value)}
           >
-            {['rate', 'views', 'engagements', 'clicks', 'recent'].map((s) => (
+            {SORTS.map((s) => (
               <option key={s} value={s}>
                 {t(`sort.${s}` as never)}
               </option>
@@ -458,13 +470,13 @@ export function PostPerformance() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !r.data.posts.length ? (
         <Empty>{t('noPostsInPeriod')}</Empty>
       ) : (
         <>
           <WindowNote w={r.data.window} />
-          <PostsTable posts={r.data.posts} campaigns={names} />
+          <PostsTable posts={posts} campaigns={names} />
         </>
       )}
     </div>
@@ -491,7 +503,7 @@ export function Audience() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !d ? (
-        <Loading />
+        <Loading as="split" />
       ) : (
         <>
           <WindowNote w={d.window} />
@@ -623,11 +635,11 @@ export function Competitors({ me }: { me: Me }) {
           </Button>
         </form>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="cards" />
       ) : !r.data.length ? (
         <Empty>{t('noCompetitors')}</Empty>
       ) : (
@@ -1066,11 +1078,11 @@ export function ReportBuilder({ me }: { me: Me }) {
           </div>
         </form>
       </Card>
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="cards" />
       ) : (
         <>
           <Card>
@@ -1136,7 +1148,7 @@ export function ReportBuilder({ me }: { me: Me }) {
             {!r.data.runs.length ? (
               <p className="mt-2 text-sm text-ink-soft">{t('noReportFiles')}</p>
             ) : (
-              <Table className="mt-2">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('when')}</TableHead>

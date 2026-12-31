@@ -27,8 +27,20 @@
   --bad-soft: #f9e6e4;
   --info: #2b5ea7;
   --info-soft: #e4edf9;
+  --stat-blue: #0b7fb5; /* icon badges on stat cards */
+  --stat-green: #15803d;
+  --stat-orange: #c2570c;
+  --stat-purple: #8b3fd1;
+  --stat-pink: #cf2f7b;
   --on-primary: #ffffff;
   --focus: #2b5ea7;
+  /* Sidebar: soft navy, with hover lighter than the current page. */
+  --sidebar: #f8f8fc;
+  --sidebar-hover: #ebebf5;
+  --sidebar-hover-ink: #3d3d7b;
+  --sidebar-active: #dcdcef;
+  --sidebar-active-ink: #3d3d7b;
+  --sidebar-open-ink: #3d3d7b;
   color-scheme: light;
 }
 [data-theme='dark'] {
@@ -54,8 +66,19 @@
   --bad-soft: #3d1c1a;
   --info: #7aa8ef;
   --info-soft: #18273e;
+  --stat-blue: #4db8ea;
+  --stat-green: #4ccb7f;
+  --stat-orange: #f79a55;
+  --stat-purple: #c08bf5;
+  --stat-pink: #f27fb2;
   --on-primary: #12151c;
   --focus: #7aa8ef;
+  --sidebar: #181c27;
+  --sidebar-hover: #23283b;
+  --sidebar-hover-ink: #d5dbff;
+  --sidebar-active: #323968;
+  --sidebar-active-ink: #d5dbff;
+  --sidebar-open-ink: #a9b4f5;
   color-scheme: dark;
 }
 
@@ -124,8 +147,19 @@
   --color-bad-soft: var(--bad-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-stat-blue: var(--stat-blue);
+  --color-stat-green: var(--stat-green);
+  --color-stat-orange: var(--stat-orange);
+  --color-stat-purple: var(--stat-purple);
+  --color-stat-pink: var(--stat-pink);
   --color-on-primary: var(--on-primary);
   --color-focus: var(--focus);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-hover-ink: var(--sidebar-hover-ink);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-ink: var(--sidebar-active-ink);
+  --color-sidebar-open-ink: var(--sidebar-open-ink);
 }
 
 html,
@@ -139,6 +173,24 @@ body {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* A stat card opened this section: keep it clear of the sticky header and outline it for a moment. */
+main [id] {
+  scroll-margin-top: 5rem;
+}
+main [data-slot='card']:target {
+  animation: section-reached 1.6s ease-out;
+}
+@keyframes section-reached {
+  from {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  to {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;

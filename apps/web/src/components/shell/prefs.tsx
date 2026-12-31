@@ -7,10 +7,44 @@ import { Button } from '@/components/ui/button';
 
 const btn = 'text-ink-soft aria-pressed:bg-accent aria-pressed:text-accent-foreground';
 
+export function useTheme(initial: 'light' | 'dark') {
+  const [theme, setTheme] = useState(initial);
+  const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+  return {
+    theme,
+    next,
+    toggle: () => {
+      document.documentElement.dataset.theme = next;
+      writeCookie(PREF.theme, next);
+      setTheme(next);
+    },
+  };
+}
+
+export function useLowBandwidth(initial: boolean) {
+  const [on, setOn] = useState(initial);
+  return {
+    on,
+    toggle: () => {
+      const v = !on;
+      document.documentElement.dataset.lb = v ? '1' : '0';
+      // Web fonts are only requested when low-bandwidth mode is off.
+      if (!v && !document.getElementById('md-fonts')) {
+        const l = document.createElement('link');
+        l.id = 'md-fonts';
+        l.rel = 'stylesheet';
+        l.href = '/fonts/plex.css';
+        document.head.appendChild(l);
+      }
+      writeCookie(PREF.lowBandwidth, v ? '1' : '0');
+      setOn(v);
+    },
+  };
+}
+
 export function ThemeToggle({ initial }: { initial: 'light' | 'dark' }) {
   const t = useTranslations('shell');
-  const [theme, setTheme] = useState(initial);
-  const next = theme === 'dark' ? 'light' : 'dark';
+  const { theme, next, toggle } = useTheme(initial);
   return (
     <Button
       variant="outline"
@@ -18,11 +52,7 @@ export function ThemeToggle({ initial }: { initial: 'light' | 'dark' }) {
       className={btn}
       aria-label={t(next === 'dark' ? 'darkMode' : 'lightMode')}
       title={t(next === 'dark' ? 'darkMode' : 'lightMode')}
-      onClick={() => {
-        document.documentElement.dataset.theme = next;
-        writeCookie(PREF.theme, next);
-        setTheme(next);
-      }}
+      onClick={toggle}
     >
       {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
     </Button>
@@ -31,7 +61,7 @@ export function ThemeToggle({ initial }: { initial: 'light' | 'dark' }) {
 
 export function LowBandwidthToggle({ initial }: { initial: boolean }) {
   const t = useTranslations('shell');
-  const [on, setOn] = useState(initial);
+  const { on, toggle } = useLowBandwidth(initial);
   return (
     <Button
       variant="outline"
@@ -40,20 +70,7 @@ export function LowBandwidthToggle({ initial }: { initial: boolean }) {
       aria-pressed={on}
       aria-label={t('lowBandwidth')}
       title={t(on ? 'lowBandwidthOn' : 'lowBandwidthOff')}
-      onClick={() => {
-        const v = !on;
-        document.documentElement.dataset.lb = v ? '1' : '0';
-        // Web fonts are only requested when low-bandwidth mode is off.
-        if (!v && !document.getElementById('md-fonts')) {
-          const l = document.createElement('link');
-          l.id = 'md-fonts';
-          l.rel = 'stylesheet';
-          l.href = '/fonts/plex.css';
-          document.head.appendChild(l);
-        }
-        writeCookie(PREF.lowBandwidth, v ? '1' : '0');
-        setOn(v);
-      }}
+      onClick={toggle}
     >
       <Gauge aria-hidden />
     </Button>

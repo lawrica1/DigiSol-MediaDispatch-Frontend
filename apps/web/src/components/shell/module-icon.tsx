@@ -1,34 +1,38 @@
 import {
-  BarChart3,
+  ChartColumn,
   Bell,
   Briefcase,
   Brush,
+  Building2,
   CalendarDays,
   CreditCard,
   Film,
+  Flag,
   FolderOpen,
   Gauge,
   Inbox,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   MapPin,
   Megaphone,
-  PenSquare,
+  SquarePen,
   Palette,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  Tag,
   Users,
   Workflow,
   Radio,
   type LucideIcon,
 } from 'lucide-react';
 
-/** Line icons only (Brand Atlas: no emoji icons). */
+/** Lucide, shadcn's icon set; line icons only (Brand Atlas: no emoji icons). */
 const ICONS: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard,
-  compose: PenSquare,
+  compose: SquarePen,
   studio: Brush,
   campaigns: Megaphone,
   calendar: CalendarDays,
@@ -37,7 +41,7 @@ const ICONS: Record<string, LucideIcon> = {
   ai: Sparkles,
   approvals: Workflow,
   inbox: Inbox,
-  analytics: BarChart3,
+  analytics: ChartColumn,
   seo: Search,
   geo: MapPin,
   notifications: Bell,
@@ -46,12 +50,17 @@ const ICONS: Record<string, LucideIcon> = {
   brand: Palette,
   security: ShieldCheck,
   settings: Settings,
-  admin: KeyRound,
+  'admin/dashboard': LayoutDashboard,
+  'admin/tenants': Building2,
+  'admin/plans-pricing': Tag,
+  'admin/platform-app-credentials': KeyRound,
+  'admin/feature-flags': Flag,
+  'admin/support-tickets': LifeBuoy,
   video: Film,
   clients: Briefcase,
 };
 
 export function ModuleIcon({ id }: { id: string }) {
   const Icon = ICONS[id] ?? Gauge;
-  return <Icon className="size-[18px] shrink-0 opacity-70" aria-hidden />;
+  return <Icon className="size-5 shrink-0" aria-hidden />;
 }

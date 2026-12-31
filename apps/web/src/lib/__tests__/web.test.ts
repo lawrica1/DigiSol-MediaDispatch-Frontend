@@ -88,8 +88,18 @@ describe('navigation and messages', () => {
   });
   it('Super Admin module only for super admins', () => {
     expect(visibleModules(['tenant_owner'], false).map((m) => m.id)).not.toContain('admin');
-    expect(visibleModules(['tenant_owner'], true)).toHaveLength(22);
+    const all = visibleModules(['tenant_owner'], true);
+    expect(all).toHaveLength(22);
+    // the console on top, Settings at the bottom of the sidebar
+    const shown = groupModules(all).flatMap(([, mods]) => mods.map((m) => m.id));
+    expect([shown[0], shown.at(-1)]).toEqual(['admin', 'settings']);
     expect(visibleModules(['client_reviewer'], false)).toHaveLength(0);
+  });
+  it('a super admin without an organisation only gets screens that need none', () => {
+    const mods = visibleModules([], true, false);
+    expect(mods.map((m) => m.id).sort()).toEqual(['admin', 'settings']);
+    expect(mods.find((m) => m.id === 'settings')!.tabs.map((x) => x.slug)).toEqual(['profile']);
+    expect(visibleModules([], false, false)).toHaveLength(0);
   });
   it('groups keep design-pack order', () => {
     expect(groupModules(MODULES).map(([g]) => g)[0]).toBe('Workspace');

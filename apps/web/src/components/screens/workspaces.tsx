@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
 import type { Me, Workspace } from '@/lib/types';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { confirmAction } from '@/components/ui/confirm';
 import { Badge } from '@/components/ui/badge';
@@ -39,13 +40,13 @@ export function Workspaces({ me }: { me: Me }) {
     division: '',
     clientName: '',
   });
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'bad'; text: string } | null>(null);
   const act = async (fn: () => Promise<unknown>, ok: string): Promise<boolean> => {
     let done = false;
     setMsg(null);
     try {
       await fn();
-      setMsg({ tone: 'ok', text: ok });
+      toast(ok);
       done = true;
       await reload();
       router.refresh();
@@ -54,7 +55,7 @@ export function Workspaces({ me }: { me: Me }) {
     }
     return done;
   };
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="split" />;
   if (error) return <Failed error={error} />;
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
