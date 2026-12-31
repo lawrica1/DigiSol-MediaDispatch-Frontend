@@ -17,12 +17,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const t = await getTranslations('auth');
   return (
     <AuthCard
-      title={t('loginTitle')}
-      subtitle={t('loginSubtitle')}
+      title={t('welcomeBack')}
+      subtitle={t('welcomeSubtitle')}
       footer={
         <>
           {t('noAccount')}{' '}
-          <Link className="font-semibold text-info underline" href="/signup">
+          <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/signup">
             {t('createAccount')}
           </Link>
         </>

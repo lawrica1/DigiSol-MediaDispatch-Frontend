@@ -11,7 +11,8 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
 import { Field } from '@/components/ui/label';
 
 type Msg = { tone: 'ok' | 'bad'; text: string } | null;
@@ -74,10 +75,14 @@ export function Profile({ me }: { me: Me }) {
             <Input id="p-email" value={me.email} readOnly disabled />
           </Field>
           <Field label={t('emailLanguage')} htmlFor="p-locale" hint={t('emailLanguageHint')}>
-            <Select id="p-locale" value={locale} onChange={(e) => setLocale(e.target.value as 'en' | 'fr')}>
+            <SelectField
+              id="p-locale"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as 'en' | 'fr')}
+            >
               <option value="en">English</option>
               <option value="fr">Français</option>
-            </Select>
+            </SelectField>
           </Field>
           <Button type="submit" className="self-start" disabled={details.busy || !name.trim()}>
             {t('save')}
@@ -110,7 +115,7 @@ export function Profile({ me }: { me: Me }) {
           </>
         )}
         <div className="mt-5 border-t border-line pt-4">
-          <h4 className="text-sm font-semibold text-navy">{t('securityKeys')}</h4>
+          <h4 className="text-sm font-semibold text-foreground">{t('securityKeys')}</h4>
           <p className="mt-1 text-sm text-ink-soft">{t('securityKeysIntro')}</p>
           {key.msg ? (
             <Alert tone={key.msg.tone} className="mt-2">

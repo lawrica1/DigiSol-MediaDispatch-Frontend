@@ -7,9 +7,10 @@ import type { Me, Workspace } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from './states';
 import { useResource } from './use-resource';
 
@@ -62,25 +63,25 @@ export function Invitations({ me }: { me: Me }) {
         {msg ? <Alert tone={msg.tone}>{msg.text}</Alert> : null}
         {rows.length ? (
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('email')}</Th>
-                <Th>{t('role')}</Th>
-                <Th>{t('scope')}</Th>
-                <Th>{t('expires')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('email')}</TableHead>
+                <TableHead>{t('role')}</TableHead>
+                <TableHead>{t('scope')}</TableHead>
+                <TableHead>{t('expires')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((i) => (
-                <Tr key={i.id}>
-                  <Td>{i.email}</Td>
-                  <Td>{tr(i.role as never)}</Td>
-                  <Td>{wsName(i.workspaceId)}</Td>
-                  <Td className="whitespace-nowrap">{fmt(i.expiresAt)}</Td>
-                  <Td>
+                <TableRow key={i.id}>
+                  <TableCell>{i.email}</TableCell>
+                  <TableCell>{tr(i.role as never)}</TableCell>
+                  <TableCell>{wsName(i.workspaceId)}</TableCell>
+                  <TableCell className="whitespace-nowrap">{fmt(i.expiresAt)}</TableCell>
+                  <TableCell>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -93,10 +94,10 @@ export function Invitations({ me }: { me: Me }) {
                     >
                       {t('revoke')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noInvitations')}</Empty>
@@ -130,7 +131,7 @@ export function Invitations({ me }: { me: Me }) {
             />
           </Field>
           <Field label={t('role')} htmlFor="inv-role">
-            <Select
+            <SelectField
               id="inv-role"
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value as typeof form.role })}
@@ -140,10 +141,10 @@ export function Invitations({ me }: { me: Me }) {
                   {tr(r)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('scope')} htmlFor="inv-ws">
-            <Select
+            <SelectField
               id="inv-ws"
               value={form.workspaceId}
               onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
@@ -154,7 +155,7 @@ export function Invitations({ me }: { me: Me }) {
                   {w.name}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Button type="submit" disabled={!form.email.includes('@')}>
             {t('sendInvitation')}

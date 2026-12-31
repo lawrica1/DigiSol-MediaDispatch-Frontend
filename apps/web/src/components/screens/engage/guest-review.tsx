@@ -6,7 +6,8 @@ import { api, ApiError } from '@/lib/api';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input, Textarea } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
 import { LocaleSwitch } from '@/components/shell/locale-switch';
 import { useFmt } from './shared';
@@ -104,11 +105,13 @@ export function GuestReview({ token }: { token: string }) {
               height={47}
               className="h-9 w-auto"
             />
-            <span className="border-l border-line pl-2 text-sm font-semibold text-navy">MediaDispatch</span>
+            <span className="border-l border-line pl-2 text-sm font-semibold text-foreground">
+              MediaDispatch
+            </span>
           </div>
           <LocaleSwitch />
         </div>
-        <h1 className="text-xl font-semibold text-navy">{t('guest.title')}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t('guest.title')}</h1>
         {!valid ? <Alert tone="bad">{t('guest.invalid')}</Alert> : null}
         {error && !view ? (
           <Alert tone="bad">{error.status === 404 ? t('guest.invalid') : error.message}</Alert>
@@ -223,7 +226,7 @@ export function GuestReview({ token }: { token: string }) {
                 </Button>
                 <Button
                   type="button"
-                  variant="danger"
+                  variant="destructive"
                   disabled={busy || !name.trim() || needsWhy}
                   onClick={() => void decide('rejected')}
                 >

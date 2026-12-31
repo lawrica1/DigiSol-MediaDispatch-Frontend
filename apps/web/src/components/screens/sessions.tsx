@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Failed, Loading, useDate } from './states';
 import { useResource } from './use-resource';
 
@@ -26,28 +26,28 @@ export function Sessions() {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{t('sessionsIntro')}</p>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('device')}</Th>
-            <Th>{t('ipAddress')}</Th>
-            <Th>{t('signedIn')}</Th>
-            <Th>{t('lastActive')}</Th>
-            <Th>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('device')}</TableHead>
+            <TableHead>{t('ipAddress')}</TableHead>
+            <TableHead>{t('signedIn')}</TableHead>
+            <TableHead>{t('lastActive')}</TableHead>
+            <TableHead>
               <span className="sr-only">{t('actions')}</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {(data ?? []).map((s) => (
-            <Tr key={s.id}>
-              <Td className="max-w-[22rem] truncate" title={s.deviceName ?? ''}>
+            <TableRow key={s.id}>
+              <TableCell className="max-w-[22rem] truncate" title={s.deviceName ?? ''}>
                 {s.deviceName ?? t('unknownDevice')}{' '}
                 {s.current ? <Badge tone="ok">{t('thisDevice')}</Badge> : null}
-              </Td>
-              <Td className="font-mono text-xs">{s.ip ?? '·'}</Td>
-              <Td className="whitespace-nowrap">{fmt(s.createdAt)}</Td>
-              <Td className="whitespace-nowrap">{fmt(s.lastUsedAt)}</Td>
-              <Td>
+              </TableCell>
+              <TableCell className="font-mono text-xs">{s.ip ?? '·'}</TableCell>
+              <TableCell className="whitespace-nowrap">{fmt(s.createdAt)}</TableCell>
+              <TableCell className="whitespace-nowrap">{fmt(s.lastUsedAt)}</TableCell>
+              <TableCell>
                 {!s.current ? (
                   <Button
                     variant="ghost"
@@ -57,10 +57,10 @@ export function Sessions() {
                     {t('signOutDevice')}
                   </Button>
                 ) : null}
-              </Td>
-            </Tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   );

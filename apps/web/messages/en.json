@@ -19,6 +19,14 @@
   "client_reviewer": "Client Reviewer"
  },
  "auth": {
+  "welcomeBack": "Welcome back",
+  "welcomeSubtitle": "Sign in to your account to continue",
+  "emailPlaceholder": "you@example.com",
+  "passwordPlaceholder": "Enter your password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "panelTitle": "MediaDispatch by DigiSol Group",
+  "panelText": "Social publishing for every client and channel you manage.",
   "loginTitle": "Sign in",
   "loginSubtitle": "Welcome back to MediaDispatch.",
   "signupTitle": "Create your account",
@@ -99,6 +107,9 @@
   "wrongCredentials": "Email or password is incorrect."
  },
  "shell": {
+  "confirmTitle": "Are you sure?",
+  "cancel": "Cancel",
+  "continue": "Continue",
   "skipToContent": "Skip to content",
   "modules": "Modules",
   "sections": "Sections",
@@ -311,7 +322,7 @@
   "noVersions": "Choose at least one channel in Master Post.",
   "notConfigured": "Not set up",
   "notThereRetry": "It is not there: try again",
-  "nothingFailed": "Nothing failed. Well done.",
+  "nothingFailed": "No failed posts.",
   "nothingToday": "Nothing scheduled for today.",
   "openPreflight": "Open Preflight",
   "platform": "Platform",

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from './states';
 import { useResource } from './use-resource';
 
@@ -63,31 +63,31 @@ export function AuditLog() {
       ) : (
         <>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('action')}</Th>
-                <Th>{t('actor')}</Th>
-                <Th>{t('entity')}</Th>
-                <Th>{t('ipAddress')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('action')}</TableHead>
+                <TableHead>{t('actor')}</TableHead>
+                <TableHead>{t('entity')}</TableHead>
+                <TableHead>{t('ipAddress')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td className="whitespace-nowrap">{fmt(r.createdAt)}</Td>
-                  <Td className="font-mono text-xs">{r.action}</Td>
-                  <Td className="font-mono text-xs">
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap">{fmt(r.createdAt)}</TableCell>
+                  <TableCell className="tabular-nums text-xs">{r.action}</TableCell>
+                  <TableCell className="tabular-nums text-xs">
                     {r.actorType}
                     {r.actorId ? ` ${r.actorId.slice(0, 8)}` : ''}
-                  </Td>
-                  <Td className="font-mono text-xs">
+                  </TableCell>
+                  <TableCell className="tabular-nums text-xs">
                     {r.entityType ? `${r.entityType} ${r.entityId?.slice(0, 8) ?? ''}` : '·'}
-                  </Td>
-                  <Td className="font-mono text-xs">{r.ip ?? '·'}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{r.ip ?? '·'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
           {rows.length % 50 === 0 ? (
             <Button

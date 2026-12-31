@@ -9,9 +9,12 @@ import { PLATFORM_LABEL, useLiveStatus, type PostSummary } from '@/lib/publishin
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, PLATFORMS, useAction, useSelected } from './shared';
@@ -69,7 +72,7 @@ function StepList({ a }: { a: Approval }) {
           key={s.id}
           className={`rounded border px-2 py-1 ${s.position === a.currentStep && a.status === 'pending' ? 'border-navy' : 'border-line'}`}
         >
-          <span className="font-mono text-ink-faint">{s.position + 1}.</span>{' '}
+          <span className="tabular-nums text-ink-faint">{s.position + 1}.</span>{' '}
           {s.guest
             ? t('guestStep', { name: s.guestName ?? s.guestEmail ?? '' })
             : (s.userName ?? (s.role ? tr(s.role as never) : '–'))}{' '}
@@ -139,7 +142,7 @@ export function MyApprovals({ me }: { me: Me }) {
             }}
           >
             <Field label={t('post')} htmlFor="sa-post">
-              <Select
+              <SelectField
                 id="sa-post"
                 required
                 value={send.postId}
@@ -151,10 +154,10 @@ export function MyApprovals({ me }: { me: Me }) {
                     {p.title ?? p.excerpt}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('workflow')} htmlFor="sa-wf" hint={t('workflowAutoHint')}>
-              <Select
+              <SelectField
                 id="sa-wf"
                 value={send.workflowId}
                 onChange={(e) => setSend({ ...send, workflowId: e.target.value })}
@@ -167,7 +170,7 @@ export function MyApprovals({ me }: { me: Me }) {
                       {w.name}
                     </option>
                   ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('noteForReviewers')} htmlFor="sa-note">
               <Input
@@ -187,12 +190,12 @@ export function MyApprovals({ me }: { me: Me }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-sm">
-          <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          <Checkbox checked={mine} onCheckedChange={(checked) => setMine(checked === true)} />
           {t('onlyMine')}
         </label>
         <div className="flex items-center gap-2">
           <Label htmlFor="ap-status">{t('status')}</Label>
-          <Select
+          <SelectField
             id="ap-status"
             className="h-9 w-auto"
             value={status}
@@ -204,7 +207,7 @@ export function MyApprovals({ me }: { me: Me }) {
                 {t(`astatus.${s}` as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
       </div>
       <ActionResult error={a.error} done={a.done} />
@@ -369,47 +372,47 @@ export function Workflows({ me }: { me: Me }) {
         <Empty>{t('noWorkflows')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('name')}</Th>
-              <Th>{t('steps')}</Th>
-              <Th>{t('appliesTo')}</Th>
-              <Th>{t('dueHours')}</Th>
-              <Th>{t('status')}</Th>
-              {allowed ? <Th>{t('actions')}</Th> : null}
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('name')}</TableHead>
+              <TableHead>{t('steps')}</TableHead>
+              <TableHead>{t('appliesTo')}</TableHead>
+              <TableHead>{t('dueHours')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {r.data.map((w) => (
-              <Tr key={w.id}>
-                <Td className="font-semibold">{w.name}</Td>
-                <Td className="text-xs">
+              <TableRow key={w.id}>
+                <TableCell className="font-semibold">{w.name}</TableCell>
+                <TableCell className="text-xs">
                   {w.steps
                     .map(
                       (s, i) =>
                         `${i + 1}. ${s.label || (s.guest ? t('guestReviewer') : s.role ? tr(s.role as never) : '')}`,
                     )
                     .join(' → ')}
-                </Td>
-                <Td className="text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {w.appliesTo.scope === 'platforms'
                     ? (w.appliesTo.platforms ?? []).map((p) => PLATFORM_LABEL[p] ?? p).join(', ')
                     : t(`scope.${w.appliesTo.scope}` as never)}
-                </Td>
-                <Td className="font-mono">{w.appliesTo.dueHours ?? 24}</Td>
-                <Td>
+                </TableCell>
+                <TableCell className="tabular-nums">{w.appliesTo.dueHours ?? 24}</TableCell>
+                <TableCell>
                   <Badge tone={w.active ? 'ok' : 'navy'}>{w.active ? t('active') : t('paused')}</Badge>
-                </Td>
+                </TableCell>
                 {allowed ? (
-                  <Td>
+                  <TableCell>
                     <Button size="sm" variant="outline" onClick={() => edit(w)}>
                       {t('edit')}
                     </Button>
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
       {allowed ? (
@@ -427,7 +430,7 @@ export function Workflows({ me }: { me: Me }) {
                 />
               </Field>
               <Field label={t('appliesTo')} htmlFor="wf-scope">
-                <Select
+                <SelectField
                   id="wf-scope"
                   value={v.scope}
                   onChange={(e) => setV({ ...v, scope: e.target.value as typeof v.scope })}
@@ -437,7 +440,7 @@ export function Workflows({ me }: { me: Me }) {
                       {t(`scope.${s}`)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('dueHours')} htmlFor="wf-due" hint={t('dueHoursHint')}>
                 <Input
@@ -458,12 +461,11 @@ export function Workflows({ me }: { me: Me }) {
                     <label key={p} className="flex items-center gap-1.5 text-sm">
                       <Checkbox
                         checked={v.platforms.includes(p)}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setV({
                             ...v,
-                            platforms: e.target.checked
-                              ? [...v.platforms, p]
-                              : v.platforms.filter((x) => x !== p),
+                            platforms:
+                              checked === true ? [...v.platforms, p] : v.platforms.filter((x) => x !== p),
                           })
                         }
                       />
@@ -477,8 +479,8 @@ export function Workflows({ me }: { me: Me }) {
               <legend className="text-[13px] font-semibold text-ink-soft">{t('steps')}</legend>
               {v.steps.map((s, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-ink-faint">{i + 1}.</span>
-                  <Select
+                  <span className="tabular-nums text-xs text-ink-faint">{i + 1}.</span>
+                  <SelectField
                     aria-label={t('stepReviewer', { n: i + 1 })}
                     className="h-9 w-56"
                     value={s.guest ? 'guest' : (s.role ?? '')}
@@ -501,7 +503,7 @@ export function Workflows({ me }: { me: Me }) {
                       </option>
                     ))}
                     <option value="guest">{t('guestReviewer')}</option>
-                  </Select>
+                  </SelectField>
                   <Input
                     aria-label={t('stepLabel', { n: i + 1 })}
                     placeholder={t('stepLabelPlaceholder')}
@@ -542,7 +544,10 @@ export function Workflows({ me }: { me: Me }) {
               ) : null}
             </fieldset>
             <label className="flex items-center gap-1.5 text-sm">
-              <Checkbox checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} />
+              <Checkbox
+                checked={v.active}
+                onCheckedChange={(checked) => setV({ ...v, active: checked === true })}
+              />
               {t('workflowActive')}
             </label>
             <div className="flex gap-2">
@@ -620,7 +625,7 @@ export function ClientReviewLinks({ me }: { me: Me }) {
               }}
             >
               <Field label={t('post')} htmlFor="rl-ap">
-                <Select
+                <SelectField
                   id="rl-ap"
                   required
                   value={v.approvalId}
@@ -632,7 +637,7 @@ export function ClientReviewLinks({ me }: { me: Me }) {
                       {ap.postTitle}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('guestEmail')} htmlFor="rl-email">
                 <Input
@@ -683,41 +688,41 @@ export function ClientReviewLinks({ me }: { me: Me }) {
         <Empty>{t('noReviewLinks')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('post')}</Th>
-              <Th>{t('guestCol')}</Th>
-              <Th>{t('status')}</Th>
-              <Th>{t('expires')}</Th>
-              <Th>{t('decisionCol')}</Th>
-              {allowed ? <Th>{t('actions')}</Th> : null}
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('post')}</TableHead>
+              <TableHead>{t('guestCol')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              <TableHead>{t('expires')}</TableHead>
+              <TableHead>{t('decisionCol')}</TableHead>
+              {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {links.data.map((l) => (
-              <Tr key={l.stepId}>
-                <Td>{l.postTitle}</Td>
-                <Td className="text-xs">
+              <TableRow key={l.stepId}>
+                <TableCell>{l.postTitle}</TableCell>
+                <TableCell className="text-xs">
                   {l.guestName ?? '–'}
                   <br />
-                  <span className="font-mono text-ink-soft">{l.guestEmail}</span>
-                </Td>
-                <Td>
+                  <span className="tabular-nums text-ink-soft">{l.guestEmail}</span>
+                </TableCell>
+                <TableCell>
                   <Badge tone={l.state === 'active' ? 'info' : l.state === 'used' ? 'ok' : 'navy'}>
                     {t(`lstate.${l.state}` as never)}
                   </Badge>
-                </Td>
-                <Td className="font-mono text-xs">{date(l.expiresAt)}</Td>
-                <Td className="text-xs">
+                </TableCell>
+                <TableCell className="tabular-nums text-xs">{date(l.expiresAt)}</TableCell>
+                <TableCell className="text-xs">
                   {l.decision ? (
                     <Badge tone={decisionTone(l.decision)}>{t(`decision.${l.decision}` as never)}</Badge>
                   ) : (
                     '–'
                   )}
                   {l.comment ? <p className="italic text-ink-soft">“{l.comment}”</p> : null}
-                </Td>
+                </TableCell>
                 {allowed ? (
-                  <Td>
+                  <TableCell>
                     {l.state === 'active' ? (
                       <Button
                         size="sm"
@@ -733,11 +738,11 @@ export function ClientReviewLinks({ me }: { me: Me }) {
                         {t('revoke')}
                       </Button>
                     ) : null}
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </div>
@@ -783,14 +788,14 @@ export function CommentsVersions({ me }: { me: Me }) {
     <div className="flex flex-col gap-3">
       <div className="flex min-w-72 max-w-md flex-col gap-1.5">
         <Label htmlFor="cv-post">{t('post')}</Label>
-        <Select id="cv-post" value={postId ?? ''} onChange={(e) => setPostId(e.target.value || null)}>
+        <SelectField id="cv-post" value={postId ?? ''} onChange={(e) => setPostId(e.target.value || null)}>
           <option value="">{t('choosePost')}</option>
           {(posts.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.title ?? p.excerpt}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </div>
       {!postId ? (
         <Empty>{t('pickPostFirst')}</Empty>
@@ -815,7 +820,7 @@ export function CommentsVersions({ me }: { me: Me }) {
                   >
                     <p>
                       <b>{c.author ?? '–'}</b> {c.guest ? <Badge tone="client">{t('guestCol')}</Badge> : null}{' '}
-                      <span className="font-mono text-[11px] text-ink-faint">{date(c.createdAt)}</span>
+                      <span className="tabular-nums text-xs text-ink-faint">{date(c.createdAt)}</span>
                     </p>
                     <p className="whitespace-pre-wrap">{c.body}</p>
                     {canComment ? (
@@ -876,7 +881,7 @@ export function CommentsVersions({ me }: { me: Me }) {
             <ol className="mt-2 flex flex-col gap-1 text-sm">
               {th.data.events.map((e) => (
                 <li key={e.id} className="flex flex-wrap gap-2">
-                  <span className="font-mono text-[11px] text-ink-faint">{date(e.createdAt)}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{date(e.createdAt)}</span>
                   <span>{t.has(`pevent.${e.type}` as never) ? t(`pevent.${e.type}` as never) : e.type}</span>
                   {e.toStatus ? <Badge>{tp(`status.${e.toStatus}` as never)}</Badge> : null}
                   {e.actor ? <span className="text-ink-soft">· {e.actor}</span> : null}
@@ -911,38 +916,40 @@ export function AuditTrail() {
   if (!r.data.length) return <Empty>{t('noTrail')}</Empty>;
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>{t('when')}</Th>
-          <Th>{t('post')}</Th>
-          <Th>{t('event')}</Th>
-          <Th>{t('who')}</Th>
-          <Th>{t('detail')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('when')}</TableHead>
+          <TableHead>{t('post')}</TableHead>
+          <TableHead>{t('event')}</TableHead>
+          <TableHead>{t('who')}</TableHead>
+          <TableHead>{t('detail')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {r.data.map((e) => (
-          <Tr key={e.id}>
-            <Td className="whitespace-nowrap font-mono text-xs">{date(e.createdAt)}</Td>
-            <Td>
+          <TableRow key={e.id}>
+            <TableCell className="whitespace-nowrap tabular-nums text-xs">{date(e.createdAt)}</TableCell>
+            <TableCell>
               <Link className="hover:underline" href={`/approvals/comments-versions?post=${e.postId}`}>
                 {e.postTitle}
               </Link>
-            </Td>
-            <Td>{t.has(`pevent.${e.type}` as never) ? t(`pevent.${e.type}` as never) : e.type}</Td>
-            <Td className="text-xs">
+            </TableCell>
+            <TableCell>
+              {t.has(`pevent.${e.type}` as never) ? t(`pevent.${e.type}` as never) : e.type}
+            </TableCell>
+            <TableCell className="text-xs">
               {e.actor ?? '–'} {e.guest ? <Badge tone="client">{t('guestCol')}</Badge> : null}
-            </Td>
-            <Td className="text-xs text-ink-soft">
+            </TableCell>
+            <TableCell className="text-xs text-ink-soft">
               {typeof e.data.comment === 'string'
                 ? `“${e.data.comment}”`
                 : typeof e.data.decision === 'string'
                   ? t(`decision.${e.data.decision}` as never)
                   : ''}
-            </Td>
-          </Tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }

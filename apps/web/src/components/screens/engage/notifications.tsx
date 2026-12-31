@@ -10,9 +10,11 @@ import { useLiveStatus } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, useAction, useFmt } from './shared';
@@ -109,7 +111,7 @@ export function NotificationCenter() {
         </CardTitle>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} />
+            <Checkbox checked={unreadOnly} onCheckedChange={(checked) => setUnreadOnly(checked === true)} />
             {t('unreadOnly')}
           </label>
           <Button
@@ -212,72 +214,72 @@ export function Channels() {
         <CardTitle>{t('myChannels')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('channelsIntro', { email: res.data.email ?? '–' })}</p>
         <Table className="mt-3">
-          <thead>
-            <tr>
-              <Th>{t('event')}</Th>
-              <Th>{t('inApp')}</Th>
-              <Th>{t('email')}</Th>
-              <Th>{t('digest')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('event')}</TableHead>
+              <TableHead>{t('inApp')}</TableHead>
+              <TableHead>{t('email')}</TableHead>
+              <TableHead>{t('digest')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {groups.map((g) => [
-              <Tr key={g}>
-                <Td
-                  colSpan={4}
-                  className="bg-panel text-xs font-semibold uppercase tracking-wide text-ink-soft"
-                >
+              <TableRow key={g}>
+                <TableCell colSpan={4} className="bg-panel text-sm font-medium text-ink-soft">
                   {t(`ngroup.${g}` as never)}
-                </Td>
-              </Tr>,
+                </TableCell>
+              </TableRow>,
               ...d.events
                 .filter((e) => e.group === g)
                 .map((e) => {
                   const email = e.channels.includes('email');
                   const id = `pref-${e.event.replace('.', '-')}`;
                   return (
-                    <Tr key={e.event}>
-                      <Td>
+                    <TableRow key={e.event}>
+                      <TableCell>
                         {label(e.event)} {e.critical ? <Badge tone="bad">{t('critical')}</Badge> : null}
-                      </Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>
                         <span className="text-xs text-ink-soft">{t('always')}</span>
-                      </Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>
                         <Checkbox
                           id={`${id}-email`}
                           aria-label={`${label(e.event)}: ${t('email')}`}
                           checked={email || e.critical}
                           disabled={e.critical}
-                          onChange={(x) =>
+                          onCheckedChange={(checked) =>
                             setEvent(e.event, {
-                              channels: x.target.checked ? ['in_app', 'email'] : ['in_app'],
-                              digest: x.target.checked ? e.digest : false,
+                              channels: checked === true ? ['in_app', 'email'] : ['in_app'],
+                              digest: checked === true ? e.digest : false,
                             })
                           }
                         />
-                      </Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>
                         <Checkbox
                           id={`${id}-digest`}
                           aria-label={`${label(e.event)}: ${t('digest')}`}
                           checked={e.digest}
                           disabled={e.critical || !email}
-                          onChange={(x) => setEvent(e.event, { digest: x.target.checked })}
+                          onCheckedChange={(checked) => setEvent(e.event, { digest: checked === true })}
                         />
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 }),
             ])}
-          </tbody>
+          </TableBody>
         </Table>
         <p className="mt-2 text-xs text-ink-faint">{t('criticalNote')}</p>
       </Card>
       <Card>
         <CardTitle>{t('quietHours')}</CardTitle>
         <label className="mt-2 flex items-center gap-2 text-sm">
-          <Checkbox checked={d.quiet} onChange={(e) => setDraft({ ...d, quiet: e.target.checked })} />
+          <Checkbox
+            checked={d.quiet}
+            onCheckedChange={(checked) => setDraft({ ...d, quiet: checked === true })}
+          />
           {t('quietOn')}
         </label>
         {d.quiet ? (
@@ -372,30 +374,32 @@ export function Rules({ me }: { me: Me }) {
         {res.data && !res.data.length ? <Empty>{t('noRules')}</Empty> : null}
         {res.data?.length ? (
           <Table className="mt-3">
-            <thead>
-              <tr>
-                <Th>{t('event')}</Th>
-                <Th>{t('roles')}</Th>
-                <Th>{t('channelsCol')}</Th>
-                <Th>{t('status')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('event')}</TableHead>
+                <TableHead>{t('roles')}</TableHead>
+                <TableHead>{t('channelsCol')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.map((r) => (
-                <Tr key={r.id}>
-                  <Td>
+                <TableRow key={r.id}>
+                  <TableCell>
                     {label(r.event)} {r.critical ? <Badge tone="bad">{t('critical')}</Badge> : null}
                     {r.tenantWide ? <Badge tone="navy">{t('allWorkspaces')}</Badge> : null}
-                  </Td>
-                  <Td>{r.roles.map((x) => tr(x as never)).join(', ') || '–'}</Td>
-                  <Td>{r.channels.map((c) => (c === 'email' ? t('email') : t('inApp'))).join(' + ')}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>{r.roles.map((x) => tr(x as never)).join(', ') || '–'}</TableCell>
+                  <TableCell>
+                    {r.channels.map((c) => (c === 'email' ? t('email') : t('inApp'))).join(' + ')}
+                  </TableCell>
+                  <TableCell>
                     <Badge tone={r.active ? 'ok' : 'navy'}>{r.active ? t('active') : t('off')}</Badge>
-                  </Td>
-                  <Td className="whitespace-nowrap text-right">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
                     <Button
                       size="sm"
                       variant="ghost"
@@ -415,10 +419,10 @@ export function Rules({ me }: { me: Me }) {
                     <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => void remove(r.id)}>
                       {t('delete')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : null}
       </Card>
@@ -433,7 +437,7 @@ export function Rules({ me }: { me: Me }) {
           }}
         >
           <Field label={t('event')} htmlFor="rule-event">
-            <Select
+            <SelectField
               id="rule-event"
               value={form.event}
               onChange={(e) => setForm({ ...form, event: e.target.value })}
@@ -445,7 +449,7 @@ export function Rules({ me }: { me: Me }) {
                   {label(e)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <fieldset>
             <legend className="text-sm font-medium">{t('roles')}</legend>
@@ -454,10 +458,10 @@ export function Rules({ me }: { me: Me }) {
                 <label key={r} className="flex items-center gap-1.5 text-sm">
                   <Checkbox
                     checked={form.roles.includes(r)}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setForm({
                         ...form,
-                        roles: e.target.checked ? [...form.roles, r] : form.roles.filter((x) => x !== r),
+                        roles: checked === true ? [...form.roles, r] : form.roles.filter((x) => x !== r),
                       })
                     }
                   />
@@ -470,21 +474,21 @@ export function Rules({ me }: { me: Me }) {
             <label className="flex items-center gap-1.5">
               <Checkbox
                 checked={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, email: checked === true })}
               />
               {t('alsoEmail')}
             </label>
             <label className="flex items-center gap-1.5">
               <Checkbox
                 checked={form.critical}
-                onChange={(e) => setForm({ ...form, critical: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, critical: checked === true })}
               />
               {t('ignoreQuiet')}
             </label>
             <label className="flex items-center gap-1.5">
               <Checkbox
                 checked={form.active}
-                onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
               />
               {t('active')}
             </label>
@@ -542,7 +546,7 @@ export function DeliveryLog({ me }: { me: Me }) {
           <div className="flex flex-wrap gap-3">
             <div className="flex items-center gap-2">
               <Label htmlFor="dl-status">{t('status')}</Label>
-              <Select
+              <SelectField
                 id="dl-status"
                 className="h-9 w-auto"
                 value={status}
@@ -554,11 +558,11 @@ export function DeliveryLog({ me }: { me: Me }) {
                     {t(`dstatus.${k}` as never)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </div>
             <div className="flex items-center gap-2">
               <Label htmlFor="dl-channel">{t('channel')}</Label>
-              <Select
+              <SelectField
                 id="dl-channel"
                 className="h-9 w-auto"
                 value={channel}
@@ -567,7 +571,7 @@ export function DeliveryLog({ me }: { me: Me }) {
                 <option value="">{t('all')}</option>
                 <option value="in_app">{t('inApp')}</option>
                 <option value="email">{t('email')}</option>
-              </Select>
+              </SelectField>
             </div>
           </div>
         </div>
@@ -576,35 +580,37 @@ export function DeliveryLog({ me }: { me: Me }) {
         {res.data && !res.data.items.length ? <Empty>{t('noDeliveries')}</Empty> : null}
         {res.data?.items.length ? (
           <Table className="mt-3">
-            <thead>
-              <tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('event')}</Th>
-                <Th>{t('channel')}</Th>
-                <Th>{t('recipient')}</Th>
-                <Th>{t('status')}</Th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('event')}</TableHead>
+                <TableHead>{t('channel')}</TableHead>
+                <TableHead>{t('recipient')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.items.map((d) => (
-                <Tr key={d.id}>
-                  <Td className="whitespace-nowrap font-mono text-xs">{stamp(d.sentAt ?? d.createdAt)}</Td>
-                  <Td>
+                <TableRow key={d.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums text-xs">
+                    {stamp(d.sentAt ?? d.createdAt)}
+                  </TableCell>
+                  <TableCell>
                     {label(d.event)}
                     {d.title ? <p className="text-xs text-ink-soft">{d.title}</p> : null}
-                  </Td>
-                  <Td>{d.channel === 'email' ? t('email') : t('inApp')}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>{d.channel === 'email' ? t('email') : t('inApp')}</TableCell>
+                  <TableCell>
                     {d.channel === 'email' ? (
-                      <span className="font-mono text-xs">{d.recipient}</span>
+                      <span className="tabular-nums text-xs">{d.recipient}</span>
                     ) : (
                       d.recipient
                     )}
                     {d.channel === 'email' && d.person ? (
                       <p className="text-xs text-ink-soft">{d.person}</p>
                     ) : null}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <Badge tone={dTone(d.status)}>
                       {t.has(`dstatus.${d.status}` as never) ? t(`dstatus.${d.status}` as never) : d.status}
                     </Badge>
@@ -613,10 +619,10 @@ export function DeliveryLog({ me }: { me: Me }) {
                         {t.has(`dreason.${d.reason}` as never) ? t(`dreason.${d.reason}` as never) : d.reason}
                       </p>
                     ) : null}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : null}
       </Card>

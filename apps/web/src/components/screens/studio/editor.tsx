@@ -17,9 +17,13 @@ import { LANG_LABEL, setCurrent, UNDO_STEPS, type Design, type Lang, type MediaA
 import type { Me } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
 import type { DoodleTool } from '@/components/studio/doodle-stage';
 import { FrameView, useWidth } from '@/components/studio/frame-view';
@@ -201,7 +205,7 @@ export function CanvasEditor({ me }: { me: Me }) {
                 />
               </Field>
               <Field label={t('format')} htmlFor="ed-format">
-                <Select
+                <SelectField
                   id="ed-format"
                   value={doc.format}
                   disabled={!canEdit}
@@ -215,10 +219,10 @@ export function CanvasEditor({ me }: { me: Me }) {
                       {(f.label as string | undefined) ?? f.id} · {f.W}×{f.H}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('language')} htmlFor="ed-lang">
-                <Select
+                <SelectField
                   id="ed-lang"
                   value={doc.lang}
                   disabled={!canEdit}
@@ -229,10 +233,10 @@ export function CanvasEditor({ me }: { me: Me }) {
                       {LANG_LABEL[l]}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('colourVariant')} htmlFor="ed-variant">
-                <Select
+                <SelectField
                   id="ed-variant"
                   value={doc.variant}
                   disabled={!canEdit}
@@ -243,11 +247,11 @@ export function CanvasEditor({ me }: { me: Me }) {
                       {t(`variant.${v}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               {abs.length ? (
                 <Field label={t('abVariant')} htmlFor="ed-ab">
-                  <Select
+                  <SelectField
                     id="ed-ab"
                     value={doc.ab ?? ''}
                     disabled={!canEdit}
@@ -259,7 +263,7 @@ export function CanvasEditor({ me }: { me: Me }) {
                         {v.key} · {v.label}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
               ) : null}
             </div>
@@ -280,7 +284,7 @@ export function CanvasEditor({ me }: { me: Me }) {
                   <div key={k} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
                       <Label htmlFor={`ed-f-${k}`}>{label}</Label>
-                      <span className={cn('font-mono text-[11px]', over ? 'text-bad' : 'text-ink-faint')}>
+                      <span className={cn('tabular-nums text-xs', over ? 'text-bad' : 'text-ink-faint')}>
                         {max ? `${v.length}/${max}` : v.length}
                       </span>
                     </div>
@@ -483,14 +487,14 @@ function Versions({
   }, [open, id, version]);
   return (
     <Card>
-      <button
-        type="button"
-        className="text-sm font-semibold text-navy"
+      <Button
+        variant="ghost"
+        className="-ml-2 h-auto px-2 py-1 font-semibold text-foreground"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {t('versionHistory', { n: version })}
-      </button>
+      </Button>
       {open ? (
         <ul className="mt-2 flex max-h-56 flex-col divide-y divide-line overflow-auto text-sm">
           {list?.map((v) => (
@@ -635,15 +639,16 @@ export function DoodleTools({ me }: { me: Me }) {
               />
               <div role="group" aria-label={t('colour')} className="flex flex-wrap gap-2">
                 {colours.map((c) => (
-                  <button
+                  <Button
                     key={c}
-                    type="button"
+                    variant="outline"
+                    size="icon-sm"
                     aria-pressed={color === c}
                     aria-label={t(`palette.${c}`)}
                     title={t(`palette.${c}`)}
                     onClick={() => setColor(c)}
                     className={cn(
-                      'size-8 rounded-full border-2',
+                      'rounded-full border-2',
                       color === c ? 'border-ink ring-2 ring-navy' : 'border-line',
                     )}
                     style={{ background: PALETTE[c] }}
@@ -655,19 +660,20 @@ export function DoodleTools({ me }: { me: Me }) {
               ) : null}
               {tool !== 'select' && tool !== 'eraser' ? (
                 <Field label={t('size', { n: size })} htmlFor="dd-size">
-                  <input
+                  <Slider
                     id="dd-size"
-                    type="range"
+                    aria-label={t('size', { n: size })}
                     min={tool === 'note' ? 12 : 1}
                     max={tool === 'note' ? 160 : 60}
-                    value={size}
-                    onChange={(e) => setSize(Number(e.target.value))}
+                    value={[size]}
+                    onValueChange={([n]) => setSize(n!)}
                   />
                 </Field>
               ) : null}
               {['rect', 'ellipse', 'line', 'arrow'].includes(tool) ? (
                 <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={rough} onChange={(e) => setRough(e.target.checked)} /> {t('sketchy')}
+                  <Checkbox checked={rough} onCheckedChange={(checked) => setRough(checked === true)} />{' '}
+                  {t('sketchy')}
                 </label>
               ) : null}
               {tool === 'note' ? (

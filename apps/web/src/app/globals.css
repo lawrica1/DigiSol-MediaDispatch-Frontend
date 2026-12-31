@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -58,7 +59,47 @@
   color-scheme: dark;
 }
 
+/* shadcn/ui tokens, mapped to the DigiSol palette above (they follow light and dark by themselves). */
+:root {
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --popover: var(--card);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand-navy);
+  --primary-foreground: var(--on-primary);
+  --secondary: var(--panel);
+  --secondary-foreground: var(--ink);
+  --muted: var(--panel);
+  --muted-foreground: var(--ink-faint);
+  --accent: var(--line-soft);
+  --accent-foreground: var(--ink);
+  --destructive: var(--bad);
+  --destructive-foreground: var(--on-primary);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus);
+}
+
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --color-paper: var(--paper);
@@ -93,7 +134,8 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
 }
-:focus-visible {
+/* shadcn components (data-slot) draw their own focus ring. */
+:focus-visible:not([data-slot]) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -108,24 +150,6 @@ body {
   background: var(--card);
   padding: 8px 12px;
   border-radius: 6px;
-}
-
-/* Stat cards: icon colours by position in the row. */
-.kpi-icon {
-  background: var(--info-soft);
-  color: var(--info);
-}
-.kpi:nth-child(4n + 2) .kpi-icon {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.kpi:nth-child(4n + 3) .kpi-icon {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-.kpi:nth-child(4n) .kpi-icon {
-  background: var(--brand-navy-soft);
-  color: var(--brand-navy);
 }
 
 /* Low-bandwidth mode: no web fonts, images or animation; the shell stays usable on 2G/3G. */
@@ -152,6 +176,11 @@ body {
 /* Grid items may shrink below their content width, so a wide table (which scrolls inside its own wrapper) or a long
    value never pushes a single-column layout wider than a phone screen. */
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
   .grid > * {
     min-width: 0;
   }

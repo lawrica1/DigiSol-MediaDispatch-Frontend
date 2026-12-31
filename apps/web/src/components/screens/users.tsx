@@ -9,9 +9,18 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Select } from '@/components/ui/input';
+import { confirmAction } from '@/components/ui/confirm';
 import { RowMenu } from '@/components/ui/row-menu';
-import { Table, TableToolbar, Td, Th, Tr } from '@/components/ui/table';
+import { SelectField } from '@/components/ui/select-field';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableToolbar,
+} from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from './states';
 import { useResource } from './use-resource';
 
@@ -61,7 +70,7 @@ export function Users({ me }: { me: Me }) {
       {notice ? <Alert tone="ok">{notice}</Alert> : null}
       <Card className="bg-card">
         <TableToolbar title={t('people')} searchLabel={t('searchPeople')} query={query} onQuery={setQuery}>
-          <Select
+          <SelectField
             aria-label={t('role')}
             className="w-auto"
             value={role}
@@ -73,32 +82,32 @@ export function Users({ me }: { me: Me }) {
                 {tr(r as never)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </TableToolbar>
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('name')}</Th>
-              <Th>{t('email')}</Th>
-              <Th>{t('role')}</Th>
-              <Th>{t('scope')}</Th>
-              <Th>{t('twoFactor')}</Th>
-              <Th>{t('lastSignIn')}</Th>
-              {manage ? <Th>{t('actions')}</Th> : null}
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('name')}</TableHead>
+              <TableHead>{t('email')}</TableHead>
+              <TableHead>{t('role')}</TableHead>
+              <TableHead>{t('scope')}</TableHead>
+              <TableHead>{t('twoFactor')}</TableHead>
+              <TableHead>{t('lastSignIn')}</TableHead>
+              {manage ? <TableHead>{t('actions')}</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((m) => (
-              <Tr key={m.membershipId}>
-                <Td className="max-w-32 truncate" title={m.name}>
+              <TableRow key={m.membershipId}>
+                <TableCell className="max-w-32 truncate" title={m.name}>
                   {m.name}
-                </Td>
-                <Td className="max-w-40 truncate" title={m.email}>
+                </TableCell>
+                <TableCell className="max-w-40 truncate" title={m.email}>
                   {m.email}
-                </Td>
-                <Td>
+                </TableCell>
+                <TableCell>
                   {manage && m.userId !== me.id && options.includes(m.role as never) ? (
-                    <Select
+                    <SelectField
                       aria-label={t('roleFor', { name: m.name })}
                       className="h-8 w-36"
                       value={m.role}
@@ -116,28 +125,28 @@ export function Users({ me }: { me: Me }) {
                           {tr(r)}
                         </option>
                       ))}
-                    </Select>
+                    </SelectField>
                   ) : (
                     tr(m.role as never)
                   )}
-                </Td>
-                <Td className="max-w-32 truncate" title={m.workspaceName ?? t('wholeOrganisation')}>
+                </TableCell>
+                <TableCell className="max-w-32 truncate" title={m.workspaceName ?? t('wholeOrganisation')}>
                   {m.workspaceName ?? t('wholeOrganisation')}
-                </Td>
-                <Td>
+                </TableCell>
+                <TableCell>
                   {m.mfaEnabled ? <Badge tone="ok">{t('on')}</Badge> : <Badge tone="warn">{t('off')}</Badge>}
-                </Td>
-                <Td className="whitespace-nowrap">{fmt(m.lastLoginAt)}</Td>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">{fmt(m.lastLoginAt)}</TableCell>
                 {manage ? (
-                  <Td>
+                  <TableCell>
                     {m.userId !== me.id ? (
                       <RowMenu label={t('actionsFor', { name: m.name })}>
                         {options.includes(m.role as never) ? (
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
-                              if (window.confirm(t('confirmSignOut', { name: m.name })))
+                            onClick={async () => {
+                              if (await confirmAction(t('confirmSignOut', { name: m.name })))
                                 void act(async () => {
                                   await api(`/members/${m.membershipId}/sign-out`, { method: 'POST' });
                                   setNotice(t('signedOut', { name: m.name }));
@@ -150,8 +159,8 @@ export function Users({ me }: { me: Me }) {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            if (window.confirm(t('confirmRemove', { name: m.name })))
+                          onClick={async () => {
+                            if (await confirmAction(t('confirmRemove', { name: m.name })))
                               void act(() => api(`/members/${m.membershipId}`, { method: 'DELETE' }));
                           }}
                         >
@@ -159,11 +168,11 @@ export function Users({ me }: { me: Me }) {
                         </Button>
                       </RowMenu>
                     ) : null}
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
         {rows.length ? null : (
           <p role="status" className="pt-4 text-center text-sm text-ink-soft">

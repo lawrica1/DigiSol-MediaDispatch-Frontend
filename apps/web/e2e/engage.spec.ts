@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { axe, collectProblems, passwordSignIn, switchWorkspace } from './helpers';
+import { axe, collectProblems, passwordSignIn, switchWorkspace, pick } from './helpers';
 
 /**
  * 3.4 Plan, engage and measure, as a Marketing Manager in the fictional client workspace "Mboa Foods SARL · sample data".
@@ -34,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
   await passwordSignIn(page, 'manager@demo.example.com');
   await page.waitForURL(/\/dashboard\/overview/);
   await switchWorkspace(page, 'Mboa Foods SARL · sample data');
-  await expect(page.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(page.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
 });
 test.afterAll(async () => ctx.close());
 
@@ -47,7 +47,7 @@ test('Approvals: the manager approves the first step, then makes a one-time clie
 
   await page.goto('/en/approvals/client-review-links');
   await noA11yIssues('client review links');
-  await page.locator('#rl-ap').selectOption({ label: 'Ndolé Friday: family size' });
+  await pick(page.locator('#rl-ap'), { label: 'Ndolé Friday: family size' });
   await page.locator('#rl-email').fill('reviewer@demo.example.com');
   await page.locator('#rl-name').fill('Mme Ngo Biyong');
   await page.getByRole('button', { name: 'Create link and email it' }).click();
@@ -91,7 +91,7 @@ test('the approval is finished; the writer who asked is notified that the client
 }) => {
   await page.goto('/en/approvals/my-approvals');
   await page.getByLabel('Only mine').uncheck();
-  await page.locator('#ap-status').selectOption('approved');
+  await pick(page.locator('#ap-status'), 'approved');
   await expect(page.getByRole('link', { name: 'Ndolé Friday: family size' })).toBeVisible();
   await page.goto('/en/notifications/channels');
   await noA11yIssues('notification channels');
@@ -101,7 +101,7 @@ test('the approval is finished; the writer who asked is notified that the client
   await passwordSignIn(writer, 'creator@demo.example.com');
   await writer.waitForURL(/\/dashboard\/overview/);
   await switchWorkspace(writer, 'Mboa Foods SARL · sample data');
-  await expect(writer.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(writer.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   await writer.goto('/en/notifications/notification-center');
   await expect(writer.getByText(/Approval decided/).first()).toBeVisible();
   const v = await axe(writer);
@@ -146,7 +146,7 @@ test('Inbox reply journey: a community manager replies; the worker reports a pla
   await passwordSignIn(cm, 'community@demo.example.com');
   await cm.waitForURL(/\/dashboard\/overview/);
   await switchWorkspace(cm, 'Mboa Foods SARL · sample data');
-  await expect(cm.locator('main#main')).toHaveClass(/border-t-warn/);
+  await expect(cm.locator('main#main')).toHaveAttribute('data-workspace-type', 'client');
   await cm.goto('/en/inbox/comments');
   const first = cm.getByRole('list', { name: 'Conversations' }).getByRole('button').first();
   const subject = (await first.locator('b').textContent())!.trim();
@@ -159,7 +159,7 @@ test('Inbox reply journey: a community manager replies; the worker reports a pla
   // After a reply the conversation waits on the customer, so look for it under every status.
   await expect(async () => {
     await cm.reload();
-    await cm.locator('#ib-status').selectOption('');
+    await pick(cm.locator('#ib-status'), '');
     await cm
       .getByRole('list', { name: 'Conversations' })
       .getByRole('button', { name: subject })

@@ -46,7 +46,7 @@ export default async function ModuleScreen({ params }: P) {
   return (
     <div className="mx-auto max-w-[1280px]">
       {`${m.id}/${tab}` in BACK_FALLBACK && <BackButton screen={`${m.id}/${tab}`} />}
-      <h1 className="mb-5 text-2xl font-semibold text-navy">
+      <h1 className="mb-5 text-2xl font-semibold text-foreground">
         {t((isTab ? `${m.id}.tabs.${tab}` : `${m.id}.name`) as never)}
       </h1>
       {/* keyed by workspace so a switch reloads the screen's data */}

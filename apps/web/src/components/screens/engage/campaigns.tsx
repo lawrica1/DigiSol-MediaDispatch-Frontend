@@ -10,9 +10,12 @@ import { PLATFORM_LABEL, type PostSummary } from '@/lib/publishing';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import {
@@ -115,14 +118,14 @@ function CampaignPicker({ id, setId, list }: ReturnType<typeof useCampaign>) {
     <div className="flex flex-wrap items-end gap-2">
       <div className="flex min-w-64 flex-col gap-1.5">
         <Label htmlFor="pick-campaign">{t('campaign')}</Label>
-        <Select id="pick-campaign" value={id ?? ''} onChange={(e) => setId(e.target.value || null)}>
+        <SelectField id="pick-campaign" value={id ?? ''} onChange={(e) => setId(e.target.value || null)}>
           <option value="">{t('chooseCampaign')}</option>
           {(list.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </div>
     </div>
   );
@@ -140,7 +143,7 @@ export function CampaignList({ me }: { me: Me }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="flex items-center gap-2">
           <Label htmlFor="c-status">{t('status')}</Label>
-          <Select
+          <SelectField
             id="c-status"
             className="h-9 w-auto"
             value={status}
@@ -152,7 +155,7 @@ export function CampaignList({ me }: { me: Me }) {
                 {t(`cstatus.${s}`)}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </div>
         {can(me.roles, 'campaign:manage') ? (
           <Button asChild size="sm">
@@ -170,20 +173,20 @@ export function CampaignList({ me }: { me: Me }) {
         <Empty>{t('noCampaigns')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('name')}</Th>
-              <Th>{t('goal')}</Th>
-              <Th>{t('status')}</Th>
-              <Th>{t('dates')}</Th>
-              <Th className="text-right">{t('postsPublished')}</Th>
-              <Th className="text-right">{t('budgetSpent')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('name')}</TableHead>
+              <TableHead>{t('goal')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              <TableHead>{t('dates')}</TableHead>
+              <TableHead className="text-right">{t('postsPublished')}</TableHead>
+              <TableHead className="text-right">{t('budgetSpent')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.map((c) => (
-              <Tr key={c.id}>
-                <Td>
+              <TableRow key={c.id}>
+                <TableCell>
                   <Link
                     className="font-semibold text-navy hover:underline"
                     href={`/campaigns/results?campaign=${c.id}`}
@@ -191,23 +194,23 @@ export function CampaignList({ me }: { me: Me }) {
                   >
                     {c.name}
                   </Link>
-                </Td>
-                <Td>{t(`goals.${c.goal}` as never)}</Td>
-                <Td>
+                </TableCell>
+                <TableCell>{t(`goals.${c.goal}` as never)}</TableCell>
+                <TableCell>
                   <Badge tone={campaignTone(c.status)}>{t(`cstatus.${c.status}` as never)}</Badge>
-                </Td>
-                <Td className="whitespace-nowrap font-mono text-xs">
+                </TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums text-xs">
                   {f.day(c.startDate)} – {f.day(c.endDate)}
-                </Td>
-                <Td className="text-right font-mono">
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
                   {c.posts} / {c.published}
-                </Td>
-                <Td className="text-right font-mono text-xs">
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-xs">
                   {f.money(c.budgetMinor, c.currency)} / {f.money(c.spentMinor, c.currency)}
-                </Td>
-              </Tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </div>
@@ -321,13 +324,13 @@ export function CampaignBuilder({ me }: { me: Me }) {
               <Input id="cb-name" required maxLength={120} value={v.name} onChange={set('name')} />
             </Field>
             <Field label={t('goal')} htmlFor="cb-goal">
-              <Select id="cb-goal" value={v.goal} onChange={set('goal')}>
+              <SelectField id="cb-goal" value={v.goal} onChange={set('goal')}>
                 {GOALS.map((g) => (
                   <option key={g} value={g}>
                     {t(`goals.${g}`)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('startDate')} htmlFor="cb-start" error={fe('startDate')}>
               <Input id="cb-start" type="date" required value={v.startDate} onChange={set('startDate')} />
@@ -338,7 +341,7 @@ export function CampaignBuilder({ me }: { me: Me }) {
             <Field label={t('budget')} htmlFor="cb-budget" hint={t('budgetHint')} error={fe('budgetMinor')}>
               <div className="flex gap-2">
                 <Input id="cb-budget" inputMode="decimal" value={v.budget} onChange={set('budget')} />
-                <Select
+                <SelectField
                   aria-label={t('currency')}
                   className="w-28"
                   value={v.currency}
@@ -347,18 +350,18 @@ export function CampaignBuilder({ me }: { me: Me }) {
                   {['XAF', 'USD', 'EUR'].map((c) => (
                     <option key={c}>{c}</option>
                   ))}
-                </Select>
+                </SelectField>
               </div>
             </Field>
             {current ? (
               <Field label={t('status')} htmlFor="cb-status" error={fe('status')}>
-                <Select id="cb-status" value={v.status} onChange={set('status')}>
+                <SelectField id="cb-status" value={v.status} onChange={set('status')}>
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {t(`cstatus.${s}`)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
             ) : (
               <Field label={t('offerCode')} htmlFor="cb-offer" hint={t('offerCodeHint')}>
@@ -383,10 +386,10 @@ export function CampaignBuilder({ me }: { me: Me }) {
                   <label key={p} className="flex items-center gap-1.5 text-sm">
                     <Checkbox
                       checked={v.channels.includes(p)}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         setV((s) => ({
                           ...s,
-                          channels: e.target.checked ? [...s.channels, p] : s.channels.filter((x) => x !== p),
+                          channels: checked === true ? [...s.channels, p] : s.channels.filter((x) => x !== p),
                         }))
                       }
                     />
@@ -457,7 +460,7 @@ export function ContentPlan({ me }: { me: Me }) {
             >
               <div className="flex min-w-72 flex-col gap-1.5">
                 <Label htmlFor="plan-add">{t('addExistingPost')}</Label>
-                <Select id="plan-add" value={add} onChange={(e) => setAdd(e.target.value)}>
+                <SelectField id="plan-add" value={add} onChange={(e) => setAdd(e.target.value)}>
                   <option value="">{t('choosePost')}</option>
                   {(posts.data ?? [])
                     .filter((p) => !inPlan.has(p.id))
@@ -466,7 +469,7 @@ export function ContentPlan({ me }: { me: Me }) {
                         {p.title ?? p.excerpt}
                       </option>
                     ))}
-                </Select>
+                </SelectField>
               </div>
               <Button className="ml-auto" type="submit" size="sm" disabled={!add || a.busy}>
                 {t('add')}
@@ -481,30 +484,32 @@ export function ContentPlan({ me }: { me: Me }) {
             <Empty>{t('noPlanPosts')}</Empty>
           ) : (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('post')}</Th>
-                  <Th>{t('status')}</Th>
-                  <Th>{t('channels')}</Th>
-                  <Th>{t('when')}</Th>
-                  {allowed ? <Th>{t('actions')}</Th> : null}
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('post')}</TableHead>
+                  <TableHead>{t('status')}</TableHead>
+                  <TableHead>{t('channels')}</TableHead>
+                  <TableHead>{t('when')}</TableHead>
+                  {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {plan.data.map((p) => (
-                  <Tr key={p.id}>
-                    <Td>
+                  <TableRow key={p.id}>
+                    <TableCell>
                       <Link className="hover:underline" href={`/compose/schedule-publish?post=${p.id}`}>
                         {p.title}
                       </Link>
-                    </Td>
-                    <Td>
+                    </TableCell>
+                    <TableCell>
                       <Badge>{tp(`status.${p.status}` as never)}</Badge>
-                    </Td>
-                    <Td className="text-xs">{p.platforms.map((x) => PLATFORM_LABEL[x] ?? x).join(', ')}</Td>
-                    <Td className="font-mono text-xs">{p.runAt ? f.day(p.runAt) : '–'}</Td>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {p.platforms.map((x) => PLATFORM_LABEL[x] ?? x).join(', ')}
+                    </TableCell>
+                    <TableCell className="tabular-nums text-xs">{p.runAt ? f.day(p.runAt) : '–'}</TableCell>
                     {allowed ? (
-                      <Td>
+                      <TableCell>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -513,11 +518,11 @@ export function ContentPlan({ me }: { me: Me }) {
                         >
                           {t('removeFromCampaign')}
                         </Button>
-                      </Td>
+                      </TableCell>
                     ) : null}
-                  </Tr>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           )}
         </>
@@ -587,14 +592,14 @@ export function AbVariants({ me }: { me: Me }) {
               </Field>
               <div className="flex min-w-64 flex-col gap-1.5">
                 <Label htmlFor="v-post">{t('post')}</Label>
-                <Select id="v-post" value={post} onChange={(e) => setPost(e.target.value)}>
+                <SelectField id="v-post" value={post} onChange={(e) => setPost(e.target.value)}>
                   <option value="">{t('noPostYet')}</option>
                   {(plan.data ?? []).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </div>
               <Button className="ml-auto" type="submit" size="sm" disabled={a.busy}>
                 {t('addVariant')}
@@ -609,31 +614,31 @@ export function AbVariants({ me }: { me: Me }) {
             <Empty>{t('noVariants')}</Empty>
           ) : (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('variant')}</Th>
-                  <Th className="text-right">{t('metric.views')}</Th>
-                  <Th className="text-right">{t('metric.engagements')}</Th>
-                  <Th className="text-right">{t('metric.clicks')}</Th>
-                  <Th className="text-right">{t('engagementRate')}</Th>
-                  {allowed ? <Th>{t('actions')}</Th> : null}
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('variant')}</TableHead>
+                  <TableHead className="text-right">{t('metric.views')}</TableHead>
+                  <TableHead className="text-right">{t('metric.engagements')}</TableHead>
+                  <TableHead className="text-right">{t('metric.clicks')}</TableHead>
+                  <TableHead className="text-right">{t('engagementRate')}</TableHead>
+                  {allowed ? <TableHead>{t('actions')}</TableHead> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {vs.data.map((v) => (
-                  <Tr key={v.id}>
-                    <Td>
+                  <TableRow key={v.id}>
+                    <TableCell>
                       {v.name} {v.isWinner ? <Badge tone="ok">{t('winner')}</Badge> : null}
                       {!v.isWinner && v.stats.rate !== null && v.stats.rate === best && best > 0 ? (
                         <Badge tone="info">{t('leading')}</Badge>
                       ) : null}
-                    </Td>
-                    <Td className="text-right font-mono">{f.num(v.stats.views)}</Td>
-                    <Td className="text-right font-mono">{f.num(v.stats.engagements)}</Td>
-                    <Td className="text-right font-mono">{f.num(v.stats.clicks)}</Td>
-                    <Td className="text-right font-mono">{f.pct(v.stats.rate)}</Td>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(v.stats.views)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(v.stats.engagements)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(v.stats.clicks)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.pct(v.stats.rate)}</TableCell>
                     {allowed ? (
-                      <Td className="flex gap-1">
+                      <TableCell className="flex gap-1">
                         {!v.isWinner ? (
                           <>
                             <Button
@@ -656,11 +661,11 @@ export function AbVariants({ me }: { me: Me }) {
                             ) : null}
                           </>
                         ) : null}
-                      </Td>
+                      </TableCell>
                     ) : null}
-                  </Tr>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           )}
         </>
@@ -744,23 +749,23 @@ export function BoostPaidAds({ me }: { me: Me }) {
           ) : (
             <form method="post" className="mt-3 grid gap-3 md:grid-cols-3" onSubmit={create}>
               <Field label={t('publishedPost')} htmlFor="b-post">
-                <Select id="b-post" required value={v.postVersionId} onChange={set('postVersionId')}>
+                <SelectField id="b-post" required value={v.postVersionId} onChange={set('postVersionId')}>
                   <option value="">{t('choosePost')}</option>
                   {published.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('objective')} htmlFor="b-obj">
-                <Select id="b-obj" value={v.objective} onChange={set('objective')}>
+                <SelectField id="b-obj" value={v.objective} onChange={set('objective')}>
                   {['awareness', 'engagement', 'traffic', 'leads', 'messages'].map((o) => (
                     <option key={o} value={o}>
                       {t(`objectives.${o}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               <Field label={t('budgetXaf')} htmlFor="b-budget" hint={t('boostMinHint')}>
                 <Input id="b-budget" inputMode="numeric" required value={v.budget} onChange={set('budget')} />
@@ -812,18 +817,18 @@ export function BoostPaidAds({ me }: { me: Me }) {
         <Empty>{t('noBoosts')}</Empty>
       ) : (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('objective')}</Th>
-              <Th>{t('status')}</Th>
-              <Th>{t('dates')}</Th>
-              <Th className="text-right">{t('budgetSpent')}</Th>
-              <Th>{t('people')}</Th>
-              <Th className="text-right">{t('reach')}</Th>
-              <Th>{t('actions')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('objective')}</TableHead>
+              <TableHead>{t('status')}</TableHead>
+              <TableHead>{t('dates')}</TableHead>
+              <TableHead className="text-right">{t('budgetSpent')}</TableHead>
+              <TableHead>{t('people')}</TableHead>
+              <TableHead className="text-right">{t('reach')}</TableHead>
+              <TableHead>{t('actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {boosts.data.map((b) => {
               const mine = b.requestedBy === me.id;
               const actions: string[] = [];
@@ -833,29 +838,31 @@ export function BoostPaidAds({ me }: { me: Me }) {
               if (b.status === 'running' && canApprove) actions.push('pause');
               if (b.status === 'paused' && canApprove) actions.push('resume', 'cancel');
               return (
-                <Tr key={b.id}>
-                  <Td>
+                <TableRow key={b.id}>
+                  <TableCell>
                     {t(`objectives.${b.objective}` as never)}{' '}
                     {b.sandbox ? <Badge tone="info">{t('sandbox')}</Badge> : null}
                     {b.error?.message ? <p className="text-xs text-bad">{b.error.message}</p> : null}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <Badge tone={boostTone(b.status)}>{t(`bstatus.${b.status}` as never)}</Badge>
-                  </Td>
-                  <Td className="whitespace-nowrap font-mono text-xs">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-xs">
                     {f.day(b.startAt)} – {f.day(b.endAt)}
-                  </Td>
-                  <Td className="text-right font-mono text-xs">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">
                     {f.money(b.budgetMinor, b.currency)} / {f.money(b.spendMinor, b.currency)}
-                  </Td>
-                  <Td className="text-xs">
+                  </TableCell>
+                  <TableCell className="text-xs">
                     {t('requestedBy', { name: b.requestedByName ?? '–' })}
                     {b.approvedByName ? <br /> : null}
                     {b.approvedByName ? t('approvedBy', { name: b.approvedByName }) : null}
                     {b.decisionNote ? <p className="italic text-ink-soft">“{b.decisionNote}”</p> : null}
-                  </Td>
-                  <Td className="text-right font-mono">{b.results.reach ? f.num(b.results.reach) : '–'}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {b.results.reach ? f.num(b.results.reach) : '–'}
+                  </TableCell>
+                  <TableCell>
                     <div className="flex flex-wrap items-center gap-1">
                       {actions.includes('reject') ? (
                         <Input
@@ -870,7 +877,7 @@ export function BoostPaidAds({ me }: { me: Me }) {
                         <Button
                           key={x}
                           size="sm"
-                          variant={x === 'approve' || x === 'submit' ? 'primary' : 'outline'}
+                          variant={x === 'approve' || x === 'submit' ? 'default' : 'outline'}
                           disabled={a.busy}
                           onClick={() => void act(b, x)}
                         >
@@ -878,11 +885,11 @@ export function BoostPaidAds({ me }: { me: Me }) {
                         </Button>
                       ))}
                     </div>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
+          </TableBody>
         </Table>
       )}
     </div>
@@ -928,7 +935,7 @@ export function CampaignResults() {
         <Loading />
       ) : (
         <>
-          <p className="font-mono text-xs text-ink-faint">
+          <p className="tabular-nums text-xs text-ink-faint">
             {t('window', { from: f.day(d.window.from), to: f.day(d.window.to), days: d.window.days })}
           </p>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -960,7 +967,7 @@ export function CampaignResults() {
                     <li key={k.key} className="text-sm">
                       <span className="flex justify-between">
                         <span>{t(`metric.${k.key}` as never)}</span>
-                        <span className="font-mono text-xs text-ink-soft">
+                        <span className="tabular-nums text-xs text-ink-soft">
                           {f.num(k.actual)} / {f.num(k.target)}
                         </span>
                       </span>
@@ -988,20 +995,20 @@ export function CampaignResults() {
           </div>
           {d.posts.length ? (
             <Table>
-              <thead>
-                <tr>
-                  <Th>{t('post')}</Th>
-                  <Th>{t('platform')}</Th>
-                  <Th>{t('published')}</Th>
-                  <Th className="text-right">{t('metric.views')}</Th>
-                  <Th className="text-right">{t('metric.engagements')}</Th>
-                  <Th className="text-right">{t('engagementRate')}</Th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('post')}</TableHead>
+                  <TableHead>{t('platform')}</TableHead>
+                  <TableHead>{t('published')}</TableHead>
+                  <TableHead className="text-right">{t('metric.views')}</TableHead>
+                  <TableHead className="text-right">{t('metric.engagements')}</TableHead>
+                  <TableHead className="text-right">{t('engagementRate')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {d.posts.map((p) => (
-                  <Tr key={p.postVersionId}>
-                    <Td>
+                  <TableRow key={p.postVersionId}>
+                    <TableCell>
                       {p.url ? (
                         <a className="hover:underline" href={p.url} target="_blank" rel="noreferrer">
                           {p.title}
@@ -1009,15 +1016,15 @@ export function CampaignResults() {
                       ) : (
                         p.title
                       )}
-                    </Td>
-                    <Td>{PLATFORM_LABEL[p.platform] ?? p.platform}</Td>
-                    <Td className="font-mono text-xs">{f.day(p.publishedAt)}</Td>
-                    <Td className="text-right font-mono">{f.num(p.views)}</Td>
-                    <Td className="text-right font-mono">{f.num(p.engagements)}</Td>
-                    <Td className="text-right font-mono">{f.pct(p.rate)}</Td>
-                  </Tr>
+                    </TableCell>
+                    <TableCell>{PLATFORM_LABEL[p.platform] ?? p.platform}</TableCell>
+                    <TableCell className="tabular-nums text-xs">{f.day(p.publishedAt)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(p.views)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.num(p.engagements)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{f.pct(p.rate)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           ) : null}
         </>
@@ -1075,7 +1082,7 @@ export function CampaignPulse() {
             </CardTitle>
             {c.behind ? <Badge tone="warn">{t('behind')}</Badge> : <Badge tone="ok">{t('onTrack')}</Badge>}
           </div>
-          <p className="font-mono text-xs text-ink-faint">
+          <p className="tabular-nums text-xs text-ink-faint">
             {f.day(c.startDate)} – {f.day(c.endDate)}
           </p>
           <div className="mt-2">
@@ -1087,7 +1094,7 @@ export function CampaignPulse() {
               <li key={k.key} className="text-xs">
                 <span className="flex justify-between text-ink-soft">
                   <span>{t(`metric.${k.key}` as never)}</span>
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     {f.num(k.actual)} / {f.num(k.target)}
                   </span>
                 </span>
@@ -1097,18 +1104,18 @@ export function CampaignPulse() {
           </ul>
           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
             <dt className="text-ink-soft">{t('postsPublished')}</dt>
-            <dd className="text-right font-mono">
+            <dd className="text-right tabular-nums">
               {c.posts} / {c.published}
             </dd>
             <dt className="text-ink-soft">{t('engagementRate')}</dt>
-            <dd className="text-right font-mono">{f.pct(c.engagementRate)}</dd>
+            <dd className="text-right tabular-nums">{f.pct(c.engagementRate)}</dd>
             <dt className="text-ink-soft">{t('budgetSpent')}</dt>
-            <dd className="text-right font-mono">
+            <dd className="text-right tabular-nums">
               {f.money(c.spentMinor, c.currency)}
               {c.budgetMinor != null ? ` / ${f.money(c.budgetMinor, c.currency)}` : ''}
             </dd>
             <dt className="text-ink-soft">{t('nextPost')}</dt>
-            <dd className="text-right font-mono">{c.nextPostAt ? f.day(c.nextPostAt) : '–'}</dd>
+            <dd className="text-right tabular-nums">{c.nextPostAt ? f.day(c.nextPostAt) : '–'}</dd>
           </dl>
           {c.boostsWaiting ? (
             <p className="mt-2 text-xs">

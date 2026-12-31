@@ -28,12 +28,12 @@ test('Super Admin: two-step setup, only the console and profile without an organ
 }) => {
   test.setTimeout(300_000);
   const secret = await signInWithTotpSetup(page, 'superadmin@demo.example.com');
-  await expect(moduleEntries(page)).toHaveCount(8);
+  await expect(moduleEntries(page)).toHaveCount(7);
   await page.goto('/en/dashboard/overview');
   await expect(page).toHaveURL(/\/en\/admin\/dashboard/);
   await expect(page.locator('h1')).toHaveText('Dashboard');
-  // the console's 7 pages are links of their own, with Settings below them
-  await expect(page.locator('nav a[href*="/admin/"]')).toHaveCount(7);
+  // the console's 6 pages are links of their own, with Settings below them
+  await expect(page.locator('nav a[href*="/admin/"]')).toHaveCount(6);
   await expect(moduleEntries(page).last()).toHaveText('Settings');
   await page.goto('/en/settings/profile');
   await expect(sectionLinks(page)).toHaveCount(1);
@@ -79,7 +79,7 @@ test('Super Admin: two-step setup, only the console and profile without an organ
   await p2.waitForURL(/\/admin\/dashboard/);
 
   const adminTabs = MODULES.find((m) => m.id === 'admin')!.tabs;
-  expect(adminTabs).toHaveLength(7);
+  expect(adminTabs).toHaveLength(6);
   const issues: string[] = [];
   for (const tab of adminTabs) {
     await p2.goto(`/en/admin/${tab.slug}`);

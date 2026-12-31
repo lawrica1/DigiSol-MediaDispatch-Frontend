@@ -10,13 +10,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { Me } from '@/lib/types';
 import { api } from '@/lib/api';
 import { Alert } from '@/components/ui/alert';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field, Label } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading } from '../states';
 import { useResource } from '../use-resource';
 import { ActionResult, Progress, useAction, useFmt, useSelected } from '../engage/shared';
@@ -315,7 +318,7 @@ export function PlanUsage({ me }: { me: Me }) {
                 <li key={k} className="text-sm">
                   <div className="flex justify-between">
                     <span>{label}</span>
-                    <span className="font-mono text-xs text-ink-soft">
+                    <span className="tabular-nums text-xs text-ink-soft">
                       {f.num(m.used)} / {m.limit === null ? t('unlimited') : f.num(m.limit)}
                     </span>
                   </div>
@@ -348,7 +351,13 @@ export function PlanUsage({ me }: { me: Me }) {
           <form method="post" className="mt-3 flex flex-col gap-4" onSubmit={(e) => void buy(e)}>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold">{t('choosePack')}</legend>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <RadioGroup
+                name="pack"
+                value={packCode}
+                onValueChange={setPackCode}
+                aria-label={t('choosePack')}
+                className="gap-2 sm:grid-cols-2 lg:grid-cols-3"
+              >
                 {packs.data.map((p) => (
                   <Card
                     as="label"
@@ -361,30 +370,23 @@ export function PlanUsage({ me }: { me: Me }) {
                     )}
                   >
                     <span className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="pack"
-                        value={p.code}
-                        checked={packCode === p.code}
-                        disabled={!p.purchasable}
-                        onChange={() => setPackCode(p.code)}
-                      />
+                      <RadioGroupItem value={p.code} disabled={!p.purchasable} />
                       <b>
                         {f.num(p.credits)} {kindLabel(t, p.kind)}
                       </b>
                       {p.sample ? <Badge tone="warn">{t('samplePrice')}</Badge> : null}
                     </span>
-                    <span className="font-mono text-xs text-ink-soft">
+                    <span className="tabular-nums text-xs text-ink-soft">
                       {p.xaf ? f.money(p.xaf.totalMinor, 'XAF') : '–'}
                       {p.usd ? ` · ${f.money(p.usd.totalMinor, 'USD')}` : ''}
                     </span>
                   </Card>
                 ))}
-              </div>
+              </RadioGroup>
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label={t('payWith')} htmlFor="pay-method">
-                <Select
+                <SelectField
                   id="pay-method"
                   value={method}
                   onChange={(e) => {
@@ -397,20 +399,20 @@ export function PlanUsage({ me }: { me: Me }) {
                       {t(`method.${m}` as never)}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </Field>
               {method !== 'card' ? (
                 <>
                   {savedForMethod.length ? (
                     <Field label={t('savedNumber')} htmlFor="pay-saved">
-                      <Select id="pay-saved" value={saved} onChange={(e) => setSaved(e.target.value)}>
+                      <SelectField id="pay-saved" value={saved} onChange={(e) => setSaved(e.target.value)}>
                         <option value="">{t('typeNumber')}</option>
                         {savedForMethod.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.label} · {s.phone}
                           </option>
                         ))}
-                      </Select>
+                      </SelectField>
                     </Field>
                   ) : null}
                   {!saved ? (
@@ -496,25 +498,25 @@ export function PaymentMethods({ me }: { me: Me }) {
         <CardTitle>{t('savedNumbers')}</CardTitle>
         {res.data.saved.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('label')}</Th>
-                <Th>{t('method.title')}</Th>
-                <Th>{t('phone')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('label')}</TableHead>
+                <TableHead>{t('method.title')}</TableHead>
+                <TableHead>{t('phone')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </Tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.saved.map((s) => (
-                <Tr key={s.id}>
-                  <Td>
+                <TableRow key={s.id}>
+                  <TableCell>
                     {s.label} {s.isDefault ? <Badge tone="ok">{t('default')}</Badge> : null}
-                  </Td>
-                  <Td>{t(`method.${s.method}` as never)}</Td>
-                  <Td className="font-mono">{s.phone}</Td>
-                  <Td className="text-right">
+                  </TableCell>
+                  <TableCell>{t(`method.${s.method}` as never)}</TableCell>
+                  <TableCell className="tabular-nums">{s.phone}</TableCell>
+                  <TableCell className="text-right">
                     {manage ? (
                       <span className="flex justify-end gap-2">
                         {!s.isDefault ? (
@@ -542,10 +544,10 @@ export function PaymentMethods({ me }: { me: Me }) {
                         </Button>
                       </span>
                     ) : null}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noSaved')}</Empty>
@@ -635,32 +637,34 @@ export function InvoicesReceipts({ me }: { me: Me }) {
           <Loading />
         ) : res.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('number')}</Th>
-                <Th>{t('issued')}</Th>
-                <Th>{t('statusLabel')}</Th>
-                <Th className="text-right">{t('total')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('number')}</TableHead>
+                <TableHead>{t('issued')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+                <TableHead className="text-right">{t('total')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </Tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.map((i) => (
-                <Tr key={i.id}>
-                  <Td className="font-mono">
+                <TableRow key={i.id}>
+                  <TableCell className="tabular-nums">
                     {i.number} {i.sandbox ? <Badge tone="warn">{t('test')}</Badge> : null}
-                  </Td>
-                  <Td>{f.day(i.issuedAt)}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>{f.day(i.issuedAt)}</TableCell>
+                  <TableCell>
                     <StatusBadge
                       status={i.status}
                       tone={i.status === 'paid' ? 'ok' : i.status === 'void' ? 'bad' : 'warn'}
                     />
-                  </Td>
-                  <Td className="text-right font-mono">{f.money(i.totalMinor, i.currency)}</Td>
-                  <Td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {f.money(i.totalMinor, i.currency)}
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button
                       size="sm"
                       variant="outline"
@@ -670,10 +674,10 @@ export function InvoicesReceipts({ me }: { me: Me }) {
                     >
                       {t(i.status === 'paid' ? 'downloadReceipt' : 'downloadInvoice')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noInvoices')}</Empty>
@@ -726,7 +730,7 @@ export function InvoicesReceipts({ me }: { me: Me }) {
               />
             </Field>
             <Field label={t('invoiceLanguage')} htmlFor="bp-locale">
-              <Select
+              <SelectField
                 id="bp-locale"
                 value={form.locale}
                 onChange={(e) => setForm({ ...form, locale: e.target.value as 'en' | 'fr' })}
@@ -734,12 +738,12 @@ export function InvoicesReceipts({ me }: { me: Me }) {
               >
                 <option value="fr">Français</option>
                 <option value="en">English</option>
-              </Select>
+              </SelectField>
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={form.lowBalanceAlerts}
-                onChange={(e) => setForm({ ...form, lowBalanceAlerts: e.target.checked })}
+                onCheckedChange={(checked) => setForm({ ...form, lowBalanceAlerts: checked === true })}
                 disabled={!manage}
               />
               {t('lowBalanceAlerts')}
@@ -784,7 +788,7 @@ export function Credits() {
           <CardTitle>{t('ledger')}</CardTitle>
           <div className="flex items-center gap-2">
             <Label htmlFor="ledger-kind">{t('kindLabel')}</Label>
-            <Select
+            <SelectField
               id="ledger-kind"
               className="h-9 w-auto"
               value={kind}
@@ -796,38 +800,38 @@ export function Credits() {
                   {kindLabel(t, k)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </div>
         </div>
         {res.data.lines.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('kindLabel')}</Th>
-                <Th>{t('reasonLabel')}</Th>
-                <Th className="text-right">{t('change')}</Th>
-                <Th className="text-right">{t('balance')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('kindLabel')}</TableHead>
+                <TableHead>{t('reasonLabel')}</TableHead>
+                <TableHead className="text-right">{t('change')}</TableHead>
+                <TableHead className="text-right">{t('balance')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.lines.map((l) => (
-                <Tr key={l.id}>
-                  <Td>{stamp(l.at)}</Td>
-                  <Td>{kindLabel(t, l.kind)}</Td>
-                  <Td>
+                <TableRow key={l.id}>
+                  <TableCell>{stamp(l.at)}</TableCell>
+                  <TableCell>{kindLabel(t, l.kind)}</TableCell>
+                  <TableCell>
                     {t.has(`ledgerReason.${l.reason}` as never)
                       ? t(`ledgerReason.${l.reason}` as never)
                       : l.reason}
-                  </Td>
-                  <Td className={`text-right font-mono ${l.delta < 0 ? 'text-bad' : 'text-ok'}`}>
+                  </TableCell>
+                  <TableCell className={`text-right tabular-nums ${l.delta < 0 ? 'text-bad' : 'text-ok'}`}>
                     {l.delta > 0 ? '+' : ''}
                     {f.num(l.delta)}
-                  </Td>
-                  <Td className="text-right font-mono">{f.num(l.balanceAfter)}</Td>
-                </Tr>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{f.num(l.balanceAfter)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noLedger')}</Empty>
@@ -861,7 +865,7 @@ export function PaymentHistory() {
           <CardTitle>{t('payments')}</CardTitle>
           <div className="flex items-center gap-2">
             <Label htmlFor="pay-status">{t('statusLabel')}</Label>
-            <Select
+            <SelectField
               id="pay-status"
               className="h-9 w-auto"
               value={status}
@@ -873,49 +877,54 @@ export function PaymentHistory() {
                   {t(`status.${s}` as never)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </div>
         </div>
         {res.data.length ? (
           <Table>
-            <thead>
-              <Tr>
-                <Th>{t('when')}</Th>
-                <Th>{t('pack')}</Th>
-                <Th>{t('method.title')}</Th>
-                <Th className="text-right">{t('amount')}</Th>
-                <Th>{t('statusLabel')}</Th>
-                <Th>{t('reference')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('pack')}</TableHead>
+                <TableHead>{t('method.title')}</TableHead>
+                <TableHead className="text-right">{t('amount')}</TableHead>
+                <TableHead>{t('statusLabel')}</TableHead>
+                <TableHead>{t('reference')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </Tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {res.data.map((p) => (
-                <Tr key={p.id}>
-                  <Td>{stamp(p.createdAt)}</Td>
-                  <Td>
+                <TableRow key={p.id}>
+                  <TableCell>{stamp(p.createdAt)}</TableCell>
+                  <TableCell>
                     {p.credits ? `${f.num(p.credits)} ${kindLabel(t, p.kind ?? '')}` : '–'}{' '}
                     {p.sandbox ? <Badge tone="warn">{t('test')}</Badge> : null}
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     {t(`method.${p.method}` as never)}
                     <span className="block text-xs text-ink-faint">
                       {t(`provider.${p.provider}` as never)}
                     </span>
-                  </Td>
-                  <Td className="text-right font-mono">{f.money(p.amountMinor, p.currency)}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {f.money(p.amountMinor, p.currency)}
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge
                       status={p.reviewReason ? 'review' : p.status}
                       tone={p.reviewReason ? 'warn' : payTone(p.status)}
                     />
-                  </Td>
-                  <Td className="max-w-[12rem] truncate font-mono text-xs" title={p.reference ?? ''}>
+                  </TableCell>
+                  <TableCell
+                    className="max-w-[12rem] truncate tabular-nums text-xs"
+                    title={p.reference ?? ''}
+                  >
                     {p.reference ?? '–'}
-                  </Td>
-                  <Td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     {OPEN.has(p.status) ? (
                       <Button
                         size="sm"
@@ -926,10 +935,10 @@ export function PaymentHistory() {
                         {t('checkStatus')}
                       </Button>
                     ) : null}
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         ) : (
           <Empty>{t('noPayments')}</Empty>
@@ -975,7 +984,7 @@ export function SandboxCheckout() {
           <dt className="text-ink-soft">{t('providerLabel')}</dt>
           <dd>{t(`provider.${r.provider}` as never)}</dd>
           <dt className="text-ink-soft">{t('amount')}</dt>
-          <dd className="font-mono">{f.money(r.amountMinor, r.currency)}</dd>
+          <dd className="tabular-nums">{f.money(r.amountMinor, r.currency)}</dd>
           <dt className="text-ink-soft">{t('description')}</dt>
           <dd>{r.description}</dd>
         </dl>

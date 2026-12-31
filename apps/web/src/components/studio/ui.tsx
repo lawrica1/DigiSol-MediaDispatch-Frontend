@@ -8,6 +8,7 @@ import { say, type Check } from '@/lib/studio';
 import type { Me } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
+import { Toggle } from '@/components/ui/toggle';
 import { Badge } from '@/components/ui/badge';
 
 export const roles = (me: Me): Role[] => (me.superAdmin ? [...me.roles, 'super_admin'] : me.roles);
@@ -64,21 +65,19 @@ export function Chips<T extends string>({
       {options.map((o) => {
         const on = value.includes(o.id);
         return (
-          <button
+          <Toggle
             key={o.id}
-            type="button"
+            variant="outline"
+            size="sm"
             disabled={o.disabled}
-            aria-pressed={on}
-            onClick={() =>
+            pressed={on}
+            onPressedChange={() =>
               onChange(multi ? (on ? value.filter((x) => x !== o.id) : [...value, o.id]) : [o.id])
             }
-            className={cn(
-              'rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
-              on ? 'border-navy bg-navy text-on-primary' : 'border-line bg-card text-ink hover:bg-panel',
-            )}
+            className="px-3 text-xs data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
           >
             {o.label}
-          </button>
+          </Toggle>
         );
       })}
     </div>
@@ -130,14 +129,14 @@ export function Steps({ steps, at }: { steps: { label: string; href?: string }[]
         const body = (
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold',
+              'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-semibold',
               state === 'now' && 'border-navy bg-navy text-on-primary',
               state === 'done' && 'border-ok bg-ok-soft text-ok',
               state === 'next' && 'border-line text-ink-soft',
             )}
             aria-current={state === 'now' ? 'step' : undefined}
           >
-            <span className="font-mono">{i + 1}</span> {s.label}
+            <span className="tabular-nums">{i + 1}</span> {s.label}
           </span>
         );
         return <li key={s.label}>{s.href && state === 'done' ? <Link href={s.href}>{body}</Link> : body}</li>;

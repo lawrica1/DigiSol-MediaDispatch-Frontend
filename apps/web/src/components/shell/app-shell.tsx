@@ -3,7 +3,7 @@ import { findModule } from '@md/core';
 import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { PREF, readCookie, setTabWorkspace, switchWorkspace, writeCookie } from '@/lib/cookies';
@@ -12,7 +12,10 @@ import type { Me, Workspace } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/input';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ConfirmHost } from '@/components/ui/confirm';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { SelectField } from '@/components/ui/select-field';
 import { LocaleSwitch } from './locale-switch';
 import { LowBandwidthToggle, ThemeToggle } from './prefs';
 import { ModuleIcon } from './module-icon';
@@ -57,13 +60,6 @@ export function AppShell({
     // The pressed button disappears: keep keyboard focus on the one that replaces it.
     requestAnimationFrame(() => (show ? closeBtn : menuBtn).current?.focus());
   };
-  // One module's list of subpages is open at a time: the current module's, until the user opens or closes another.
-  const [openModule, setOpenModule] = useState<string | null>(params.module ?? null);
-  const [seenModule, setSeenModule] = useState(params.module);
-  if (seenModule !== params.module) {
-    setSeenModule(params.module);
-    setOpenModule(params.module ?? null);
-  }
   const active = workspaces.find((w) => w.id === activeWorkspaceId) ?? null;
 
   // This tab's requests go to the workspace the server rendered (and the badge shows), never to whatever another tab
@@ -74,6 +70,14 @@ export function AppShell({
     if (activeWorkspaceId && readCookie(PREF.workspace) !== activeWorkspaceId)
       writeCookie(PREF.workspace, activeWorkspaceId);
   }
+
+  // The phone drawer closes when the window grows to the desktop layout, which has its own sidebar.
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 64rem)');
+    const close = () => wide.matches && setOpen(false);
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, []);
 
   // Another tab may have switched the shared cookie: take it back when this tab is used again, so the pages the
   // server renders for this tab stay in the workspace it shows.
@@ -91,166 +95,40 @@ export function AppShell({
     };
   }, [activeWorkspaceId]);
 
-  // Bring the current page's link into view in the sidebar (centred, only if it is out of view). Scrolls the
-  // sidebar alone, never the page; skipped when its module's list is closed.
-  const sidebar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = sidebar.current;
-    const cur = nav?.querySelector<HTMLElement>('[aria-current=page]');
-    if (!nav || !cur?.offsetParent) return;
-    const n = nav.getBoundingClientRect();
-    const c = cur.getBoundingClientRect();
-    if (c.top < n.top || c.bottom > n.bottom) nav.scrollTop += c.top - n.top - (n.height - c.height) / 2;
-  }, [params.module, params.tab]);
-
   const groups = new Map<string, ShellProps['modules']>();
   for (const m of modules) {
     const g = findModule(m.id)!.group;
     groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const current = params.module ? findModule(params.module) : undefined;
+  const sidebarProps = {
+    groups,
+    tenantName: me.tenants.find((x) => x.id === me.activeTenantId)?.name ?? '',
+    onNavigate: () => setOpen(false),
+    onClose: () => showMenu(false),
+  };
 
   return (
     <div className="flex min-h-dvh">
       <a href="#main" className="skip-link">
         {t('skipToContent')}
       </a>
-      <nav
-        ref={sidebar}
-        aria-label={t('modules')}
-        className={cn(
-          'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-r border-line bg-card transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
-          open ? 'translate-x-0 shadow-xl' : '-translate-x-full',
-          collapsed && 'lg:hidden',
-        )}
-      >
-        <div className="flex items-center gap-2 border-b border-line px-3 py-3.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/DigiSol-Group-logo.svg"
-            alt=""
-            width={58}
-            height={30}
-            className="h-[30px] w-auto dark:hidden"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/DigiSol-Group-logo-mono-white.svg"
-            alt=""
-            width={58}
-            height={30}
-            className="hidden h-[30px] w-auto dark:block"
-          />
-          <div className="min-w-0">
-            <b className="block text-sm text-navy">MediaDispatch</b>
-            <small className="block truncate font-mono text-[10.5px] text-ink-faint">
-              {me.tenants.find((x) => x.id === me.activeTenantId)?.name ?? ''}
-            </small>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            ref={closeBtn}
-            className="ml-auto [&_svg]:size-5"
-            aria-label={t('closeMenu')}
-            title={t('closeMenu')}
-            onClick={() => showMenu(false)}
-          >
-            <X aria-hidden />
-          </Button>
-        </div>
-        {[...groups].map(([g, mods]) => (
-          <div key={g} role="group" aria-labelledby={`grp-${g}`}>
-            <p
-              id={`grp-${g}`}
-              className="px-3.5 pb-1 pt-3 font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-ink-faint"
-            >
-              {tg(g as never)}
-            </p>
-            <ul>
-              {mods.map(({ id, tabs }) => {
-                const on = params.module === id;
-                const expanded = openModule === id;
-                // the console's pages are unrelated to each other: a link each, not a list to open
-                if (id === 'admin')
-                  return tabs.map((slug) => {
-                    const cur = on && params.tab === slug;
-                    return (
-                      <li key={slug}>
-                        <Link
-                          href={`/${id}/${slug}`}
-                          onClick={() => setOpen(false)}
-                          aria-current={cur ? 'page' : undefined}
-                          className={cn(
-                            'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
-                            cur &&
-                              'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
-                          )}
-                        >
-                          <ModuleIcon id={`${id}/${slug}`} />
-                          <span className="truncate">{tm(`${id}.tabs.${slug}` as never)}</span>
-                        </Link>
-                      </li>
-                    );
-                  });
-                return (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={`sub-${id}`}
-                      onClick={() => setOpenModule(expanded ? null : id)}
-                      className={cn(
-                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-panel hover:text-ink',
-                        on && 'font-semibold text-navy',
-                      )}
-                    >
-                      <ModuleIcon id={id} />
-                      <span className="truncate">{tm(`${id}.name` as never)}</span>
-                      <ChevronDown
-                        aria-hidden
-                        className={cn(
-                          'ml-auto size-4 shrink-0 transition-transform',
-                          expanded && 'rotate-180',
-                        )}
-                      />
-                    </button>
-                    <ul id={`sub-${id}`} hidden={!expanded}>
-                      {tabs.map((slug) => {
-                        if (`${id}/${slug}` in INNER_SCREENS) return null;
-                        const cur = on && (INNER_SCREENS[`${id}/${params.tab}`] ?? params.tab) === slug;
-                        return (
-                          <li key={slug}>
-                            <Link
-                              href={`/${id}/${slug}`}
-                              onClick={() => setOpen(false)}
-                              aria-current={cur ? 'page' : undefined}
-                              className={cn(
-                                'my-px ml-[2.6rem] mr-1.5 block truncate rounded-md px-2.5 py-[5px] text-[13px] text-ink-soft hover:bg-panel hover:text-ink',
-                                cur &&
-                                  'bg-sky-soft font-semibold text-navy shadow-[inset_3px_0_0_var(--brand-navy)]',
-                              )}
-                            >
-                              {tm(`${id}.tabs.${slug}` as never)}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-      {open ? (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          aria-hidden
-          onClick={() => setOpen(false)}
-        />
-      ) : null}
+      <SidebarNav
+        {...sidebarProps}
+        closeRef={closeBtn}
+        className={cn('sticky top-0 hidden h-dvh w-64 shrink-0 border-r', !collapsed && 'lg:block')}
+      />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          aria-describedby={undefined}
+          className="w-64 gap-0 p-0"
+        >
+          <SheetTitle className="sr-only">{t('modules')}</SheetTitle>
+          <SidebarNav {...sidebarProps} className="h-full" />
+        </SheetContent>
+      </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {me.impersonation ? (
@@ -273,7 +151,7 @@ export function AppShell({
             {current ? (
               <>
                 {tg(current.group as never)} ›{' '}
-                <b className="text-navy">{tm(`${current.id}.name` as never)}</b>
+                <b className="text-foreground">{tm(`${current.id}.name` as never)}</b>
               </>
             ) : null}
           </nav>
@@ -286,7 +164,7 @@ export function AppShell({
                     {active.type === 'internal' ? t('internal') : t('client')}
                   </Badge>
                 ) : null}
-                <Select
+                <SelectField
                   className="h-auto w-auto max-w-[8.5rem] border-0 bg-transparent p-0 text-[12.5px] sm:max-w-[11rem]"
                   value={activeWorkspaceId ?? ''}
                   onChange={(e) => {
@@ -300,13 +178,13 @@ export function AppShell({
                       {w.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </label>
             ) : null}
             {me.tenants.length > 1 ? (
               <label className="flex items-center">
                 <span className="sr-only">{t('organisation')}</span>
-                <Select
+                <SelectField
                   className="h-8 w-auto max-w-[10rem] bg-card text-[12.5px]"
                   value={me.activeTenantId ?? ''}
                   onChange={async (e) => {
@@ -321,7 +199,7 @@ export function AppShell({
                       {x.name}
                     </option>
                   ))}
-                </Select>
+                </SelectField>
               </label>
             ) : null}
             <LocaleSwitch />
@@ -351,15 +229,184 @@ export function AppShell({
         <main
           id="main"
           tabIndex={-1}
-          className={cn(
-            'min-w-0 flex-1 border-t-[3px] px-4 py-5 sm:px-6',
-            active?.type === 'client' ? 'border-t-warn' : 'border-t-navy',
-          )}
+          data-workspace-type={active?.type ?? 'internal'}
+          className="min-w-0 flex-1 px-4 py-6 sm:px-6"
         >
           {children}
         </main>
       </div>
+      <ConfirmHost />
     </div>
+  );
+}
+
+/** The module list: the sidebar on desktop, inside a sheet on phones. */
+function SidebarNav({
+  groups,
+  tenantName,
+  onNavigate,
+  onClose,
+  closeRef,
+  className,
+}: {
+  groups: Map<string, ShellProps['modules']>;
+  tenantName: string;
+  onNavigate: () => void;
+  onClose: () => void;
+  closeRef?: React.Ref<HTMLButtonElement>;
+  className?: string;
+}) {
+  const t = useTranslations('shell');
+  const tg = useTranslations('groups');
+  const tm = useTranslations('modules');
+  const uid = useId();
+  const params = useParams<{ module?: string; tab?: string }>();
+  // One module's list of subpages is open at a time: the current module's, until the user opens or closes another.
+  const [openModule, setOpenModule] = useState<string | null>(params.module ?? null);
+  const [seenModule, setSeenModule] = useState(params.module);
+  if (seenModule !== params.module) {
+    setSeenModule(params.module);
+    setOpenModule(params.module ?? null);
+  }
+  // Bring the current page's link into view in the sidebar (centred, only if it is out of view). Scrolls the
+  // sidebar alone, never the page; skipped when its module's list is closed.
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = sidebar.current;
+    const cur = nav?.querySelector<HTMLElement>('[aria-current=page]');
+    if (!nav || !cur?.offsetParent) return;
+    const n = nav.getBoundingClientRect();
+    const c = cur.getBoundingClientRect();
+    if (c.top < n.top || c.bottom > n.bottom) nav.scrollTop += c.top - n.top - (n.height - c.height) / 2;
+  }, [params.module, params.tab]);
+  return (
+    <nav
+      ref={sidebar}
+      aria-label={t('modules')}
+      className={cn(
+        'overflow-y-auto bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2 border-b border-line px-3 py-3.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/DigiSol-Group-logo.svg"
+          alt=""
+          width={58}
+          height={30}
+          className="h-[30px] w-auto dark:hidden"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/DigiSol-Group-logo-mono-white.svg"
+          alt=""
+          width={58}
+          height={30}
+          className="hidden h-[30px] w-auto dark:block"
+        />
+        <div className="min-w-0">
+          <b className="block text-sm text-foreground">MediaDispatch</b>
+          <small className="block truncate tabular-nums text-xs text-ink-faint">{tenantName}</small>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          ref={closeRef}
+          className="ml-auto [&_svg]:size-5"
+          aria-label={t('closeMenu')}
+          title={t('closeMenu')}
+          onClick={onClose}
+        >
+          <X aria-hidden />
+        </Button>
+      </div>
+      {[...groups].map(([g, mods]) => (
+        <div key={g} role="group" aria-labelledby={`${uid}-${g}`}>
+          <p id={`${uid}-${g}`} className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">
+            {tg(g as never)}
+          </p>
+          <ul>
+            {mods.map(({ id, tabs }) => {
+              const on = params.module === id;
+              const expanded = openModule === id;
+              // The console's pages are unrelated to each other: a link each, not a list to open.
+              if (id === 'admin')
+                return tabs.map((slug) => {
+                  const cur = on && params.tab === slug;
+                  return (
+                    <li key={slug}>
+                      <Link
+                        href={`/${id}/${slug}`}
+                        onClick={onNavigate}
+                        aria-current={cur ? 'page' : undefined}
+                        className={cn(
+                          'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] font-medium text-ink-soft hover:bg-accent hover:text-accent-foreground',
+                          cur && 'bg-accent font-semibold text-accent-foreground',
+                        )}
+                      >
+                        <ModuleIcon id={`${id}/${slug}`} />
+                        <span className="truncate">{tm(`${id}.tabs.${slug}` as never)}</span>
+                      </Link>
+                    </li>
+                  );
+                });
+              return (
+                <Collapsible
+                  key={id}
+                  asChild
+                  open={expanded}
+                  onOpenChange={(o) => setOpenModule(o ? id : null)}
+                >
+                  <li>
+                    <CollapsibleTrigger
+                      className={cn(
+                        'mx-1.5 my-px flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink-soft hover:bg-accent hover:text-accent-foreground',
+                        on && 'font-semibold text-foreground',
+                      )}
+                    >
+                      <ModuleIcon id={id} />
+                      <span className="truncate">{tm(`${id}.name` as never)}</span>
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          'ml-auto size-4 shrink-0 transition-transform',
+                          expanded && 'rotate-180',
+                        )}
+                      />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent asChild>
+                      <ul>
+                        {tabs.map((slug) => {
+                          if (`${id}/${slug}` in INNER_SCREENS) return null;
+                          const cur = on && (INNER_SCREENS[`${id}/${params.tab}`] ?? params.tab) === slug;
+                          return (
+                            <li key={slug}>
+                              <Link
+                                href={`/${id}/${slug}`}
+                                onClick={onNavigate}
+                                aria-current={cur ? 'page' : undefined}
+                                className={cn(
+                                  'my-px ml-[2.6rem] mr-1.5 block truncate rounded-md px-2.5 py-[5px] text-[13px] text-ink-soft hover:bg-accent hover:text-accent-foreground',
+                                  cur &&
+                                    'bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
+                                )}
+                              >
+                                {tm(`${id}.tabs.${slug}` as never)}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </CollapsibleContent>
+                  </li>
+                </Collapsible>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
   );
 }
 

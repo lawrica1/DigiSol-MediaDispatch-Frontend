@@ -25,7 +25,10 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
 import { waitForScan } from '@/components/studio/photo-picker';
 import { Uploader } from '../media/media';
@@ -118,7 +121,7 @@ function PostHeader({ post }: { post: Post }) {
   );
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="post-header">
-      <b className="text-navy">{post.title ?? post.body.slice(0, 60) ?? t('untitled')}</b>
+      <b className="text-foreground">{post.title ?? post.body.slice(0, 60) ?? t('untitled')}</b>
       <Badge tone={statusTone(post.status)}>{t(`status.${post.status}` as never)}</Badge>
       {counts ? <Badge tone="bad">{t('blockers', { n: counts })}</Badge> : null}
     </div>
@@ -271,12 +274,13 @@ export function MasterPost({ me }: { me: Me }) {
                     <Checkbox
                       disabled={!allowed || locked}
                       checked={form.channelIds.includes(ch.id)}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         setForm({
                           ...form,
-                          channelIds: e.target.checked
-                            ? [...form.channelIds, ch.id]
-                            : form.channelIds.filter((x) => x !== ch.id),
+                          channelIds:
+                            checked === true
+                              ? [...form.channelIds, ch.id]
+                              : form.channelIds.filter((x) => x !== ch.id),
                         })
                       }
                     />
@@ -302,7 +306,7 @@ export function MasterPost({ me }: { me: Me }) {
             <Checkbox
               disabled={!allowed || locked}
               checked={form.aiAssisted}
-              onChange={(e) => setForm({ ...form, aiAssisted: e.target.checked })}
+              onCheckedChange={(checked) => setForm({ ...form, aiAssisted: checked === true })}
             />
             {t('aiAssisted')}
           </label>
@@ -328,19 +332,19 @@ export function MasterPost({ me }: { me: Me }) {
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {recent.data.map((p) => (
               <li key={p.id} className="py-2">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   className={cn(
-                    'w-full text-left text-sm hover:text-navy',
-                    p.id === c.id && 'font-semibold text-navy',
+                    'h-auto w-full justify-start px-0 py-0.5 text-left font-normal whitespace-normal hover:bg-transparent',
+                    p.id === c.id && 'font-semibold text-foreground',
                   )}
                   onClick={() => c.open(p.id)}
                 >
                   <span className="line-clamp-2">{p.title ?? p.excerpt}</span>
-                </button>
+                </Button>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as never)}</Badge>
-                  <span className="font-mono text-[11px] text-ink-faint">{date(p.runAt ?? p.updatedAt)}</span>
+                  <span className="tabular-nums text-xs text-ink-faint">{date(p.runAt ?? p.updatedAt)}</span>
                   {allowed && p.id !== c.id ? (
                     <Button
                       className="ml-auto h-7"
@@ -423,7 +427,7 @@ function WhatsAppFields({
       }}
     >
       <div>
-        <b className="text-sm text-navy">{t('waTitle')}</b>
+        <b className="text-sm text-foreground">{t('waTitle')}</b>
         <p className="text-xs text-ink-soft">{t('waIntro')}</p>
       </div>
       <Field label={t('waTemplate')} htmlFor={`wa-tpl-${v.id}`} hint={t('waTemplateHint')}>
@@ -437,7 +441,7 @@ function WhatsAppFields({
         />
       </Field>
       <Field label={t('waLanguage')} htmlFor={`wa-lang-${v.id}`}>
-        <Select
+        <SelectField
           id={`wa-lang-${v.id}`}
           disabled={disabled}
           value={form.language}
@@ -448,13 +452,13 @@ function WhatsAppFields({
               {label}
             </option>
           ))}
-        </Select>
+        </SelectField>
       </Field>
       {lists.error ? <Failed error={lists.error} /> : null}
       {seesLists ? (
         <div>
           <Field label={t('waList')} htmlFor={`wa-list-${v.id}`}>
-            <Select
+            <SelectField
               id={`wa-list-${v.id}`}
               required
               disabled={disabled || !lists.data}
@@ -467,7 +471,7 @@ function WhatsAppFields({
                   {t('waListOption', { name: l.name, n: l.whatsappConsented })}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Link className="text-xs text-info underline" href="/geo/contact-lists">
             {t('waManageLists')}
@@ -544,7 +548,7 @@ export function PlatformVersions({ me }: { me: Me }) {
               value={drafts[v.id] ?? ''}
               onChange={(e) => setDrafts({ ...drafts, [v.id]: e.target.value })}
             />
-            <p className="mt-1 font-mono text-[11px] text-ink-faint">
+            <p className="mt-1 tabular-nums text-xs text-ink-faint">
               {t('charCount', { n: [...(drafts[v.id] ?? '')].length })}
             </p>
             {allowed && v.status !== 'published' ? (
@@ -707,7 +711,7 @@ export function ComposeMedia({ me }: { me: Me }) {
                         loading="lazy"
                       />
                     ) : (
-                      <span className="font-mono text-xs text-ink-soft">
+                      <span className="tabular-nums text-xs text-ink-soft">
                         {t('videoSeconds', { n: Math.round((m.durationMs ?? 0) / 1000) })}
                       </span>
                     )}
@@ -716,14 +720,14 @@ export function ComposeMedia({ me }: { me: Me }) {
                     <Checkbox
                       disabled={!allowed}
                       checked={on}
-                      onChange={(e) =>
-                        setSel(e.target.checked ? [...sel, m.id] : sel.filter((x) => x !== m.id))
+                      onCheckedChange={(checked) =>
+                        setSel(checked === true ? [...sel, m.id] : sel.filter((x) => x !== m.id))
                       }
                     />
                     <span className="line-clamp-2">{m.altText ?? m.mime}</span>
                   </div>
                   {on ? (
-                    <span className="mt-1 block font-mono text-[11px] text-navy">
+                    <span className="mt-1 block tabular-nums text-xs text-foreground">
                       #{sel.indexOf(m.id) + 1}
                     </span>
                   ) : null}
@@ -901,7 +905,7 @@ export function ComposePreview() {
                     ) : (
                       <div
                         key={m.id}
-                        className="flex aspect-square items-center justify-center bg-panel font-mono text-xs text-ink-soft"
+                        className="flex aspect-square items-center justify-center bg-panel tabular-nums text-xs text-ink-soft"
                       >
                         {t('videoSeconds', { n: Math.round((m.durationMs ?? 0) / 1000) })}
                       </div>
@@ -1055,7 +1059,7 @@ export function SchedulePublish({ me }: { me: Me }) {
                   {held(v) ? t('status.held') : t(`status.${v.status}` as never)}
                 </Badge>
                 {v.job && v.status !== 'published' && v.job.attempt > 0 ? (
-                  <span className="font-mono text-[11px] text-ink-faint">
+                  <span className="tabular-nums text-xs text-ink-faint">
                     {t('attempt', { n: v.job.attempt })}
                   </span>
                 ) : null}

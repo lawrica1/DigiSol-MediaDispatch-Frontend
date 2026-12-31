@@ -6,13 +6,16 @@ import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL, statusTone, useLiveStatus, type Channel, type PlatformInfo } from '@/lib/publishing';
 import { Alert } from '@/components/ui/alert';
+import { confirmAction } from '@/components/ui/confirm';
 import { backKey } from '@/components/shell/back-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { Checkbox, Input, Select } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Field } from '@/components/ui/label';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { Empty, Failed, Loading, useDate } from '../states';
 import { useResource } from '../use-resource';
 
@@ -58,45 +61,45 @@ export function ConnectedAccounts({ me }: { me: Me }) {
       {msg ? <Alert tone={msg.tone}>{msg.text}</Alert> : null}
       {data?.length ? (
         <Table>
-          <thead>
-            <tr>
-              <Th>{t('channel')}</Th>
-              <Th>{t('platform')}</Th>
-              <Th>{t('healthCol')}</Th>
-              <Th>{t('tokenExpires')}</Th>
-              <Th>{t('connectedOn')}</Th>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('channel')}</TableHead>
+              <TableHead>{t('platform')}</TableHead>
+              <TableHead>{t('healthCol')}</TableHead>
+              <TableHead>{t('tokenExpires')}</TableHead>
+              <TableHead>{t('connectedOn')}</TableHead>
               {manage ? (
-                <Th>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
+                </TableHead>
               ) : null}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.map((c) => (
-              <Tr key={c.id}>
-                <Td className="font-medium">
+              <TableRow key={c.id}>
+                <TableCell className="font-medium">
                   {c.name}
                   {c.handle ? (
-                    <span className="ml-1 font-mono text-xs text-ink-faint">@{c.handle}</span>
+                    <span className="ml-1 tabular-nums text-xs text-ink-faint">@{c.handle}</span>
                   ) : null}
-                </Td>
-                <Td>{PLATFORM_LABEL[c.platform] ?? c.platform}</Td>
-                <Td>
+                </TableCell>
+                <TableCell>{PLATFORM_LABEL[c.platform] ?? c.platform}</TableCell>
+                <TableCell>
                   <HealthBadge health={c.health} />
-                </Td>
-                <Td className="font-mono text-xs">
+                </TableCell>
+                <TableCell className="tabular-nums text-xs">
                   {c.expiresInDays === null ? t('noExpiry') : t('inDays', { n: c.expiresInDays })}
-                </Td>
-                <Td className="text-xs">{date(c.createdAt)}</Td>
+                </TableCell>
+                <TableCell className="text-xs">{date(c.createdAt)}</TableCell>
                 {manage ? (
-                  <Td>
+                  <TableCell>
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={busy}
-                      onClick={() => {
-                        if (window.confirm(t('confirmDisconnect', { name: c.name })))
+                      onClick={async () => {
+                        if (await confirmAction(t('confirmDisconnect', { name: c.name })))
                           void act(
                             () => api(`/channels/${c.id}`, { method: 'DELETE' }),
                             t('disconnected', { name: c.name }),
@@ -105,11 +108,11 @@ export function ConnectedAccounts({ me }: { me: Me }) {
                     >
                       {t('disconnect')}
                     </Button>
-                  </Td>
+                  </TableCell>
                 ) : null}
-              </Tr>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       ) : (
         <Empty>{t('noChannels')}</Empty>
@@ -192,12 +195,12 @@ export function AddChannel({ me }: { me: Me }) {
               <label key={a.index} className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={chosen.includes(a.index)}
-                  onChange={(e) =>
-                    setChosen(e.target.checked ? [...chosen, a.index] : chosen.filter((x) => x !== a.index))
+                  onCheckedChange={(checked) =>
+                    setChosen(checked === true ? [...chosen, a.index] : chosen.filter((x) => x !== a.index))
                   }
                 />
                 <span className="font-medium">{a.name}</span>
-                {a.handle ? <span className="font-mono text-xs text-ink-faint">@{a.handle}</span> : null}
+                {a.handle ? <span className="tabular-nums text-xs text-ink-faint">@{a.handle}</span> : null}
               </label>
             ))}
             <div>
@@ -289,29 +292,31 @@ export function ChannelHealth() {
             {attention.length ? t('attentionCount', { n: attention.length }) : t('allHealthy')}
           </Alert>
           <Table>
-            <thead>
-              <tr>
-                <Th>{t('channel')}</Th>
-                <Th>{t('healthCol')}</Th>
-                <Th>{t('detail')}</Th>
-                <Th>{t('lastChecked')}</Th>
-                <Th>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('channel')}</TableHead>
+                <TableHead>{t('healthCol')}</TableHead>
+                <TableHead>{t('detail')}</TableHead>
+                <TableHead>{t('lastChecked')}</TableHead>
+                <TableHead>
                   <span className="sr-only">{t('actions')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((c) => (
-                <Tr key={c.id}>
-                  <Td className="font-medium">
+                <TableRow key={c.id}>
+                  <TableCell className="font-medium">
                     {c.name} <span className="text-xs text-ink-faint">· {PLATFORM_LABEL[c.platform]}</span>
-                  </Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell>
                     <HealthBadge health={c.health} />
-                  </Td>
-                  <Td className="max-w-[360px] text-xs text-ink-soft">{c.healthDetail ?? '·'}</Td>
-                  <Td className="text-xs">{date(c.lastHealthAt)}</Td>
-                  <Td>
+                  </TableCell>
+                  <TableCell className="max-w-[360px] text-xs text-ink-soft">
+                    {c.healthDetail ?? '·'}
+                  </TableCell>
+                  <TableCell className="text-xs">{date(c.lastHealthAt)}</TableCell>
+                  <TableCell>
                     <Button
                       variant="outline"
                       size="sm"
@@ -325,10 +330,10 @@ export function ChannelHealth() {
                     >
                       {t('checkNow')}
                     </Button>
-                  </Td>
-                </Tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </>
       ) : (
@@ -353,40 +358,40 @@ export function PlatformLimits() {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{t('limitsIntro')}</p>
       <Table>
-        <thead>
-          <tr>
-            <Th>{t('platform')}</Th>
-            <Th>{t('textLimit')}</Th>
-            <Th>{t('mediaPerPost')}</Th>
-            <Th>{t('imageMax')}</Th>
-            <Th>{t('videoLimits')}</Th>
-            <Th>{t('rateLimits')}</Th>
-            <Th>{t('checkedOn')}</Th>
-          </tr>
-        </thead>
-        <tbody>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('platform')}</TableHead>
+            <TableHead>{t('textLimit')}</TableHead>
+            <TableHead>{t('mediaPerPost')}</TableHead>
+            <TableHead>{t('imageMax')}</TableHead>
+            <TableHead>{t('videoLimits')}</TableHead>
+            <TableHead>{t('rateLimits')}</TableHead>
+            <TableHead>{t('checkedOn')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {data?.map((p) => (
-            <Tr key={p.platform}>
-              <Td className="font-medium">{PLATFORM_LABEL[p.platform]}</Td>
-              <Td className="font-mono text-xs">
+            <TableRow key={p.platform}>
+              <TableCell className="font-medium">{PLATFORM_LABEL[p.platform]}</TableCell>
+              <TableCell className="tabular-nums text-xs">
                 {p.limits.text.max.toLocaleString()}
                 {p.limits.text.measure === 'x' ? ` (${t('weighted')})` : ''}
-              </Td>
-              <Td className="font-mono text-xs">
+              </TableCell>
+              <TableCell className="tabular-nums text-xs">
                 {p.limits.media.min}–{p.limits.media.max}
-              </Td>
-              <Td className="font-mono text-xs">
+              </TableCell>
+              <TableCell className="tabular-nums text-xs">
                 {p.limits.media.image ? mb(p.limits.media.image.maxBytes) : '·'}
-              </Td>
-              <Td className="font-mono text-xs">
+              </TableCell>
+              <TableCell className="tabular-nums text-xs">
                 {p.limits.media.video
                   ? `${mb(p.limits.media.video.maxBytes)}, ${dur(p.limits.media.video.minSec)}–${dur(p.limits.media.video.maxSec)}`
                   : '·'}
-              </Td>
-              <Td className="max-w-[280px] text-xs text-ink-soft">
+              </TableCell>
+              <TableCell className="max-w-[280px] text-xs text-ink-soft">
                 {p.limits.rates.map((r) => r.note).join(' · ') || '·'}
-              </Td>
-              <Td className="font-mono text-xs">
+              </TableCell>
+              <TableCell className="tabular-nums text-xs">
                 <a
                   className="text-info underline-offset-2 hover:underline"
                   href={p.limits.sources[0]}
@@ -395,10 +400,10 @@ export function PlatformLimits() {
                 >
                   {p.limits.checked}
                 </a>
-              </Td>
-            </Tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   );
@@ -440,13 +445,13 @@ export function PostingRules({ me }: { me: Me }) {
     <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
       <Card>
         <Field label={t('channel')} htmlFor="rules-channel">
-          <Select id="rules-channel" value={ch.id} onChange={(e) => setSel(e.target.value)}>
+          <SelectField id="rules-channel" value={ch.id} onChange={(e) => setSel(e.target.value)}>
             {data.map((c) => (
               <option key={c.id} value={c.id}>
                 {PLATFORM_LABEL[c.platform]} · {c.name}
               </option>
             ))}
-          </Select>
+          </SelectField>
         </Field>
         <p className="mt-3 text-xs text-ink-soft">{t('rulesIntro')}</p>
       </Card>
@@ -501,7 +506,7 @@ export function PostingRules({ me }: { me: Me }) {
           </Field>
           {ch.platform === 'pinterest' ? (
             <Field label={t('defaultBoard')} htmlFor="rules-board">
-              <Select
+              <SelectField
                 id="rules-board"
                 disabled={!manage}
                 value={form.boardId}
@@ -513,11 +518,11 @@ export function PostingRules({ me }: { me: Me }) {
                     {b.name}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           ) : null}
           <Field label={t('postLanguage')} htmlFor="rules-lang">
-            <Select
+            <SelectField
               id="rules-lang"
               disabled={!manage}
               value={form.language}
@@ -526,7 +531,7 @@ export function PostingRules({ me }: { me: Me }) {
               <option value="">{t('languageAny')}</option>
               <option value="en">{locale === 'fr' ? 'Anglais' : 'English'}</option>
               <option value="fr">{locale === 'fr' ? 'Français' : 'French'}</option>
-            </Select>
+            </SelectField>
           </Field>
           {manage ? (
             <div>

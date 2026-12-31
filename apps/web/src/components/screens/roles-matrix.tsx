@@ -1,6 +1,6 @@
 import { PERMISSIONS, ROLE_PERMISSIONS, ROLES } from '@md/core';
 import { useTranslations } from 'next-intl';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /** Read-only view of the RBAC matrix that the API enforces (same source: @md/core). */
 export function RolesMatrix() {
@@ -10,22 +10,22 @@ export function RolesMatrix() {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{t('rolesIntro')}</p>
       <Table className="text-xs">
-        <thead>
-          <tr>
-            <Th>{t('permission')}</Th>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('permission')}</TableHead>
             {ROLES.map((r) => (
-              <Th key={r} className="text-center">
+              <TableHead key={r} className="text-center">
                 {tr(r)}
-              </Th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {PERMISSIONS.map((p) => (
-            <Tr key={p}>
-              <Td className="font-mono">{p}</Td>
+            <TableRow key={p}>
+              <TableCell className="tabular-nums">{p}</TableCell>
               {ROLES.map((r) => (
-                <Td key={r} className="text-center">
+                <TableCell key={r} className="text-center">
                   {ROLE_PERMISSIONS[r].has(p) ? (
                     <span aria-label={t('allowed')}>●</span>
                   ) : (
@@ -33,11 +33,11 @@ export function RolesMatrix() {
                       ·
                     </span>
                   )}
-                </Td>
+                </TableCell>
               ))}
-            </Tr>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   );

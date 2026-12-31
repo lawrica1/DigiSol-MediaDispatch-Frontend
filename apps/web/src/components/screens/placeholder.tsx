@@ -22,7 +22,7 @@ export function Placeholder({ module, tab }: { module: string; tab: string }) {
       {locale === 'en' ? (
         <>
           <p className="mt-4 text-sm">
-            <b className="text-navy">{t('purpose')}:</b> {m.purpose}
+            <b className="text-foreground">{t('purpose')}:</b> {m.purpose}
           </p>
           {m.rules.length ? (
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">

@@ -27,10 +27,14 @@ import {
 import type { Me } from '@/lib/types';
 import { cn, short } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
+import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
-import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/components/ui/label';
 import { useTemplate } from '@/components/studio/data';
 import { RenderResult, useRenderJob } from '@/components/studio/render-job';
@@ -138,8 +142,8 @@ function Header({ v, at }: { v: VideoProject; at: number }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <b className="text-navy">{v.name}</b>
-        <span className="font-mono text-xs text-ink-faint">
+        <b className="text-foreground">{v.name}</b>
+        <span className="tabular-nums text-xs text-ink-faint">
           {v.brief.templateCode} · {v.brief.aspect} · {LANG_LABEL[v.brief.lang]}
         </span>
         <Badge
@@ -256,7 +260,7 @@ export function VideoWizard({ me }: { me: Me }) {
           }}
         >
           <Field label={t('template')} htmlFor="vw-tpl" hint={t('videoTemplateHint')}>
-            <Select id="vw-tpl" required value={chosen} onChange={(e) => setCode(e.target.value)}>
+            <SelectField id="vw-tpl" required value={chosen} onChange={(e) => setCode(e.target.value)}>
               <option value="">{t('choose')}</option>
               {tplFromStudio && !templates.data?.items.some((x) => x.id === tplFromStudio) ? (
                 <option value={tplFromStudio}>{tplFromStudio}</option>
@@ -266,7 +270,7 @@ export function VideoWizard({ me }: { me: Me }) {
                   {x.id} · {x.name}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
           <Field label={t('videoName')} htmlFor="vw-name">
             <Input
@@ -307,20 +311,19 @@ export function VideoWizard({ me }: { me: Me }) {
             />
           </div>
           <Field label={t('lengthSeconds', { n: seconds })} htmlFor="vw-sec">
-            <input
+            <Slider
               id="vw-sec"
-              className="w-full accent-navy"
-              type="range"
+              aria-label={t('lengthSeconds', { n: seconds })}
               min={6}
               max={60}
               step={1}
-              value={seconds}
-              onChange={(e) => setSeconds(Number(e.target.value))}
+              value={[seconds]}
+              onValueChange={([n]) => setSeconds(n!)}
             />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t('voiceOver')} htmlFor="vw-voice">
-              <Select
+              <SelectField
                 id="vw-voice"
                 value={voice}
                 onChange={(e) => setVoice(e.target.value as VideoSettings['voice'])}
@@ -331,10 +334,10 @@ export function VideoWizard({ me }: { me: Me }) {
                     {!p.live ? ` · ${t('comingLater')}` : ''}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
             <Field label={t('music')} htmlFor="vw-music">
-              <Select
+              <SelectField
                 id="vw-music"
                 value={music}
                 onChange={(e) => setMusic(e.target.value as VideoSettings['music'])}
@@ -344,7 +347,7 @@ export function VideoWizard({ me }: { me: Me }) {
                     {t(`musicName.${x}`)}
                   </option>
                 ))}
-              </Select>
+              </SelectField>
             </Field>
           </div>
           <Notice msg={r.msg} />
@@ -528,7 +531,7 @@ function SceneEditor({
         {scenes.map((s, i) => (
           <Card as="li" variant="item" key={s.id}>
             <div className="flex flex-wrap items-center gap-2">
-              <b className="font-mono text-sm">{i + 1}</b>
+              <b className="tabular-nums text-sm">{i + 1}</b>
               <Badge tone="navy">{t(`sceneRole.${s.role}`)}</Badge>
               <span className="text-xs text-ink-soft">{s.seconds} s</span>
               {s.provider !== 'template' ? <Badge tone="info">{t('aiScene')}</Badge> : null}
@@ -572,7 +575,7 @@ function SceneEditor({
             {mode === 'script' ? (
               <div className="mt-2 grid gap-2 md:grid-cols-2">
                 <Field label={t('sceneRoleLabel')} htmlFor={`sc-role-${i}`}>
-                  <Select
+                  <SelectField
                     id={`sc-role-${i}`}
                     value={s.role}
                     disabled={!canEdit}
@@ -583,10 +586,10 @@ function SceneEditor({
                         {t(`sceneRole.${x}`)}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
                 <Field label={t('sceneSource')} htmlFor={`sc-prov-${i}`}>
-                  <Select
+                  <SelectField
                     id={`sc-prov-${i}`}
                     value={s.provider}
                     disabled={!canEdit}
@@ -598,7 +601,7 @@ function SceneEditor({
                         {!p.live ? ` · ${t('comingLater')}` : ''}
                       </option>
                     ))}
-                  </Select>
+                  </SelectField>
                 </Field>
                 <Field label={t('voiceLine')} htmlFor={`sc-line-${i}`}>
                   <Textarea
@@ -637,16 +640,15 @@ function SceneEditor({
             ) : null}
             {mode === 'timeline' ? (
               <Field label={t('sceneSeconds', { n: s.seconds })} htmlFor={`sc-sec-${i}`}>
-                <input
+                <Slider
                   id={`sc-sec-${i}`}
-                  className="w-full accent-navy"
-                  type="range"
+                  aria-label={t('sceneSeconds', { n: s.seconds })}
                   min={2}
                   max={15}
                   step={0.5}
-                  value={s.seconds}
+                  value={[s.seconds]}
                   disabled={!canEdit}
-                  onChange={(e) => set(i, { seconds: Number(e.target.value) })}
+                  onValueChange={([n]) => set(i, { seconds: n! })}
                 />
               </Field>
             ) : null}
@@ -772,7 +774,7 @@ export function GenerateScenes({ me }: { me: Me }) {
               <li key={s.id}>
                 <Card className="flex h-full flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <b className="font-mono text-sm">{i + 1}</b>
+                    <b className="tabular-nums text-sm">{i + 1}</b>
                     <Badge tone="navy">{t(`sceneRole.${s.role}`)}</Badge>
                     <Badge tone={s.provider === 'template' ? 'navy' : 'info'}>
                       {s.provider === 'template' ? t('templateScene') : t('aiScene')}
@@ -865,7 +867,7 @@ function SettingsForm({
       >
         {show('voice') ? (
           <Field label={t('voiceOver')} htmlFor="vs-voice">
-            <Select
+            <SelectField
               id="vs-voice"
               value={s.voice}
               disabled={!canEdit}
@@ -877,7 +879,7 @@ function SettingsForm({
                   {!p.live ? ` · ${t('comingLater')}` : ''}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
         ) : null}
         {show('voiceName') && s.voice !== 'none' ? (
@@ -893,7 +895,7 @@ function SettingsForm({
         ) : null}
         {show('music') ? (
           <Field label={t('music')} htmlFor="vs-music">
-            <Select
+            <SelectField
               id="vs-music"
               value={s.music}
               disabled={!canEdit}
@@ -904,12 +906,12 @@ function SettingsForm({
                   {t(`musicName.${x}`)}
                 </option>
               ))}
-            </Select>
+            </SelectField>
           </Field>
         ) : null}
         {show('transition') ? (
           <Field label={t('transition')} htmlFor="vs-tr">
-            <Select
+            <SelectField
               id="vs-tr"
               value={s.transition}
               disabled={!canEdit}
@@ -917,7 +919,7 @@ function SettingsForm({
             >
               <option value="fade">{t('fade')}</option>
               <option value="cut">{t('cut')}</option>
-            </Select>
+            </SelectField>
           </Field>
         ) : null}
         {show('burnCaptions') ? (
@@ -925,7 +927,7 @@ function SettingsForm({
             <Checkbox
               checked={s.burnCaptions}
               disabled={!canEdit}
-              onChange={(e) => setS({ ...s, burnCaptions: e.target.checked })}
+              onCheckedChange={(checked) => setS({ ...s, burnCaptions: checked === true })}
             />{' '}
             {t('burnCaptions')}
           </label>

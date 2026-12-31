@@ -1,59 +1,101 @@
-import type { ComponentProps, ReactNode } from 'react';
+'use client';
+
+import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { CardTitle } from './card';
 import { Input } from './input';
 
-// `relative` keeps screen-reader-only cells (absolutely positioned) inside the scroll box on narrow screens.
-export function Table({ className, ...props }: ComponentProps<'table'>) {
+function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
-    // Extra top margin when the table directly follows a row of Kpi cards.
-    // Directly inside a Card it runs edge to edge, so the card is the only frame.
-    // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
     <div
+      data-slot="table-container"
+      // Focusable so keyboard users can scroll a wide table sideways (WCAG 2.1.1, axe scrollable-region-focusable).
       tabIndex={0}
       className={cn(
-        'relative overflow-x-auto rounded-[10px] border border-line bg-card text-sm [:has([data-slot=kpi])+&]:mt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy',
-        '[[data-slot=card]>&]:-mx-4 [[data-slot=card]>&]:mt-3 [[data-slot=card]>&]:rounded-none [[data-slot=card]>&]:border-x-0 [[data-slot=card]>&]:focus-visible:-outline-offset-2',
-        '[[data-slot=card]>&:last-child]:-mb-4 [[data-slot=card]>&:last-child]:rounded-b-[9px] [[data-slot=card]>&:last-child]:border-b-0',
-        className,
+        'relative w-full overflow-x-auto rounded-lg border outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/80 [:has([data-slot=kpi])+&]:mt-3',
+        // Directly inside a Card it runs edge to edge, so the card is the only frame.
+        '[[data-slot=card]>&]:-mx-5 [[data-slot=card]>&]:mt-4 [[data-slot=card]>&]:w-auto [[data-slot=card]>&]:rounded-none [[data-slot=card]>&]:border-x-0 [[data-slot=card]>&]:focus-visible:ring-inset',
+        '[[data-slot=card]>&_tr>*:first-child]:pl-5 [[data-slot=card]>&_tr>*:last-child]:pr-5',
+        '[[data-slot=card]>&:last-child]:-mb-5 [[data-slot=card]>&:last-child]:rounded-b-lg [[data-slot=card]>&:last-child]:border-b-0',
       )}
     >
-      <table
-        className="w-full border-collapse [&_[data-slot=badge]]:font-sans [&_[data-slot=badge]]:font-medium [&_tbody_tr:last-child>td]:border-b-0"
-        {...props}
-      />
+      <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );
 }
-export function Th({ className, ...props }: ComponentProps<'th'>) {
+
+function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
+  return (
+    <thead data-slot="table-header" className={cn('bg-muted/50 [&_tr]:border-b', className)} {...props} />
+  );
+}
+
+function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
+  return <tbody data-slot="table-body" className={cn('[&_tr:last-child]:border-0', className)} {...props} />;
+}
+
+function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
+  return (
+    <tfoot
+      data-slot="table-footer"
+      className={cn('border-t bg-muted/50 font-medium [&>tr]:last:border-b-0', className)}
+      {...props}
+    />
+  );
+}
+
+function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
+  return (
+    <tr
+      data-slot="table-row"
+      className={cn(
+        'border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
     <th
       scope="col"
+      data-slot="table-head"
       className={cn(
-        'h-10 whitespace-nowrap border-b border-line bg-panel px-4 text-left text-[12.5px] font-semibold tracking-wide text-ink-soft',
+        'h-10 px-3 text-left align-middle font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
         className,
       )}
       {...props}
     />
   );
 }
-export function Td({ className, ...props }: ComponentProps<'td'>) {
+
+function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
   return (
     <td
+      data-slot="table-cell"
       className={cn(
-        'h-12 border-b border-line px-4 py-2 align-middle text-ink-soft first:font-medium first:text-ink',
+        'px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
         className,
       )}
       {...props}
     />
   );
 }
-export function Tr({ className, ...props }: ComponentProps<'tr'>) {
-  return <tr className={className} {...props} />;
+
+function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {
+  return (
+    <caption
+      data-slot="table-caption"
+      className={cn('mt-4 text-sm text-muted-foreground', className)}
+      {...props}
+    />
+  );
 }
 
 /** Title, filters (children) and search box above a table, inside the same Card. */
-export function TableToolbar({
+function TableToolbar({
   title,
   searchLabel,
   query,
@@ -64,11 +106,11 @@ export function TableToolbar({
   searchLabel: string;
   query: string;
   onQuery: (q: string) => void;
-  children?: ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <CardTitle className="mr-auto text-lg text-ink">{title}</CardTitle>
+      <CardTitle className="mr-auto">{title}</CardTitle>
       {children}
       <Input
         type="search"
@@ -82,3 +124,15 @@ export function TableToolbar({
     </div>
   );
 }
+
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+  TableToolbar,
+};

@@ -62,5 +62,5 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function ModuleIcon({ id }: { id: string }) {
   const Icon = ICONS[id] ?? Gauge;
-  return <Icon className="size-[18px] shrink-0 text-sky" aria-hidden />;
+  return <Icon className="size-[18px] shrink-0 opacity-70" aria-hidden />;
 }
