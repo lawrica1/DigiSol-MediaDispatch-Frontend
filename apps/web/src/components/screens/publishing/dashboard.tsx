@@ -62,7 +62,7 @@ export function Overview() {
   const t = useTranslations('pub');
   const date = useDate();
   const { data, error, loading } = useDashboard();
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="dashboard" />;
   if (error) return <Failed error={error} />;
   if (!data) return null;
   const k = data.kpis;
@@ -73,19 +73,21 @@ export function Overview() {
           icon={CalendarClock}
           label={t('kpi.scheduledToday')}
           value={k.scheduledToday}
+          href="/dashboard/today-s-schedule"
           note={t('kpi.scheduledTotal', { n: k.scheduled })}
         />
-        <Kpi icon={Send} label={t('kpi.published7d')} value={k.published7d} />
-        <Kpi icon={TriangleAlert} label={t('kpi.needsAction')} value={k.needsAction} />
+        <Kpi icon={Send} label={t('kpi.published7d')} value={k.published7d} href="/calendar/month-week-day" />
+        <Kpi icon={TriangleAlert} label={t('kpi.needsAction')} value={k.needsAction} href="#needs-action" />
         <Kpi
           icon={Share2}
           label={t('kpi.channels')}
           value={k.channels}
+          href="/dashboard/channel-health"
           note={t('kpi.attention', { n: k.channelsNeedingAttention })}
         />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
+        <Card id="needs-action">
           <CardTitle>{t('needsAction')}</CardTitle>
           {data.failed.length ? (
             <ul className="mt-2 flex flex-col divide-y divide-line">
@@ -135,7 +137,7 @@ export function TodaySchedule() {
   const t = useTranslations('pub');
   const date = useDate();
   const { data, error, loading } = useDashboard();
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   if (!data?.today.length) return <Empty>{t('nothingToday')}</Empty>;
   return (
@@ -172,7 +174,7 @@ export function TodaySchedule() {
 export function DashboardChannelHealth() {
   const t = useTranslations('pub');
   const { data, error, loading } = useDashboard();
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="cards" />;
   if (error) return <Failed error={error} />;
   if (!data?.channels.length)
     return (

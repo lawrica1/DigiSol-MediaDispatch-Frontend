@@ -1,6 +1,6 @@
 import { MODULES } from '@md/core';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { axe, passwordSignIn, signInWithTotpSetup, switchWorkspace } from './helpers';
+import { openUserMenu, axe, passwordSignIn, signInWithTotpSetup, switchWorkspace } from './helpers';
 
 /**
  * Visual regression: every module and child tab (132 screens) in light and dark: 126 as the Tenant Owner in the
@@ -48,7 +48,8 @@ test.beforeAll(async ({ browser }, info) => {
   await adminPage.locator('#k-name').fill('Desk key');
   await adminPage.getByRole('button', { name: 'Add security key' }).click();
   await expect(adminPage.getByText('Security key added.')).toBeVisible();
-  await adminPage.getByRole('button', { name: 'Sign out' }).click();
+  await openUserMenu(adminPage);
+  await adminPage.getByRole('menuitem', { name: 'Sign out' }).click();
   await adminPage.waitForURL(/\/login\?signedOut=1/);
   await passwordSignIn(adminPage, 'superadmin@demo.example.com');
   await adminPage.waitForURL(/\/login\/mfa/);

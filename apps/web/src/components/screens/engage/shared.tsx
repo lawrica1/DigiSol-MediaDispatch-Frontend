@@ -4,6 +4,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { api, ApiError, type ApiOptions } from '@/lib/api';
 import { short as shortNum } from '@/lib/utils';
+import { toast } from '@/lib/toast';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Alert } from '@/components/ui/alert';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Progress as ProgressBar } from '@/components/ui/progress';
@@ -119,12 +121,11 @@ export function useSelected(key: string): [string | null, (id: string | null) =>
   return [v, useCallback((id: string | null) => setSelected(key, id), [key])];
 }
 
-// ── Actions: one call with a busy flag and a plain message ──────────────────────────────────────────────────
+// ── Actions: one call with a busy flag, a toast on success and the refusal ──────────────────────────────────────────────────
 
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const run = useCallback(
     async <T,>(
       path: string,
@@ -134,10 +135,9 @@ export function useAction() {
     ): Promise<T | null> => {
       setBusy(true);
       setError(null);
-      setDone(null);
       try {
         const r = await api<T>(path, opts);
-        if (okMsg) setDone(okMsg);
+        if (okMsg) toast(okMsg);
         return r;
       } catch (e) {
         const err = e instanceof ApiError ? e : new ApiError(0, 'network', String(e));
@@ -150,11 +150,11 @@ export function useAction() {
     },
     [],
   );
-  return { busy, error, done, run, setError, setDone };
+  return { busy, error, run, setError };
 }
 
-/** The result of the last action: success in green, a refusal with each field's reason. */
-export function ActionResult({ error, done }: { error: ApiError | null; done: string | null }) {
+/** Why the last action was refused, with each field's reason (success is a toast). */
+export function ActionResult({ error }: { error: ApiError | null }) {
   const t = useTranslations('eng');
   if (error) {
     const fields = Object.entries(error.fields ?? {});
@@ -174,14 +174,15 @@ export function ActionResult({ error, done }: { error: ApiError | null; done: st
       </Alert>
     );
   }
-  return done ? <Alert tone="ok">{done}</Alert> : null;
+  return null;
 }
 
 // ── Period picker (analytics and results) ───────────────────────────────────────────────────────────────────
 
 export type Preset = '7' | '28' | '90';
+/** Starts from `?days=` when a link carries the period over. */
 export function usePeriod(initial: Preset = '28') {
-  const [preset, setPreset] = useState<Preset>(initial);
+  const [preset, setPreset] = useState<Preset>(useQueryValue<Preset>('days', ['7', '28', '90'], initial));
   const to = addDays(new Date(), -1);
   const from = addDays(to, -(Number(preset) - 1));
   return {

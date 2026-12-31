@@ -192,7 +192,7 @@ function InboxView({ me, kind }: { me: Me; kind: Kind | null }) {
       {list.error ? (
         <Failed error={list.error} />
       ) : !list.data ? (
-        <Loading />
+        <Loading as="split" />
       ) : (
         <div className="grid gap-3 lg:grid-cols-[minmax(18rem,26rem)_1fr]">
           <div>
@@ -530,7 +530,7 @@ function ThreadPane({ me, id, onChange }: { me: Me; id: string; onChange: () => 
       ) : (
         <p className="text-sm text-ink-soft">{t('cannotReply')}</p>
       )}
-      <ActionResult error={a.error?.fields?.cost ? null : a.error} done={a.done} />
+      <ActionResult error={a.error?.fields?.cost ? null : a.error} />
     </Card>
   );
 }
@@ -574,7 +574,7 @@ export function SavedReplies({ me }: { me: Me }) {
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !r.data.length ? (
         <Empty>{t('noSavedReplies')}</Empty>
       ) : (
@@ -712,7 +712,7 @@ export function SavedReplies({ me }: { me: Me }) {
           </form>
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
     </div>
   );
 }
@@ -735,8 +735,10 @@ export function AssignmentsSla() {
   }>('/inbox/sla');
   const late = useResource<ThreadRow[]>('/inbox?sla=breached&status=open');
   const [, setSel] = useSelected('thread');
+  const [prio, setPrio] = useState('');
+  const overdue = (late.data ?? []).filter((r) => !prio || r.priority === prio);
   if (sla.error) return <Failed error={sla.error} />;
-  if (!sla.data) return <Loading />;
+  if (!sla.data) return <Loading as="dashboard" />;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -746,6 +748,9 @@ export function AssignmentsSla() {
             key={p}
             label={t('slaTarget', { p: t(`prio.${p}`) })}
             value={t('hoursN', { n: sla.data!.targets[p]?.hours ?? 0 })}
+            onClick={() => setPrio(prio === p ? '' : p)}
+            active={prio === p}
+            target="overdue"
           />
         ))}
       </div>
@@ -777,13 +782,16 @@ export function AssignmentsSla() {
           ))}
         </TableBody>
       </Table>
-      <Card>
-        <CardTitle>{t('pastResponseTime')}</CardTitle>
-        {!late.data?.length ? (
+      <Card id="overdue">
+        <CardTitle>
+          {t('pastResponseTime')}
+          {prio ? ` · ${t(`prio.${prio}` as never)}` : ''}
+        </CardTitle>
+        {!overdue.length ? (
           <p className="mt-2 text-sm text-ok">{t('nothingLate')}</p>
         ) : (
           <ul className="mt-2 flex flex-col divide-y divide-line text-sm">
-            {late.data.map((r) => (
+            {overdue.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   <b>{r.subject ?? '–'}</b> · {PLATFORM_LABEL[r.platform]} ·{' '}

@@ -210,11 +210,11 @@ export function MyApprovals({ me }: { me: Me }) {
           </SelectField>
         </div>
       </div>
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="cards" />
       ) : !r.data.length ? (
         <Empty>{mine ? t('nothingToApprove') : t('noApprovals')}</Empty>
       ) : (
@@ -367,7 +367,7 @@ export function Workflows({ me }: { me: Me }) {
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !r.data.length ? (
         <Empty>{t('noWorkflows')}</Empty>
       ) : (
@@ -563,7 +563,7 @@ export function Workflows({ me }: { me: Me }) {
           </form>
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
     </div>
   );
 }
@@ -679,11 +679,11 @@ export function ClientReviewLinks({ me }: { me: Me }) {
           ) : null}
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {links.error ? (
         <Failed error={links.error} />
       ) : !links.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !links.data.length ? (
         <Empty>{t('noReviewLinks')}</Empty>
       ) : (
@@ -802,7 +802,7 @@ export function CommentsVersions({ me }: { me: Me }) {
       ) : th.error ? (
         <Failed error={th.error} />
       ) : !th.data ? (
-        <Loading />
+        <Loading as="split" />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           <Card>
@@ -874,7 +874,7 @@ export function CommentsVersions({ me }: { me: Me }) {
                 </Button>
               </form>
             ) : null}
-            <ActionResult error={a.error} done={a.done} />
+            <ActionResult error={a.error} />
           </Card>
           <Card>
             <CardTitle>{t('history')}</CardTitle>
@@ -912,7 +912,7 @@ export function AuditTrail() {
     }[]
   >('/approvals/trail?limit=200');
   if (r.error) return <Failed error={r.error} />;
-  if (!r.data) return <Loading />;
+  if (!r.data) return <Loading as="table" />;
   if (!r.data.length) return <Empty>{t('noTrail')}</Empty>;
   return (
     <Table>

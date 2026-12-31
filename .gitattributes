@@ -1,0 +1,4 @@
+# Same bytes on every machine: these files are generated with LF or checked by checksum, and Windows would turn
+# them into CRLF, which shows them as changed after each build and fails the checksum test.
+packages/creative-library/assets/** text=auto eol=lf
+packages/creative-library/src/browser/generated/** text eol=lf

@@ -1,6 +1,7 @@
 import { MODULES } from '@md/core';
 import { expect, test } from '@playwright/test';
 import {
+  openUserMenu,
   axe,
   collectProblems,
   moduleEntries,
@@ -33,7 +34,9 @@ test('Super Admin: two-step setup, only the console and profile without an organ
   await expect(page).toHaveURL(/\/en\/admin\/dashboard/);
   await expect(page.locator('h1')).toHaveText('Dashboard');
   // the console's 6 pages are links of their own, with Settings below them
-  await expect(page.locator('nav a[href*="/admin/"]')).toHaveCount(6);
+  await expect(page.getByRole('navigation', { name: 'Modules' }).locator('a[href*="/admin/"]')).toHaveCount(
+    6,
+  );
   await expect(moduleEntries(page).last()).toHaveText('Settings');
   await page.goto('/en/settings/profile');
   await expect(sectionLinks(page)).toHaveCount(1);
@@ -71,7 +74,8 @@ test('Super Admin: two-step setup, only the console and profile without an organ
   await p2.locator('#k-name').fill('Desk key');
   await p2.getByRole('button', { name: 'Add security key' }).click();
   await expect(p2.getByText('Security key added.')).toBeVisible();
-  await p2.getByRole('button', { name: 'Sign out' }).click();
+  await openUserMenu(p2);
+  await p2.getByRole('menuitem', { name: 'Sign out' }).click();
   await p2.waitForURL(/\/login\?signedOut=1/);
   await passwordSignIn(p2, 'superadmin@demo.example.com');
   await p2.waitForURL(/\/login\/mfa/);
@@ -92,6 +96,16 @@ test('Super Admin: two-step setup, only the console and profile without an organ
       issues.push(`admin/${tab.slug}: ${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   }
   expect(issues).toEqual([]);
+
+  // The dashboard's Suspended card opens the organisations already filtered; the cards there still count them all.
+  await p2.goto('/en/admin/dashboard');
+  const card = (name: string) => p2.locator('main [data-slot=kpi]').filter({ hasText: name });
+  await card('Suspended').click();
+  await expect(p2).toHaveURL(/\/admin\/tenants\?status=suspended/);
+  await expect(card('Suspended')).toHaveAttribute('aria-pressed', 'true');
+  await expect(p2.getByRole('button', { name: 'Actions for DigiSol Group' })).toHaveCount(0);
+  await card('Organisations').click();
+  await expect(p2.getByRole('button', { name: 'Actions for DigiSol Group' })).toBeVisible();
 
   // A feature flag for everyone, then off again.
   await p2.goto('/en/admin/feature-flags');

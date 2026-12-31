@@ -109,6 +109,7 @@ function CostBar({ v }: { v: VideoProject }) {
         value={Math.round(v.estimate.total.xaf)}
         unit="XAF"
         note={t('nCredits', { n: v.estimate.total.credits })}
+        href="/video/generate-scenes"
       />
       <Kpi
         icon={Wallet}
@@ -116,13 +117,22 @@ function CostBar({ v }: { v: VideoProject }) {
         value={Math.round(v.budget.leftXaf)}
         unit="XAF"
         note={t('ofBudget', { xaf: short(Math.round(v.budget.budgetXaf), locale) })}
+        href="/billing/credits?kind=video"
+        fallback="/video/generate-scenes"
       />
-      <Kpi icon={Coins} label={t('spentOnVideo')} value={Math.round(v.spentXaf)} unit="XAF" />
+      <Kpi
+        icon={Coins}
+        label={t('spentOnVideo')}
+        value={Math.round(v.spentXaf)}
+        unit="XAF"
+        href="/video/generate-scenes"
+      />
       <Kpi
         icon={Clock}
         label={t('length')}
         value={`${v.script.scenes.reduce((s, x) => s + x.seconds, 0)} s`}
         note={t('target', { n: v.brief.seconds })}
+        href="/video/script-storyboard"
       />
     </div>
   );
@@ -181,10 +191,10 @@ function WithVideo({
   children: (h: ReturnType<typeof useVideo>, v: VideoProject) => React.ReactNode;
 }) {
   const h = useVideo();
-  if (!h.ready) return <Loading />;
+  if (!h.ready) return <Loading as="cards" />;
   if (!h.id) return <NeedVideo />;
   if (h.error) return <Failed error={h.error} />;
-  if (!h.video) return <Loading />;
+  if (!h.video) return <Loading as="cards" />;
   return (
     <div className="flex flex-col gap-4">
       <Header v={h.video} at={at} />

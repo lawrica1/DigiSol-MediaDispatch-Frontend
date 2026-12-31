@@ -53,7 +53,7 @@ function KitShell({
   const r = useRun();
   const canManage = allowed(me, 'brandkit:manage');
   if (kits.error) return <Failed error={kits.error} />;
-  if (!kits.data) return <Loading />;
+  if (!kits.data) return <Loading as="cards" />;
   const kit = kits.data.find((k) => k.id === sel) ?? kits.data[0];
   const choose = (id: string) => {
     sessionStorage.setItem(kitKey(), id);

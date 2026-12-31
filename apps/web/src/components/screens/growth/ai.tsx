@@ -285,7 +285,7 @@ export function Copywriter() {
               {credits !== null ? t('costCredits', { n: credits }) : ''}
             </span>
           </div>
-          <ActionResult error={act.error} done={null} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
       <Card>
@@ -355,7 +355,7 @@ export function VoiceOver() {
     };
   }, [jobId]);
   if (voices.error) return <Failed error={voices.error} />;
-  if (!voices.data) return <Loading />;
+  if (!voices.data) return <Loading as="split" />;
   const v = voices.data.find((x) => x.provider === provider);
   const run = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -408,7 +408,7 @@ export function VoiceOver() {
               {t('makeVoiceOver')}
             </Button>
           </div>
-          <ActionResult error={act.error} done={null} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
       <Card>
@@ -494,7 +494,7 @@ export function HashtagCaptionOptimizer() {
               {credits !== null ? t('costCredits', { n: credits }) : ''}
             </span>
           </div>
-          <ActionResult error={act.error} done={null} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
       <Card>
@@ -584,7 +584,7 @@ export function Translator() {
               {credits !== null ? t('costCredits', { n: credits }) : ''}
             </span>
           </div>
-          <ActionResult error={act.error} done={null} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
       <Card>
@@ -652,7 +652,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
   const [key, setKey] = useState('');
   const manageKeys = can(me.roles, 'ai:keys_manage');
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="dashboard" />;
   const u = res.data;
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -683,23 +683,37 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
         </SelectField>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi icon={Sparkles} label={t('aiBalance')} value={u.balance} />
+        <Kpi
+          icon={Sparkles}
+          label={t('aiBalance')}
+          value={u.balance}
+          href="/billing/credits?kind=ai"
+          fallback="#ai-per-day"
+        />
         <Kpi
           icon={Activity}
           label={t('requests')}
           value={u.requests}
           note={t('inThisWorkspace', { n: f.short(u.thisWorkspace) })}
+          href="#ai-tools"
         />
-        <Kpi icon={Wallet} label={t('providerCost')} value={`$${u.costUsd.toFixed(2)}`} unit="USD" />
+        <Kpi
+          icon={Wallet}
+          label={t('providerCost')}
+          value={`$${u.costUsd.toFixed(2)}`}
+          unit="USD"
+          href="#ai-per-day"
+        />
         <Kpi
           icon={Cpu}
           label={t('model')}
           value={u.provider.model}
           note={u.provider.fallbacks ? t('fallbacksOn') : u.provider.label}
+          href="#ai-keys"
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card id="ai-per-day">
           <CardTitle>{t('creditsPerDay')}</CardTitle>
           {u.byDay.length ? (
             <LineChart
@@ -710,7 +724,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
             <Empty>{t('noUsage')}</Empty>
           )}
         </Card>
-        <Card>
+        <Card id="ai-tools">
           <CardTitle>{t('byTool')}</CardTitle>
           <Table>
             <TableHeader>
@@ -734,7 +748,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
           </Table>
         </Card>
       </div>
-      <Card>
+      <Card id="ai-keys">
         <CardTitle>{t('ownKeys')}</CardTitle>
         <p className="text-xs text-ink-soft">{t('ownKeysHelp')}</p>
         {u.keys.length ? (
@@ -775,7 +789,7 @@ export function ProviderKeysUsage({ me }: { me: Me }) {
             </Button>
           </form>
         ) : null}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
       <Card>
         <CardTitle>{t('recentRequests')}</CardTitle>
@@ -836,7 +850,7 @@ export function PromptLibrary({ me }: { me: Me }) {
   const [editing, setEditing] = useState<string | null>(null);
   const share = can(me.roles, 'template:manage');
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = {
@@ -1020,7 +1034,7 @@ export function PromptLibrary({ me }: { me: Me }) {
               </Button>
             ) : null}
           </div>
-          <ActionResult error={act.error} done={act.done} />
+          <ActionResult error={act.error} />
         </form>
       </Card>
     </div>

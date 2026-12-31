@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { LANG_LABEL, setCurrent, UNDO_STEPS, type Design, type Lang, type MediaAsset } from '@/lib/studio';
 import type { Me } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -101,10 +102,10 @@ export function CanvasEditor({ me }: { me: Me }) {
   useUndoKeys(d.undo, d.redo);
   const [name, setName] = useState('');
   useEffect(() => setName(d.design?.name ?? ''), [d.design?.name]);
-  if (!d.ready) return <Loading />;
+  if (!d.ready) return <Loading as="split" />;
   if (!d.id) return <NeedDesign />;
   if (d.error) return <Failed error={d.error} />;
-  if (d.loading || !d.doc || !d.view || !d.template || !d.design) return <Loading />;
+  if (d.loading || !d.doc || !d.view || !d.template || !d.design) return <Loading as="split" />;
   const doc = d.doc;
   const m = d.template.master;
   const content = m.content[doc.lang] ?? m.content.en;
@@ -395,8 +396,8 @@ export function CanvasEditor({ me }: { me: Me }) {
                           asset={a}
                           onDone={() => {
                             setTick((n) => n + 1);
-                            // the form closes once consent is on file, so the confirmation shows at the top of the editor
-                            d.setMsg({ tone: 'ok', text: t('consentSaved') });
+                            // the form closes once consent is on file
+                            toast(t('consentSaved'));
                           }}
                         />
                       ) : null}
@@ -558,10 +559,10 @@ export function DoodleTools({ me }: { me: Me }) {
   useUndoKeys(d.undo, d.redo);
   const fi = d.view ? Math.min(frame, d.view.format.frames.length - 1) : 0;
   const nodes = useMemo(() => d.doc?.overlay[String(fi)] ?? [], [d.doc, fi]);
-  if (!d.ready) return <Loading />;
+  if (!d.ready) return <Loading as="split" />;
   if (!d.id) return <NeedDesign />;
   if (d.error) return <Failed error={d.error} />;
-  if (d.loading || !d.doc || !d.view || !d.template || !d.design) return <Loading />;
+  if (d.loading || !d.doc || !d.view || !d.template || !d.design) return <Loading as="split" />;
   const canEdit = allowed(me, 'design:edit');
   const fr = d.view.format.frames[fi];
   const W = (fr?.W as number | undefined) ?? d.view.format.W;

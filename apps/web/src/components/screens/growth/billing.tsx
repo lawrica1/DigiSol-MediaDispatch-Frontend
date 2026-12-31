@@ -9,11 +9,13 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Me } from '@/lib/types';
 import { api } from '@/lib/api';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Alert } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 import { Card, CardTitle, Kpi } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -241,7 +243,7 @@ export function PlanUsage({ me }: { me: Me }) {
   const shown = live ?? current;
 
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const o = res.data;
   const pack = packs.data?.find((p) => p.code === packCode) ?? null;
   const price = pack ? (method === 'card' ? (pack.usd ?? pack.xaf) : pack.xaf) : null;
@@ -336,6 +338,7 @@ export function PlanUsage({ me }: { me: Me }) {
             key={k}
             label={t('balanceOf', { kind: kindLabel(t, k) })}
             value={o.balances[k] ?? 0}
+            href={`/billing/credits?kind=${k}`}
           />
         ))}
       </div>
@@ -456,7 +459,7 @@ export function PlanUsage({ me }: { me: Me }) {
                 {method === 'card' ? t('payByCard') : t('sendPush')}
               </Button>
             </div>
-            <ActionResult error={act.error} done={null} />
+            <ActionResult error={act.error} />
             {shown ? <PaymentState p={shown} /> : null}
           </form>
         )}
@@ -474,7 +477,7 @@ export function PaymentMethods({ me }: { me: Me }) {
   const [label, setLabel] = useState('');
   const [phone, setPhone] = useState('');
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -552,7 +555,7 @@ export function PaymentMethods({ me }: { me: Me }) {
         ) : (
           <Empty>{t('noSaved')}</Empty>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
       <div className="flex flex-col gap-4">
         {manage ? (
@@ -620,7 +623,7 @@ export function InvoicesReceipts({ me }: { me: Me }) {
     const r = await act.run<{ ready: boolean; url: string | null }>(`/billing/invoices/${inv.id}/pdf`, {});
     if (!r) return;
     if (r.ready && r.url) window.open(r.url, '_blank', 'noopener');
-    else act.setDone(t('pdfPreparing'));
+    else toast(t('pdfPreparing'), 'info');
   };
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -634,7 +637,7 @@ export function InvoicesReceipts({ me }: { me: Me }) {
         {res.error ? (
           <Failed error={res.error} />
         ) : !res.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : res.data.length ? (
           <Table>
             <TableHeader>
@@ -682,7 +685,7 @@ export function InvoicesReceipts({ me }: { me: Me }) {
         ) : (
           <Empty>{t('noInvoices')}</Empty>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
       <Card>
         <CardTitle>{t('billingDetails')}</CardTitle>
@@ -767,10 +770,10 @@ export function Credits() {
   const t = useTranslations('grw');
   const f = useFmt();
   const stamp = useStamp();
-  const [kind, setKind] = useState('');
+  const [kind, setKind] = useState<string>(useQueryValue('kind', ['', ...CREDIT_KINDS], ''));
   const res = useResource<Ledger>(`/billing/credits${kind ? `?kind=${kind}` : ''}`);
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="dashboard" />;
   return (
     <div className="mt-4 flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -780,10 +783,13 @@ export function Credits() {
             key={k}
             label={t('balanceOf', { kind: kindLabel(t, k) })}
             value={res.data!.balances[k] ?? 0}
+            onClick={() => setKind(kind === k ? '' : k)}
+            active={kind === k}
+            target="ledger"
           />
         ))}
       </div>
-      <Card>
+      <Card id="ledger">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>{t('ledger')}</CardTitle>
           <div className="flex items-center gap-2">
@@ -855,7 +861,7 @@ export function PaymentHistory() {
       void res.reload();
   };
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="table" />;
   const focus = selected ? res.data.find((p) => p.id === selected) : null;
   return (
     <div className="mt-4 flex flex-col gap-4">
@@ -943,7 +949,7 @@ export function PaymentHistory() {
         ) : (
           <Empty>{t('noPayments')}</Empty>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
     </div>
   );
@@ -969,7 +975,7 @@ export function SandboxCheckout() {
   const [result, setResult] = useState<Payment | null>(null);
   if (ref === '') return <Alert tone="bad">{t('sandboxBadLink')}</Alert>;
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="cards" />;
   const r = res.data;
   const decide = async (pay: boolean) => {
     const p = await act.run<Payment>(`/billing/sandbox/${ref}`, { method: 'POST', body: { pay } });
@@ -1008,7 +1014,7 @@ export function SandboxCheckout() {
             </Button>
           </div>
         )}
-        <ActionResult error={act.error} done={null} />
+        <ActionResult error={act.error} />
       </Card>
     </div>
   );

@@ -567,7 +567,7 @@ function Browser({
       <div className={cn('grid gap-3', open ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]' : '')}>
         <div className="flex flex-col gap-2">
           {m.error ? <Alert tone="bad">{m.error.message}</Alert> : null}
-          {m.loading && !m.items.length ? <Loading /> : null}
+          {m.loading && !m.items.length ? <Loading as="tiles" /> : null}
           {!m.loading && !m.items.length ? <Empty>{t(`emptyView.${view}` as never)}</Empty> : null}
           <Grid items={m.items} onOpen={setOpen} selected={open} />
           {m.cursor ? (
@@ -779,6 +779,7 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
   const t = useTranslations('cs');
   const date = useDate();
   const [view, setView] = useState<View>('expiring');
+  const [only, setOnly] = useState<'' | 'expired' | 'expiring'>('');
   const m = useMedia(view, {});
   const [open, setOpen] = useState<string | null>(null);
   const folders = useFolders();
@@ -807,16 +808,29 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const expired = m.items.filter((a) => a.expired).length;
+  const expired = m.items.filter((a) => a.expired);
+  const expiring = m.items.filter((a) => a.expiring && !a.expired);
+  const shown = only === 'expired' ? expired : only === 'expiring' ? expiring : m.items;
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi icon={ShieldAlert} label={t('rightsExpired')} value={expired} note={t('blockedFromPosts')} />
+        <Kpi
+          icon={ShieldAlert}
+          label={t('rightsExpired')}
+          value={expired.length}
+          note={t('blockedFromPosts')}
+          onClick={() => setOnly(only === 'expired' ? '' : 'expired')}
+          active={only === 'expired'}
+          target="rights"
+        />
         <Kpi
           icon={CalendarClock}
           label={t('rightsExpiring')}
-          value={m.items.filter((a) => a.expiring && !a.expired).length}
+          value={expiring.length}
           note={t('within30')}
+          onClick={() => setOnly(only === 'expiring' ? '' : 'expiring')}
+          active={only === 'expiring'}
+          target="rights"
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -834,10 +848,10 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
         </Button>
       </div>
       {m.error ? <Alert tone="bad">{m.error.message}</Alert> : null}
-      {m.loading && !m.items.length ? <Loading /> : null}
-      {!m.loading && !m.items.length ? <Empty>{t(`emptyView.${view}` as never)}</Empty> : null}
-      {m.items.length ? (
-        <Table>
+      {m.loading && !m.items.length ? <Loading as="table" /> : null}
+      {!m.loading && !shown.length ? <Empty>{t(`emptyView.${view}` as never)}</Empty> : null}
+      {shown.length ? (
+        <Table id="rights">
           <TableHeader>
             <TableRow>
               <TableHead>{t('file')}</TableHead>
@@ -849,7 +863,7 @@ export function UsageRightsExpiry({ me }: { me: Me }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {m.items.map((a) => (
+            {shown.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
                   <Button
@@ -942,7 +956,7 @@ export function Trash({ me }: { me: Me }) {
         ) : null}
       </div>
       <Notice msg={r.msg} />
-      {m.loading && !m.items.length ? <Loading /> : null}
+      {m.loading && !m.items.length ? <Loading as="table" /> : null}
       {!m.loading && !m.items.length ? <Empty>{t('emptyView.trash')}</Empty> : null}
       {m.items.length ? (
         <Table>

@@ -166,7 +166,7 @@ export function CampaignList({ me }: { me: Me }) {
         ) : null}
       </div>
       {loading && !data ? (
-        <Loading />
+        <Loading as="table" />
       ) : error ? (
         <Failed error={error} />
       ) : !data?.length ? (
@@ -412,7 +412,7 @@ export function CampaignBuilder({ me }: { me: Me }) {
           </fieldset>
         </form>
         <div className="mt-3">
-          <ActionResult error={a.error} done={a.done} />
+          <ActionResult error={a.error} />
         </div>
       </Card>
     </div>
@@ -479,7 +479,7 @@ export function ContentPlan({ me }: { me: Me }) {
               </Button>
             </form>
           ) : null}
-          <ActionResult error={a.error} done={a.done} />
+          <ActionResult error={a.error} />
           {!plan.data.length ? (
             <Empty>{t('noPlanPosts')}</Empty>
           ) : (
@@ -606,7 +606,7 @@ export function AbVariants({ me }: { me: Me }) {
               </Button>
             </form>
           ) : null}
-          <ActionResult error={a.error} done={a.done} />
+          <ActionResult error={a.error} />
           {a.error?.fields?.variant === 'not_enough_views' && allowed ? (
             <p className="text-sm text-ink-soft">{t('forceWinnerHint')}</p>
           ) : null}
@@ -808,11 +808,11 @@ export function BoostPaidAds({ me }: { me: Me }) {
           )}
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {boosts.error ? (
         <Failed error={boosts.error} />
       ) : !boosts.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !boosts.data.length ? (
         <Empty>{t('noBoosts')}</Empty>
       ) : (
@@ -924,6 +924,8 @@ export function CampaignResults() {
   const sel = useCampaign();
   const r = useResource<Results>(sel.id ? `/campaigns/${sel.id}/results` : null);
   const d = r.data;
+  const [sort, setSort] = useState<'views' | 'engagements' | 'rate' | null>(null);
+  const posts = sort ? [...(d?.posts ?? [])].sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1)) : d?.posts;
   return (
     <div className="flex flex-col gap-3">
       <CampaignPicker {...sel} />
@@ -932,21 +934,45 @@ export function CampaignResults() {
       ) : r.error ? (
         <Failed error={r.error} />
       ) : !d ? (
-        <Loading />
+        <Loading as="dashboard" />
       ) : (
         <>
           <p className="tabular-nums text-xs text-ink-faint">
             {t('window', { from: f.day(d.window.from), to: f.day(d.window.to), days: d.window.days })}
           </p>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Kpi icon={Eye} label={t('metric.views')} value={d.totals.views} />
-            <Kpi icon={Heart} label={t('metric.engagements')} value={d.totals.engagements} />
-            <Kpi icon={Percent} label={t('engagementRate')} value={f.pct(d.totals.engagementRate)} />
+            <Kpi
+              icon={Eye}
+              label={t('metric.views')}
+              value={d.totals.views}
+              onClick={d.posts.length ? () => setSort(sort === 'views' ? null : 'views') : undefined}
+              active={sort === 'views'}
+              target="campaign-posts"
+            />
+            <Kpi
+              icon={Heart}
+              label={t('metric.engagements')}
+              value={d.totals.engagements}
+              onClick={
+                d.posts.length ? () => setSort(sort === 'engagements' ? null : 'engagements') : undefined
+              }
+              active={sort === 'engagements'}
+              target="campaign-posts"
+            />
+            <Kpi
+              icon={Percent}
+              label={t('engagementRate')}
+              value={f.pct(d.totals.engagementRate)}
+              onClick={d.posts.length ? () => setSort(sort === 'rate' ? null : 'rate') : undefined}
+              active={sort === 'rate'}
+              target="campaign-posts"
+            />
             <Kpi
               icon={Wallet}
               label={t('budgetSpent')}
               value={d.budget.spentMinor / (d.budget.currency === 'XAF' ? 1 : 100)}
               unit={d.budget.currency}
+              href="/campaigns/boost-paid-ads"
               note={
                 d.budget.budgetMinor != null
                   ? t('ofBudget', {
@@ -993,8 +1019,8 @@ export function CampaignResults() {
               )}
             </Card>
           </div>
-          {d.posts.length ? (
-            <Table>
+          {posts?.length ? (
+            <Table id="campaign-posts">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('post')}</TableHead>
@@ -1006,7 +1032,7 @@ export function CampaignResults() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {d.posts.map((p) => (
+                {posts.map((p) => (
                   <TableRow key={p.postVersionId}>
                     <TableCell>
                       {p.url ? (
@@ -1063,7 +1089,7 @@ export function CampaignPulse() {
   const f = useFmt();
   const { data, error, loading } = useResource<Pulse>('/campaigns/pulse');
   const [, setSel] = useSelected('campaign');
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="cards" />;
   if (error) return <Failed error={error} />;
   if (!data?.campaigns.length) return <Empty>{t('noActiveCampaigns')}</Empty>;
   return (

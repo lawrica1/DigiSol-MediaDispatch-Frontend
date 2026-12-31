@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api';
 import { say, type Check } from '@/lib/studio';
 import type { Me } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Toggle } from '@/components/ui/toggle';
 import { Badge } from '@/components/ui/badge';
@@ -14,9 +15,9 @@ import { Badge } from '@/components/ui/badge';
 export const roles = (me: Me): Role[] => (me.superAdmin ? [...me.roles, 'super_admin'] : me.roles);
 export const allowed = (me: Me, p: Parameters<typeof can>[1]) => can(roles(me), p);
 
-export type Msg = { tone: 'ok' | 'bad' | 'warn' | 'info'; text: string } | null;
+export type Msg = { tone: 'bad' | 'warn' | 'info'; text: string } | null;
 
-/** Runs an action with a busy flag and a plain-language result line. */
+/** Runs an action with a busy flag and a toast on success and a plain-language line otherwise. */
 export function useRun() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
@@ -25,7 +26,7 @@ export function useRun() {
     setMsg(null);
     try {
       const out = await fn();
-      if (ok) setMsg({ tone: 'ok', text: ok });
+      if (ok) toast(ok);
       return out;
     } catch (e) {
       setMsg({ tone: 'bad', text: e instanceof ApiError ? e.message : String(e) });

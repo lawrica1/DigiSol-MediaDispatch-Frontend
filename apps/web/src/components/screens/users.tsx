@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { matches } from '@/lib/utils';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,6 @@ export function Users({ me }: { me: Me }) {
   const fmt = useDate();
   const { data, error, loading, reload } = useResource<Member[]>('/members');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('');
   const effective = me.superAdmin ? [...me.roles, 'super_admin' as const] : me.roles;
@@ -50,7 +50,6 @@ export function Users({ me }: { me: Me }) {
   const options = assignableRoles(effective);
   const act = async (fn: () => Promise<unknown>) => {
     setActionError(null);
-    setNotice(null);
     try {
       await fn();
       await reload();
@@ -58,7 +57,7 @@ export function Users({ me }: { me: Me }) {
       setActionError(e instanceof ApiError ? e.message : String(e));
     }
   };
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   if (!data?.length) return <Empty>{t('noMembers')}</Empty>;
   const rows = data.filter(
@@ -67,7 +66,6 @@ export function Users({ me }: { me: Me }) {
   return (
     <div className="flex flex-col gap-3">
       {actionError ? <Alert tone="bad">{actionError}</Alert> : null}
-      {notice ? <Alert tone="ok">{notice}</Alert> : null}
       <Card className="bg-card">
         <TableToolbar title={t('people')} searchLabel={t('searchPeople')} query={query} onQuery={setQuery}>
           <SelectField
@@ -149,7 +147,7 @@ export function Users({ me }: { me: Me }) {
                               if (await confirmAction(t('confirmSignOut', { name: m.name })))
                                 void act(async () => {
                                   await api(`/members/${m.membershipId}/sign-out`, { method: 'POST' });
-                                  setNotice(t('signedOut', { name: m.name }));
+                                  toast(t('signedOut', { name: m.name }));
                                 });
                             }}
                           >

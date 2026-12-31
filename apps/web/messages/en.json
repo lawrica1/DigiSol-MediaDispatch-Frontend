@@ -126,7 +126,13 @@
   "lowBandwidth": "Low-bandwidth mode",
   "lowBandwidthOn": "Low-bandwidth mode is on: no web fonts, images or animation",
   "lowBandwidthOff": "Turn on low-bandwidth mode for slow connections",
-  "signOut": "Sign out"
+  "signOut": "Sign out",
+  "account": "Account menu",
+  "profile": "My profile",
+  "dismiss": "Dismiss",
+  "searchPages": "Search pages",
+  "searchPlaceholder": "Type a page or module name",
+  "searchNone": "No page matches “{query}”."
  },
  "screens": {
   "arrivesIn": "Built in sub-phase {phase}",

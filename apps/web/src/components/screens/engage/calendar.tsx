@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import type { Me } from '@/lib/types';
 import { PLATFORM_LABEL, useLiveStatus, type PostSummary } from '@/lib/publishing';
+import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Toggle } from '@/components/ui/toggle';
 import { Button } from '@/components/ui/button';
@@ -195,11 +196,11 @@ export function MonthWeekDay({ me }: { me: Me }) {
         </div>
       </div>
       <p className="text-xs text-ink-faint">{t('calendarHelp')}</p>
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {cal.error ? (
         <Failed error={cal.error} />
       ) : !cal.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : view === 'month' ? (
         <div className="overflow-x-auto" tabIndex={0} aria-label={title}>
           <div className="grid min-w-[700px] grid-cols-7 border-l border-t border-line text-sm">
@@ -371,13 +372,13 @@ export function QueueTimeSlots({ me }: { me: Me }) {
   const queue = async () => {
     const r = await a.run<{ runAt?: string }>(`/calendar/queue/${post}`, { method: 'POST' });
     if (r) {
-      a.setDone(t('queued', { when: r.runAt ? f.day(r.runAt) + ' ' + localHm(r.runAt) : '' }));
+      toast(t('queued', { when: r.runAt ? f.day(r.runAt) + ' ' + localHm(r.runAt) : '' }));
       setPost('');
       await Promise.all([s.reload(), drafts.reload()]);
     }
   };
   if (s.error) return <Failed error={s.error} />;
-  if (!s.data) return <Loading />;
+  if (!s.data) return <Loading as="cards" />;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{t('slotsIntro', { n: s.data.queued })}</p>
@@ -406,7 +407,7 @@ export function QueueTimeSlots({ me }: { me: Me }) {
           </Button>
         </form>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {!s.data.channels.length ? (
         <Empty>{t('noChannels')}</Empty>
       ) : (
@@ -535,7 +536,7 @@ export function BestTimes() {
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : (
         <>
           <p className="text-sm text-ink-soft">
@@ -687,11 +688,11 @@ export function HolidaysEvents({ me }: { me: Me }) {
           </form>
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !r.data.length ? (
         <Empty>{t('noEvents')}</Empty>
       ) : (
@@ -980,11 +981,11 @@ export function RecurringPosts({ me }: { me: Me }) {
           </form>
         </Card>
       ) : null}
-      <ActionResult error={a.error} done={a.done} />
+      <ActionResult error={a.error} />
       {r.error ? (
         <Failed error={r.error} />
       ) : !r.data ? (
-        <Loading />
+        <Loading as="table" />
       ) : !r.data.length ? (
         <Empty>{t('noRecurring')}</Empty>
       ) : (

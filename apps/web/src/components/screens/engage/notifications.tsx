@@ -124,7 +124,7 @@ export function NotificationCenter() {
           </Button>
         </div>
       </div>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
       {res.loading && !res.data ? <Loading /> : null}
       {res.error ? <Failed error={res.error} /> : null}
       {res.data && !res.data.items.length ? <Empty>{t('noNotices')}</Empty> : null}
@@ -179,7 +179,7 @@ export function Channels() {
     end: string;
   } | null>(null);
   const act = useAction();
-  if (res.loading && !res.data) return <Loading />;
+  if (res.loading && !res.data) return <Loading as="cards" />;
   if (res.error) return <Failed error={res.error} />;
   if (!res.data) return null;
   const d = draft ?? {
@@ -213,7 +213,7 @@ export function Channels() {
       <Card>
         <CardTitle>{t('myChannels')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('channelsIntro', { email: res.data.email ?? '–' })}</p>
-        <Table className="mt-3">
+        <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t('event')}</TableHead>
@@ -314,7 +314,7 @@ export function Channels() {
           </Button>
         ) : null}
       </div>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </div>
   );
 }
@@ -369,11 +369,11 @@ export function Rules({ me }: { me: Me }) {
       <Card>
         <CardTitle>{t('teamRules')}</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">{t('rulesIntro')}</p>
-        {res.loading && !res.data ? <Loading /> : null}
+        {res.loading && !res.data ? <Loading as="table" /> : null}
         {res.error ? <Failed error={res.error} /> : null}
         {res.data && !res.data.length ? <Empty>{t('noRules')}</Empty> : null}
         {res.data?.length ? (
-          <Table className="mt-3">
+          <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('event')}</TableHead>
@@ -504,7 +504,7 @@ export function Rules({ me }: { me: Me }) {
             ) : null}
           </div>
         </form>
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
     </div>
   );
@@ -537,10 +537,19 @@ export function DeliveryLog({ me }: { me: Me }) {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {Object.entries(STATUSES).map(([k, icon]) => (
-          <Kpi icon={icon} key={k} label={t(`dstatus.${k}` as never)} value={s[k] ?? 0} note={t('last7')} />
+          <Kpi
+            icon={icon}
+            key={k}
+            label={t(`dstatus.${k}` as never)}
+            value={s[k] ?? 0}
+            note={t('last7')}
+            onClick={() => setStatus(status === k ? '' : k)}
+            active={status === k}
+            target="deliveries"
+          />
         ))}
       </div>
-      <Card>
+      <Card id="deliveries">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <CardTitle>{t('deliveries')}</CardTitle>
           <div className="flex flex-wrap gap-3">
@@ -575,11 +584,11 @@ export function DeliveryLog({ me }: { me: Me }) {
             </div>
           </div>
         </div>
-        {res.loading && !res.data ? <Loading /> : null}
+        {res.loading && !res.data ? <Loading as="table" /> : null}
         {res.error ? <Failed error={res.error} /> : null}
         {res.data && !res.data.items.length ? <Empty>{t('noDeliveries')}</Empty> : null}
         {res.data?.items.length ? (
-          <Table className="mt-3">
+          <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('when')}</TableHead>

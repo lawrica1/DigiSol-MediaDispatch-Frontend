@@ -105,6 +105,12 @@ export async function pick(select: Locator, option: string | { label: string }) 
   await expect(list).toHaveCount(0);
 }
 
+/** Opens the header's user menu (profile, language, theme, low-bandwidth mode, sign out). */
+export async function openUserMenu(page: Page) {
+  await page.getByTestId('user-menu').click();
+  await expect(page.getByRole('menu')).toBeVisible();
+}
+
 /** Picks a workspace in the header and waits until the page has refreshed with it. */
 export async function switchWorkspace(page: Page, label: string) {
   const refreshed = page.waitForResponse((r) => r.request().headers()['rsc'] === '1', { timeout: 15_000 });

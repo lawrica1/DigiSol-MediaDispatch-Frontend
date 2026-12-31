@@ -12,6 +12,7 @@ import type { ApiError } from '@/lib/api';
 import { Link, useRouter } from '@/i18n/navigation';
 import { PLATFORM_LABEL } from '@/lib/publishing';
 import { matches } from '@/lib/utils';
+import { useQueryValue } from '@/lib/use-query-value';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -203,21 +204,33 @@ function TenantActions({ tn, form, onDone }: { tn: TenantRow; form: TenantForm; 
           </Button>
         </form>
       )}
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </div>
   );
 }
+
+const TENANT_STATUSES = ['', 'active', 'read_only', 'suspended', 'closed'] as const;
 
 export function Tenants() {
   const t = useTranslations('adm');
   const fmt = useDate();
   const [q, setQ] = useState('');
-  const [applied, setApplied] = useState({ q: '', status: '' });
+  const [applied, setApplied] = useState({
+    q: '',
+    status: useQueryValue('status', TENANT_STATUSES, '') as string,
+  });
   const qs = new URLSearchParams({
     ...(applied.q ? { q: applied.q } : {}),
     ...(applied.status ? { status: applied.status } : {}),
   }).toString();
-  const list = useResource<TenantRow[]>(`/admin/tenants${qs ? `?${qs}` : ''}`);
+  // The cards count every organisation, whatever the table is filtered on.
+  const all = useResource<TenantRow[]>('/admin/tenants');
+  const filtered = useResource<TenantRow[]>(qs ? `/admin/tenants?${qs}` : null);
+  const list = qs ? filtered : all;
+  const reload = () => {
+    void all.reload();
+    void filtered.reload();
+  };
   const imps = useResource<Impersonation[]>(list.error ? null : '/admin/impersonations');
   const [viewsQ, setViewsQ] = useState('');
   const [open, setOpen] = useState<{ id: string; form: TenantForm } | null>(null);
@@ -230,31 +243,48 @@ export function Tenants() {
     setOpen(open?.id === id && open.form === form ? null : { id, form });
   if (list.error) return <AdminFailed error={list.error} />;
   const rows = list.data ?? [];
-  const orgName = (id: string) => rows.find((r) => r.id === id)?.name ?? id.slice(0, 8);
+  const orgs = all.data ?? [];
+  const showStatus = (status: string) => setApplied({ ...applied, status });
+  const orgName = (id: string) => orgs.find((r) => r.id === id)?.name ?? id.slice(0, 8);
   const views = (imps.data ?? []).filter((i) => matches(viewsQ, orgName(i.tenantId), i.adminName, i.reason));
   return (
     <div className="flex flex-col gap-4">
-      {list.data ? (
+      {all.data ? (
         <div className="grid gap-4 sm:grid-cols-3">
-          <Kpi icon={Building2} label={t('organisations')} value={rows.length} />
+          <Kpi
+            icon={Building2}
+            label={t('organisations')}
+            value={orgs.length}
+            onClick={() => showStatus('')}
+            active={!applied.status}
+            target="organisations"
+          />
           <Kpi
             icon={CirclePause}
             label={t('st.suspended')}
-            value={rows.filter((r) => r.status === 'suspended').length}
+            value={orgs.filter((r) => r.status === 'suspended').length}
+            onClick={() => showStatus(applied.status === 'suspended' ? '' : 'suspended')}
+            active={applied.status === 'suspended'}
+            target="organisations"
           />
-          <Kpi icon={Users} label={t('members')} value={rows.reduce((a, r) => a + r.members, 0)} />
+          <Kpi
+            icon={Users}
+            label={t('members')}
+            value={orgs.reduce((a, r) => a + r.members, 0)}
+            href="#organisations"
+          />
         </div>
       ) : null}
-      <Card className="bg-card">
+      <Card id="organisations" className="bg-card">
         <TableToolbar title={t('organisations')} searchLabel={t('searchOrgs')} query={q} onQuery={setQ}>
           <SelectField
             aria-label={t('status')}
             className="w-auto"
             value={applied.status}
-            onChange={(e) => setApplied({ ...applied, status: e.target.value })}
+            onChange={(e) => showStatus(e.target.value)}
           >
             <option value="">{t('allStatuses')}</option>
-            {['active', 'read_only', 'suspended', 'closed'].map((s) => (
+            {TENANT_STATUSES.filter(Boolean).map((s) => (
               <option key={s} value={s}>
                 {t(`st.${s}` as never)}
               </option>
@@ -262,7 +292,7 @@ export function Tenants() {
           </SelectField>
         </TableToolbar>
         {!list.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : !rows.length ? (
           <div className="mt-3">
             <Empty>{t('noTenants')}</Empty>
@@ -322,7 +352,7 @@ export function Tenants() {
                   {open?.id === r.id ? (
                     <TableRow>
                       <TableCell colSpan={7} className="bg-panel px-3 py-3">
-                        <TenantActions tn={r} form={open.form} onDone={() => void list.reload()} />
+                        <TenantActions tn={r} form={open.form} onDone={reload} />
                       </TableCell>
                     </TableRow>
                   ) : null}
@@ -342,7 +372,7 @@ export function Tenants() {
         {imps.error ? (
           <AdminFailed error={imps.error} />
         ) : !imps.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : !imps.data.length ? (
           <Empty>{t('noViews')}</Empty>
         ) : !views.length ? (
@@ -475,7 +505,7 @@ function PriceEditor({
       <Button type="submit" size="sm" disabled={act.busy}>
         {t('save')}
       </Button>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </form>
   );
 }
@@ -485,7 +515,7 @@ export function PlansPricing() {
   const f = useFmt();
   const { data, error, reload } = useResource<Pricing>('/admin/pricing');
   if (error) return <AdminFailed error={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <Loading as="cards" />;
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="info">{t('pricingNote')}</Alert>
@@ -606,7 +636,7 @@ function CredRow({ c, onChanged }: { c: Cred; onChanged: () => void }) {
             {t('save')}
           </Button>
         </form>
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </TableCell>
       <TableCell>
         {c.source === 'console' ? (
@@ -641,7 +671,7 @@ export function PlatformCredentials() {
   const [q, setQ] = useState('');
   const [platform, setPlatform] = useState('');
   if (error) return <AdminFailed error={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <Loading as="table" />;
   const label = (p: string) => PLATFORM_LABEL[p] ?? p;
   const rows = data.filter(
     (c) => (!platform || c.platform === platform) && matches(q, c.key, label(c.platform)),
@@ -712,7 +742,7 @@ export function FeatureFlags() {
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   if (flags.error) return <AdminFailed error={flags.error} />;
-  if (!flags.data) return <Loading />;
+  if (!flags.data) return <Loading as="split" />;
   const target = (x: Flag) => (x.tenantId ? (x.tenantName ?? x.tenantId.slice(0, 8)) : t('everyone'));
   const rows = flags.data.filter(
     (x) => (!state || x.enabled === (state === 'on')) && matches(q, x.key, x.description, target(x)),
@@ -817,7 +847,7 @@ export function FeatureFlags() {
             )}
           </Card>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </div>
       <Card>
         <CardTitle>{t('setFlag')}</CardTitle>
@@ -944,7 +974,7 @@ export function SupportTickets() {
           </SelectField>
         </TableToolbar>
         {!list.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : !list.data.length ? (
           <div className="mt-3">
             <Empty>{t('noTickets')}</Empty>
@@ -1030,7 +1060,7 @@ export function SupportTickets() {
           </Table>
         )}
       </Card>
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
     </div>
   );
 }
@@ -1047,7 +1077,7 @@ export function AdminDashboard() {
   const tickets = useResource<AdminTicket[]>('/admin/tickets');
   // every admin request passes the same access check: one refusal is enough
   if (tenants.error) return <AdminFailed error={tenants.error} />;
-  if (!tenants.data) return <Loading />;
+  if (!tenants.data) return <Loading as="dashboard" />;
   const rows = tenants.data;
   const full = rows.length >= LIST_MAX;
   const count = (n: number, capped: boolean) => (capped ? `${n}+` : n);
@@ -1064,11 +1094,17 @@ export function AdminDashboard() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi icon={Building2} label={t('organisations')} value={count(rows.length, full)} />
+        <Kpi
+          icon={Building2}
+          label={t('organisations')}
+          value={count(rows.length, full)}
+          href="/admin/tenants"
+        />
         <Kpi
           icon={CirclePause}
           label={t('st.suspended')}
           value={count(rows.filter((r) => r.status === 'suspended').length, full)}
+          href="/admin/tenants?status=suspended"
         />
         <Kpi
           icon={Users}
@@ -1077,11 +1113,13 @@ export function AdminDashboard() {
             rows.reduce((a, r) => a + r.members, 0),
             full,
           )}
+          href="/admin/tenants"
         />
         <Kpi
           icon={LifeBuoy}
           label={t('openTickets')}
           value={tickets.data ? count(tickets.data.length, tickets.data.length >= LIST_MAX) : '·'}
+          href="/admin/support-tickets"
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

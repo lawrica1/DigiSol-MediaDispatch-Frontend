@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import type { Me, Workspace } from '@/lib/types';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
@@ -37,9 +38,9 @@ export function Invitations({ me }: { me: Me }) {
     role: roles[roles.length - 1] ?? 'analyst',
     workspaceId: '',
   });
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'bad'; text: string } | null>(null);
   if (!allowed) return <Alert tone="info">{t('noPermission')}</Alert>;
-  if (list.loading && !list.data) return <Loading />;
+  if (list.loading && !list.data) return <Loading as="split" />;
   if (list.error) return <Failed error={list.error} />;
   const wsName = (id: string | null) =>
     id ? (ws.data?.find((w) => w.id === id)?.name ?? '·') : t('wholeOrganisation');
@@ -48,7 +49,7 @@ export function Invitations({ me }: { me: Me }) {
     setMsg(null);
     try {
       await fn();
-      setMsg({ tone: 'ok', text: ok });
+      toast(ok);
       done = true;
       await list.reload();
     } catch (e) {

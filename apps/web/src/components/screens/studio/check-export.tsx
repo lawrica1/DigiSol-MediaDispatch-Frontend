@@ -122,10 +122,10 @@ export function BrandCheck({ me }: { me: Me }) {
     if (readyKey) void r.run(run);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run when the saved design or its photos change
   }, [readyKey]);
-  if (!d.ready) return <Loading />;
+  if (!d.ready) return <Loading as="dashboard" />;
   if (!d.id) return <NeedDesign />;
   if (d.error) return <Failed error={d.error} />;
-  if (d.loading || !d.template || !d.view || !d.design) return <Loading />;
+  if (d.loading || !d.template || !d.view || !d.design) return <Loading as="dashboard" />;
   const all = [
     ...(data?.byLang.flatMap((b) => b.checks.map((c) => ({ ...c, lang: b.lang }))) ?? []),
     ...(audit?.checks ?? []),
@@ -141,28 +141,32 @@ export function BrandCheck({ me }: { me: Me }) {
           label={t('blockingItems')}
           value={data ? String(dedupe(blocking).length) : '…'}
           note={blocking.length ? t('mustFix') : t('readyToExport')}
+          href="#brand-checks"
         />
         <Kpi
           icon={Contrast}
           label={t('lowestContrast')}
           value={audit && audit.min < 99 ? `${audit.min.toFixed(2)} : 1` : '…'}
           note={t('aaTarget')}
+          href="#brand-checks"
         />
         <Kpi
           icon={Frame}
           label={t('framesChecked')}
           value={audit ? String(audit.frames) : '…'}
           note={langs.map((l) => l.toUpperCase()).join(' · ')}
+          href="/studio/canvas-editor?from=/studio/brand-check"
         />
         <Kpi
           icon={LayoutTemplate}
           label={t('templateAudit')}
           value={t('nFails', { n: m.fails })}
           note={t('nRenders', { n: m.renders })}
+          href={`/studio/template-detail?template=${m.id}`}
         />
       </div>
       <Notice msg={r.msg} />
-      <Card>
+      <Card id="brand-checks">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>{t('checksFor', { id: m.id, format: d.view.format.id })}</CardTitle>
           <div className="flex gap-2">
@@ -238,10 +242,10 @@ export function ExportResize({ me }: { me: Me }) {
   const [blocked, setBlocked] = useState<Check[] | null>(null);
   const r = useRun();
   const { job } = useRenderJob(jobId);
-  if (!d.ready) return <Loading />;
+  if (!d.ready) return <Loading as="split" />;
   if (!d.id) return <NeedDesign />;
   if (d.error) return <Failed error={d.error} />;
-  if (d.loading || !d.template || !d.doc || !d.design) return <Loading />;
+  if (d.loading || !d.template || !d.doc || !d.design) return <Loading as="split" />;
   const m = d.template.master;
   const fmts = d.template.formats;
   const chosenFormats = formats ?? [d.doc.format];

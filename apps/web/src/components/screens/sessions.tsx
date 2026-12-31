@@ -20,7 +20,7 @@ export function Sessions() {
   const t = useTranslations('screens');
   const fmt = useDate();
   const { data, error, loading, reload } = useResource<Session[]>('/sessions');
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <Loading as="table" />;
   if (error) return <Failed error={error} />;
   return (
     <div className="flex flex-col gap-3">

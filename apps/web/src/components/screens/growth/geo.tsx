@@ -9,6 +9,7 @@ import { can } from '@md/core';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { Me } from '@/lib/types';
+import { toast } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -182,9 +183,10 @@ export function LocationTagging({ me }: { me: Me }) {
     >('/geo/posts');
   const places = useResource<Place[]>('/geo/locations');
   const act = useAction();
+  const [onlyTagged, setOnlyTagged] = useState(false);
   const edit = can(me.roles, 'post:create');
   if (posts.error) return <Failed error={posts.error} />;
-  if (!posts.data || !places.data) return <Loading />;
+  if (!posts.data || !places.data) return <Loading as="dashboard" />;
   const tag = async (postId: string, locationId: string) => {
     if (
       (await act.run(
@@ -195,21 +197,25 @@ export function LocationTagging({ me }: { me: Me }) {
     )
       void posts.reload();
   };
-  const tagged = posts.data.filter((p) => p.locationId).length;
+  const tagged = posts.data.filter((p) => p.locationId);
+  const rows = onlyTagged ? tagged : posts.data;
   return (
     <div className="mt-4 flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Kpi icon={MapPin} label={t('places')} value={places.data.length} />
+        <Kpi icon={MapPin} label={t('places')} value={places.data.length} href="/geo/store-branch-locator" />
         <Kpi
           icon={Tags}
           label={t('postsTagged')}
-          value={`${f.short(tagged)} / ${f.short(posts.data.length)}`}
+          value={`${f.short(tagged.length)} / ${f.short(posts.data.length)}`}
+          onClick={() => setOnlyTagged(!onlyTagged)}
+          active={onlyTagged}
+          target="tagged-posts"
         />
       </div>
-      <Card>
+      <Card id="tagged-posts">
         <CardTitle>{t('recentPosts')}</CardTitle>
         <p className="text-xs text-ink-soft">{t('tagHelp')}</p>
-        {posts.data.length ? (
+        {rows.length ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -219,7 +225,7 @@ export function LocationTagging({ me }: { me: Me }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {posts.data.map((p) => (
+              {rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="max-w-[24rem] truncate">{p.title}</TableCell>
                   <TableCell>
@@ -248,7 +254,7 @@ export function LocationTagging({ me }: { me: Me }) {
         ) : (
           <Empty>{t('noPosts')}</Empty>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </Card>
     </div>
   );
@@ -277,7 +283,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
   const [form, setForm] = useState(blankPlace);
   const [editing, setEditing] = useState<string | null>(null);
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data || !cfg.data) return <Loading />;
+  if (!res.data || !cfg.data) return <Loading as="split" />;
   const regions = Object.keys(cfg.data.regions);
   const pins: Pin[] = res.data
     .filter((l) => l.lat !== null && l.lng !== null)
@@ -300,7 +306,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
       body: { address: [form.address, form.city].filter(Boolean).join(', ') },
     });
     if (!r) return;
-    if (!r.found) return act.setDone(t('geocodeNone'));
+    if (!r.found) return toast(t('geocodeNone'), 'info');
     setForm({
       ...form,
       lat: r.lat ?? null,
@@ -308,7 +314,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
       city: form.city || r.city || '',
       region: form.region || r.region || '',
     });
-    act.setDone(t('geocodeFound'));
+    toast(t('geocodeFound'));
   };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -534,7 +540,7 @@ export function StoreBranchLocator({ me }: { me: Me }) {
               ) : null}
             </div>
           </form>
-          <ActionResult error={act.error} done={act.done} />
+          <ActionResult error={act.error} />
         </Card>
       ) : null}
     </div>
@@ -575,7 +581,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
     languages: ['fr', 'en'] as string[],
   });
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data || !cfg.data || !places.data) return <Loading />;
+  if (!res.data || !cfg.data || !places.data) return <Loading as="split" />;
   const current = res.data.find((c) => c.id === sel) ?? null;
   const pick = (c: CampaignTarget) => {
     setSel(c.id);
@@ -736,7 +742,7 @@ export function GeoTargetedCampaigns({ me }: { me: Me }) {
                 </Button>
               </div>
             ) : null}
-            <ActionResult error={act.error} done={act.done} />
+            <ActionResult error={act.error} />
           </form>
         ) : (
           <p className="text-sm text-ink-soft">{t('chooseCampaignHelp')}</p>
@@ -769,7 +775,7 @@ export function EngagementHeatmap() {
   const [days, setDays] = useState('90');
   const res = useResource<Heat>(`/geo/heatmap?days=${days}`);
   if (res.error) return <Failed error={res.error} />;
-  if (!res.data) return <Loading />;
+  if (!res.data) return <Loading as="split" />;
   const h = res.data;
   const pins: Pin[] = h.regions
     .filter((r) => r.contacts > 0)
@@ -911,7 +917,7 @@ export function ContactLists({ me }: { me: Me }) {
   const [sms, setSms] = useState({ body: '', locale: 'fr', when: '' });
   const [quote, setQuote] = useState<Quote | null>(null);
   if (lists.error) return <Failed error={lists.error} />;
-  if (!lists.data) return <Loading />;
+  if (!lists.data) return <Loading as="split" />;
   const list = lists.data.find((l) => l.id === listId) ?? null;
   const reloadAll = () => {
     void lists.reload();
@@ -1025,7 +1031,7 @@ export function ContactLists({ me }: { me: Me }) {
             <Failed error={members.error} />
           ) : !members.data ? (
             listId ? (
-              <Loading />
+              <Loading as="table" />
             ) : (
               <Empty>{t('noLists')}</Empty>
             )
@@ -1266,13 +1272,13 @@ export function ContactLists({ me }: { me: Me }) {
           </Card>
         </div>
       ) : null}
-      <ActionResult error={act.error} done={act.done} />
+      <ActionResult error={act.error} />
       <Card>
         <CardTitle>{t('broadcasts')}</CardTitle>
         {casts.error ? (
           <Failed error={casts.error} />
         ) : !casts.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : casts.data.length ? (
           <Table>
             <TableHeader>

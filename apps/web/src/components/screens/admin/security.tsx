@@ -65,7 +65,7 @@ export function LoginActivity() {
         ) : null}
       </div>
       {loading && !data ? (
-        <Loading />
+        <Loading as="table" />
       ) : error ? (
         <Failed error={error} />
       ) : !data?.length ? (
@@ -131,14 +131,17 @@ export function BotThreatEvents() {
   const t = useTranslations('adm');
   const fmt = useDate();
   const { data, error, loading } = useResource<Threat[]>('/security/threats?limit=100');
+  const [only, setOnly] = useState('');
   const kinds = new Map<string, number>();
   for (const r of data ?? []) kinds.set(r.kind, (kinds.get(r.kind) ?? 0) + r.count);
   const ips = new Set((data ?? []).map((r) => r.ip).filter(Boolean)).size;
+  const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const reason = (kind: string) => (t.has(`threat.${kind}` as never) ? t(`threat.${kind}` as never) : kind);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{t('threatsIntro')}</p>
       {loading && !data ? (
-        <Loading />
+        <Loading as="dashboard" />
       ) : error ? (
         <Failed error={error} />
       ) : !data?.length ? (
@@ -150,22 +153,21 @@ export function BotThreatEvents() {
               icon={ShieldBan}
               label={t('refusals')}
               value={[...kinds.values()].reduce((a, b) => a + b, 0)}
+              onClick={() => setOnly('')}
+              active={!only}
+              target="threats"
             />
-            <Kpi icon={Globe} label={t('addresses')} value={ips} />
+            <Kpi icon={Globe} label={t('addresses')} value={ips} href="#threats" />
             <Kpi
               icon={TriangleAlert}
               label={t('topReason')}
-              value={(() => {
-                const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
-                return top
-                  ? t.has(`threat.${top[0]}` as never)
-                    ? t(`threat.${top[0]}` as never)
-                    : top[0]
-                  : '·';
-              })()}
+              value={top ? reason(top) : '·'}
+              onClick={() => setOnly(only ? '' : (top ?? ''))}
+              active={!!only}
+              target="threats"
             />
           </div>
-          <Table>
+          <Table id="threats">
             <TableHeader>
               <TableRow>
                 <TableHead>{t('when')}</TableHead>
@@ -176,19 +178,19 @@ export function BotThreatEvents() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap">{fmt(r.createdAt)}</TableCell>
-                  <TableCell>
-                    <Badge tone={r.kind === 'rate_limited' ? 'warn' : 'bad'}>
-                      {t.has(`threat.${r.kind}` as never) ? t(`threat.${r.kind}` as never) : r.kind}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{r.ip ?? '·'}</TableCell>
-                  <TableCell className="font-mono text-xs">{r.path ?? '·'}</TableCell>
-                  <TableCell className="tabular-nums">{r.count}</TableCell>
-                </TableRow>
-              ))}
+              {data
+                .filter((r) => !only || r.kind === only)
+                .map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="whitespace-nowrap">{fmt(r.createdAt)}</TableCell>
+                    <TableCell>
+                      <Badge tone={r.kind === 'rate_limited' ? 'warn' : 'bad'}>{reason(r.kind)}</Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{r.ip ?? '·'}</TableCell>
+                    <TableCell className="font-mono text-xs">{r.path ?? '·'}</TableCell>
+                    <TableCell className="tabular-nums">{r.count}</TableCell>
+                  </TableRow>
+                ))}
             </TableBody>
           </Table>
           <p className="text-xs text-ink-faint">{t('threatsEdge')}</p>
@@ -259,7 +261,7 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
           />
         ) : null}
         {keys.loading && !keys.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : keys.error ? (
           <Failed error={keys.error} />
         ) : !live.length ? (
@@ -324,7 +326,7 @@ export function KeyManager({ kind, me }: { kind: 'org' | 'personal'; me: Me }) {
             </TableBody>
           </Table>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </div>
       <Card>
         <CardTitle>{kind === 'org' ? t('createKey') : t('createToken')}</CardTitle>
@@ -501,7 +503,7 @@ export function DataExportDeletion({ me }: { me: Me }) {
       <div className="flex flex-col gap-3">
         <p className="text-sm text-ink-soft">{t('dataIntro')}</p>
         {requests.loading && !requests.data ? (
-          <Loading />
+          <Loading as="table" />
         ) : requests.error ? (
           <Failed error={requests.error} />
         ) : !requests.data?.length ? (
@@ -597,7 +599,7 @@ export function DataExportDeletion({ me }: { me: Me }) {
             </TableBody>
           </Table>
         )}
-        <ActionResult error={act.error} done={act.done} />
+        <ActionResult error={act.error} />
       </div>
       <Card>
         <CardTitle>{t('newRequest')}</CardTitle>

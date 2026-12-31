@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
 import { redirect } from '@/i18n/navigation';
 import { AppShell } from '@/components/shell/app-shell';
+import { AccessProvider } from '@/lib/access';
 import { getMe, getWorkspaces } from '@/lib/api-server';
 import { PREF } from '@/lib/cookies';
 import { visibleModules } from '@/lib/nav';
@@ -48,7 +49,7 @@ export default async function AppLayout({
       lowBandwidth={jar.get(PREF.lowBandwidth)?.value === '1'}
       sidebarOpen={jar.get(PREF.sidebar)?.value !== '0'}
     >
-      {children}
+      <AccessProvider modules={modules}>{children}</AccessProvider>
     </AppShell>
   );
 }

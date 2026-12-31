@@ -55,7 +55,7 @@ export function AuditLog() {
         </Button>
       </form>
       {loading && !data ? (
-        <Loading />
+        <Loading as="table" />
       ) : error ? (
         <Failed error={error} />
       ) : rows.length === 0 ? (

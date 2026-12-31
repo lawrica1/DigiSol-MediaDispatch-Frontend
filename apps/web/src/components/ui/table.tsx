@@ -16,7 +16,7 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
         // Directly inside a Card it runs edge to edge, so the card is the only frame.
         '[[data-slot=card]>&]:-mx-5 [[data-slot=card]>&]:mt-4 [[data-slot=card]>&]:w-auto [[data-slot=card]>&]:rounded-none [[data-slot=card]>&]:border-x-0 [[data-slot=card]>&]:focus-visible:ring-inset',
         '[[data-slot=card]>&_tr>*:first-child]:pl-5 [[data-slot=card]>&_tr>*:last-child]:pr-5',
-        '[[data-slot=card]>&:last-child]:-mb-5 [[data-slot=card]>&:last-child]:rounded-b-lg [[data-slot=card]>&:last-child]:border-b-0',
+        '[[data-slot=card]>&:last-child]:-mb-5 [[data-slot=card]>&:last-child]:rounded-b-xl [[data-slot=card]>&:last-child]:border-b-0',
       )}
     >
       <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />

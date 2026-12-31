@@ -126,7 +126,13 @@
     "lowBandwidth": "Mode faible débit",
     "lowBandwidthOn": "Mode faible débit activé : ni polices web, ni images, ni animations",
     "lowBandwidthOff": "Activer le mode faible débit pour les connexions lentes",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "account": "Menu du compte",
+    "profile": "Mon profil",
+    "dismiss": "Fermer le message",
+    "searchPages": "Rechercher une page",
+    "searchPlaceholder": "Nom d’une page ou d’un module",
+    "searchNone": "Aucune page ne correspond à « {query} »."
   },
   "screens": {
     "arrivesIn": "Construit à la sous-phase {phase}",
